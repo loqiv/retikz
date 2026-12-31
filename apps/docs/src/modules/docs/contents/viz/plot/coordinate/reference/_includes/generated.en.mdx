@@ -18,27 +18,27 @@ Point placement additionally requires `roles.<role>.scale`; automatic containmen
 
 ## Composition and facets
 
-#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={304}>PlotViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={185}>PlotViewSchema</ApiSourceLink>
 
 <ZodSchema name="PlotViewSchema" />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={289}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={173}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema name="CoordinateViewSchema" />
 
-#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={73}>PlotFacetConfigurationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotFacetConfigurationSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={78}>PlotFacetConfigurationSchema</ApiSourceLink>
 
 <ZodSchema name="PlotFacetConfigurationSchema" />
 
 At least one of `row` and `column` must be declared. This shared authoring configuration does not include a coordinate, explicit view id, or panel-id template; those low-level controls belong to the complete `FacetArrangementSchema`.
 
-#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={87}>FacetArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"FacetArrangementSchema"} path={"packages/viz/plot/src/schemas/view/facet.ts"} startLine={92}>FacetArrangementSchema</ApiSourceLink>
 
 <ZodSchema name="FacetArrangementSchema" />
 
 At least one of `row` and `column` must be declared.
 
-#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={134}>TrackArrangementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"TrackArrangementSchema"} path={"packages/viz/plot/src/schemas/view/track.ts"} startLine={128}>TrackArrangementSchema</ApiSourceLink>
 
 <ZodSchema name="TrackArrangementSchema" />
 
@@ -67,6 +67,7 @@ export type InputPlotCoordinate =
       radius?: number;
       startAngle?: number;
       endAngle?: number;
+      interpolation?: PolarInterpolation;
     }
   | ({
       type: string;
@@ -76,7 +77,7 @@ export type InputPlotCoordinate =
     };
 ```
 
-#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={56}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={30}>PlotCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={54}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={28}>PlotCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -96,13 +97,13 @@ export type IRPlotCoordinate = ZodInput<typeof PlotCoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={62}>IRPlotCoordinateOperation</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={60}>IRPlotCoordinateOperation</ApiSourceLink>
 
 ```ts
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
 ```
 
-#### <ApiSourceLink label={"IRPlotCartesian1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-1d.ts"} startLine={66}>IRPlotCartesian1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Cartesian1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-1d.ts"} startLine={20}>Cartesian1DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCartesian1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/cartesian.ts"} startLine={56}>IRPlotCartesian1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Cartesian1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/cartesian.ts"} startLine={20}>Cartesian1DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -122,7 +123,7 @@ export type IRPlotCartesian1DCoordinate = ZodInput<typeof Cartesian1DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-1d.ts"} startLine={69}>IRPlotPolar1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-1d.ts"} startLine={40}>Polar1DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={99}>IRPlotPolar1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={20}>Polar1DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -142,7 +143,7 @@ export type IRPlotPolar1DCoordinate = ZodInput<typeof Polar1DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={84}>IRPlotPolar2DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={33}>Polar2DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={102}>IRPlotPolar2DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={48}>Polar2DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -162,7 +163,7 @@ export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={87}>IRPlotPolar2DCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={64}>Polar2DCellProjectionOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={105}>IRPlotPolar2DCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={79}>Polar2DCellProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -182,7 +183,7 @@ export type IRPlotPolar2DCellProjectionOptions = ZodInfer<typeof Polar2DCellProj
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={90}>IRPlotPolar2DSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={77}>Polar2DSegmentProjectionOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={108}>IRPlotPolar2DSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={92}>Polar2DSegmentProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -202,7 +203,7 @@ export type IRPlotPolar2DSegmentProjectionOptions = ZodInfer<typeof Polar2DSegme
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={65}>IRPlotCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={43}>PlotCellProjectionOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={63}>IRPlotCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={41}>PlotCellProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -222,7 +223,7 @@ export type IRPlotCellProjectionOptions = ZodInput<typeof PlotCellProjectionOpti
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={68}>IRPlotSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={48}>PlotSegmentProjectionOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={66}>IRPlotSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={46}>PlotSegmentProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -242,7 +243,7 @@ export type IRPlotSegmentProjectionOptions = ZodInput<typeof PlotSegmentProjecti
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={59}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={17}>CustomCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={57}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={15}>CustomCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -274,17 +275,17 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotCoordinateOperationSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={38}>PlotCoordinateOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotCoordinateOperationSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={36}>PlotCoordinateOperationSchema</ApiSourceLink>
 
 <ZodSchema name="PlotCoordinateOperationSchema" />
 
-#### <ApiSourceLink label={"Cartesian2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={20}>Cartesian2DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Cartesian2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/cartesian.ts"} startLine={40}>Cartesian2DSchema</ApiSourceLink>
 
 <ZodSchema name="Cartesian2DSchema" />
 
 ## Definitions and registration
 
-#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={141}>CoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={143}>CoordinateDefinition</ApiSourceLink>
 
 Declares only position-role policy, two-stage pure geometric layout (`layout → createFrame`), and static `guides`; data collection, scale derivation, immutable range rebuilding, and tick resolution are orchestrated uniformly by `resolve/coordinate`
 
@@ -386,11 +387,12 @@ export type CoordinateLayout = Readonly<{
 | Member                       | Type                                                                | Default | Description                                                                                                                                          |
 | ---------------------------- | ------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `readonly axes`              | `ReadonlyArray<CoordinateAxisDescriptor>`                           | —       | Per-axis candidate and visible tick descriptors pre-resolved from provisional scales (empty array when there are no axes, without calling `ticks()`) |
+| `readonly fixedRangeRoles?`  | `ReadonlyArray<DimensionRole>`                                      | —       | Roles with an explicit continuous `scale.range`; omits when no roles are locked so pre-layout passes do not remap locked roles                       |
 | `readonly fontSize`          | `number`                                                            | —       | Base font size for guides and labels                                                                                                                 |
-| `readonly labelGap?`         | `number`                                                            | —       | Fixed spacing between axis titles and tick labels                                                                                                    |
 | `readonly margin?`           | `Partial<BoundsInsets>`                                             | —       | User-supplied margin overrides consumed according to the coordinate system’s own margin semantics                                                    |
 | `readonly plotAreaOverride?` | `BoundsRect`                                                        | —       | Shared target `plotArea` override for overlay or shared-track layouts                                                                                |
 | `readonly reserve`           | `BoundsInsets`                                                      | —       | Combined four-side reserve for legends and layout decorations                                                                                        |
+| `readonly roleRanges?`       | `Readonly<Partial<Record<DimensionRole, NumericRange>>>`            | —       | Active guide visual span overrides; omits when absent so pre-layout passes align projected axis spans and closed-loop topology                       |
 | `readonly scales`            | `Readonly<Partial<Record<DimensionRole, PositionScale>>>`           | —       | Provisional read-only position scales by role (deferred roles where `initialRanges` returns `null` are omitted)                                      |
 | `readonly size`              | `Readonly<{`<br />`width: number;`<br />`height: number;`<br />`}>` | —       | Logical canvas dimensions                                                                                                                            |
 | `readonly textMeasurer`      | `TextBlockMeasurer`                                                 | —       | Core slotless logical text-block size measurer                                                                                                       |
@@ -408,10 +410,11 @@ export type CoordinateLayoutContext = Readonly<{
     height: number;
   }>;
   fontSize: number;
-  labelGap?: number;
   margin?: Partial<BoundsInsets>;
   reserve: BoundsInsets;
   plotAreaOverride?: BoundsRect;
+  roleRanges?: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
+  fixedRangeRoles?: ReadonlyArray<DimensionRole>;
   scales: Readonly<Partial<Record<DimensionRole, PositionScale>>>;
   axes: ReadonlyArray<CoordinateAxisDescriptor>;
   textMeasurer: TextBlockMeasurer;
@@ -422,7 +425,7 @@ export type CoordinateLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={60}>CoordinateFrameContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={62}>CoordinateFrameContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -454,7 +457,7 @@ export type CoordinateFrameContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={124}>CoordinateProjectionDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateProjectionDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={126}>CoordinateProjectionDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -486,7 +489,7 @@ export type CoordinateProjectionDefinition = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={176}>AnyCoordinateDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"AnyCoordinateDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={178}>AnyCoordinateDefinition</ApiSourceLink>
 
 The registry stores definitions with heterogeneous operation and layout generics; each retrieved definition parses its operation with its schema and pairs its own `layout` result
 
@@ -538,7 +541,7 @@ export type AnyCoordinateDefinition = Omit<
 
 </DocTabs>
 
-#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={261}>defineCoordinate</ApiSourceLink>
+#### <ApiSourceLink label={"defineCoordinate"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={263}>defineCoordinate</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -622,7 +625,7 @@ export const DimensionRole = {
 export type DimensionRole = ValueOf<typeof DimensionRole>;
 ```
 
-#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={97}>CoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={99}>CoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -650,7 +653,7 @@ export type CoordinateScaleNames = Readonly<Partial<Record<DimensionRole, string
 
 </DocTabs>
 
-#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={216}>readCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"readCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={218}>readCoordinateScaleNames</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -681,7 +684,7 @@ export declare const readCoordinateScaleNames: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={238}>bindCoordinateScaleNames</ApiSourceLink>
+#### <ApiSourceLink label={"bindCoordinateScaleNames"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={240}>bindCoordinateScaleNames</ApiSourceLink>
 
 Consumes the raw Source operation, preserves unrelated config, and writes applicable role scale names without re-parsing
 
@@ -893,7 +896,7 @@ export type CoordinateFrame = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={170}>CoordinateFrameOptions</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateFrameOptions"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={172}>CoordinateFrameOptions</ApiSourceLink>
 
 ```ts
 export type CoordinateFrameOptions = Omit<CoordinateFrame, 'type' | 'roles'>;
@@ -957,7 +960,7 @@ export type PolylineProjectionOptions = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={277}>createCoordinateFrame</ApiSourceLink>
+#### <ApiSourceLink label={"createCoordinateFrame"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={279}>createCoordinateFrame</ApiSourceLink>
 
 Preserves the registered `type`, aggregates per-role capabilities under canonical prefix `x` / `x, y` / `x, y, z`, and attaches required `mapRoles` / `projectPoint` projections plus four uniform tri-state geometry slots (`plotAreaGeometry`, `projectCell`, `projectSegment`, `projectPolyline`: omit for default fallback, pass a value/callback to override, or set `null` to disable)
 
@@ -992,7 +995,7 @@ export declare const createCoordinateFrame: (
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={114}>CoordinateDomainPaddingCapability</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingCapability"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={116}>CoordinateDomainPaddingCapability</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1054,7 +1057,7 @@ export type RoleRangeExtents = {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={100}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateDomainPaddingMeasureContext"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={102}>CoordinateDomainPaddingMeasureContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1092,7 +1095,7 @@ export type CoordinateDomainPaddingMeasureContext = {
 
 ## Spatial guide geometry
 
-#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={74}>CoordinateGuideDefinition</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateGuideDefinition"} path={"packages/viz/plot/src/contract/coordinate/define.ts"} startLine={76}>CoordinateGuideDefinition</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1169,7 +1172,7 @@ export type CoordinateGuideCapability = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisDescriptor"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={16}>CoordinateAxisDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisDescriptor"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={16}>CoordinateAxisDescriptor</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1201,7 +1204,7 @@ export type CoordinateAxisDescriptor = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisProjectionContext"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={93}>CoordinateAxisProjectionContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisProjectionContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={93}>CoordinateAxisProjectionContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1232,7 +1235,7 @@ export type CoordinateAxisProjectionContext = Pick<CoordinateAxisLayoutContext, 
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPointFrame"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={100}>AxisPointFrame</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPointFrame"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={100}>AxisPointFrame</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1268,7 +1271,7 @@ export type AxisPointFrame = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelPlacementContext"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={114}>AxisTickLabelPlacementContext</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelPlacementContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={114}>AxisTickLabelPlacementContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1276,12 +1279,13 @@ export type AxisPointFrame = Readonly<{
 
 <ApiTable>
 
-| Member                  | Type               | Default | Description                                    |
-| ----------------------- | ------------------ | ------- | ---------------------------------------------- |
-| `readonly frame`        | `AxisPointFrame`   | —       | Local axis point frame at the tick             |
-| `readonly size`         | `TextBlockMetrics` | —       | Unrotated logical dimensions of the tick label |
-| `readonly tickLabelGap` | `number`           | —       | Gap between tick end and tick label            |
-| `readonly tickLength`   | `number`           | —       | Tick length along the outward normal           |
+| Member                  | Type               | Default | Description                                                                                                                  |
+| ----------------------- | ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `readonly frame`        | `AxisPointFrame`   | —       | Local axis point frame at the tick                                                                                           |
+| `readonly rotate`       | `number`           | —       | Clockwise rotation angle in degrees for this placement or candidate pass (`0` when unrotated)                                |
+| `readonly size`         | `TextBlockMetrics` | —       | Unrotated logical text-block metrics for this placement or candidate pass (updated after `ellipsis` / `wrap` re-measurement) |
+| `readonly tickLabelGap` | `number`           | —       | Normal gap from tick end to label (includes the extra lane offset during staggering)                                         |
+| `readonly tickLength`   | `number`           | —       | Tick length along the outward normal                                                                                         |
 
 </ApiTable>
 
@@ -1293,6 +1297,7 @@ export type AxisPointFrame = Readonly<{
 export type AxisTickLabelPlacementContext = Readonly<{
   frame: AxisPointFrame;
   size: TextBlockMetrics;
+  rotate: number;
   tickLength: number;
   tickLabelGap: number;
 }>;
@@ -1302,7 +1307,7 @@ export type AxisTickLabelPlacementContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelPlacement"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={126}>AxisTickLabelPlacement</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelPlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={128}>AxisTickLabelPlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1332,21 +1337,63 @@ export type AxisTickLabelPlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutDescriptor"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={134}>AxisTickLabelLayoutDescriptor</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={149}>AxisGeometry</ApiSourceLink>
 
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
+**Common members**
 
 <ApiTable>
 
-| Member                            | Type                                               | Default | Description                                                                                      |
-| --------------------------------- | -------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| `readonly axis`                   | `'x' \| 'y' \| 'both'`                             | —       | Screen axis used for tick label overlap detection                                                |
-| `readonly axisRange?`             | `readonly [`<br />`number,`<br />`number`<br />`]` | —       | Screen span used for single-axis boundary handling                                               |
-| `readonly mode`                   | `'cartesian-x' \| 'cartesian-y' \| 'generic'`      | —       | Mode selecting candidate angles for automatic rotation                                           |
-| `readonly preRotateLabelSupport?` | `boolean`                                          | —       | Whether initial label placement computes support distance from the fixed-rotation bounding box   |
-| `readonly rotationAlign?`         | `'endpoint' \| 'auto-support'`                     | —       | Alignment along the sampled frame normal after rotation; keeps the center unchanged when omitted |
+| Member                            | Type                                                                 | Default | Description                                                                                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly baseline`               | `ReadonlyArray<PathCommand> \| null`                                 | —       | Axis baseline path; `null` omits only the baseline                                                                                                                  |
+| `readonly placeTickLabel?`        | `(context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement` | —       | Pure, repeatable placement callback invoked during initial placement, candidate rotation, re-measurement, and staggering; omits to use near-axis endpoint alignment |
+| `readonly sampleAt`               | `(mappedValue: MappedRoleValue) => AxisPointFrame \| null`           | —       | Samples a frame by mapped scale value; returns `null` to skip that tick                                                                                             |
+| `readonly sampleAtRatio`          | `(ratio: number) => AxisPointFrame \| null`                          | —       | Samples a frame by normalized axis span ratio (`0` to `1`); returns `null` to skip the title                                                                        |
+| `readonly titleFallbackRotation?` | `number`                                                             | —       | Fallback title rotation in degrees when neither rotate nor orientation is specified                                                                                 |
+
+</ApiTable>
+
+Common members apply to every branch; a value must also satisfy at least one branch.
+
+<DocTabs defaultValue="closed">
+
+<DocTab value="closed" label="Members · Closed axis">
+
+<ApiTable>
+
+| Member                | Type    | Default | Description                                                                                                                 |
+| --------------------- | ------- | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `readonly closed`     | `true`  | —       | Closed loop axis (e.g. full polar angular axis or periodic custom loop); forbids endpoints and skips straight-axis `bounds` |
+| `readonly endpoints?` | `never` | —       | —                                                                                                                           |
+| `readonly straight?`  | `never` | —       | —                                                                                                                           |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="straight" label="Members · Open straight axis">
+
+<ApiTable>
+
+| Member               | Type                                                                       | Default | Description                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly closed?`   | `false`                                                                    | —       | Open straight axis; requires negative and positive endpoints and enables tangent `bounds` plus default rotation on near-horizontal axes |
+| `readonly endpoints` | `readonly [`<br />`negative: Position,`<br />`positive: Position`<br />`]` | —       | —                                                                                                                                       |
+| `readonly straight`  | `true`                                                                     | —       | —                                                                                                                                       |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="curved" label="Members · Open curved axis">
+
+<ApiTable>
+
+| Member                | Type                                                                       | Default | Description                                                                                                                                    |
+| --------------------- | -------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly closed?`    | `false`                                                                    | —       | Open curved axis; optional endpoints are used only for arrow-endpoint tick hiding and do not enable straight-axis `bounds` or default rotation |
+| `readonly endpoints?` | `readonly [`<br />`negative: Position,`<br />`positive: Position`<br />`]` | —       | —                                                                                                                                              |
+| `readonly straight?`  | `false`                                                                    | —       | —                                                                                                                                              |
 
 </ApiTable>
 
@@ -1355,62 +1402,31 @@ export type AxisTickLabelPlacement = Readonly<{
 <DocTab value="definition" label="Type definition">
 
 ```ts
-export type AxisTickLabelLayoutDescriptor = Readonly<{
-  mode: 'cartesian-x' | 'cartesian-y' | 'generic';
-  axis: 'x' | 'y' | 'both';
-  axisRange?: readonly [number, number];
-  rotationAlign?: 'endpoint' | 'auto-support';
-  preRotateLabelSupport?: boolean;
-}>;
+export type AxisGeometry = AxisGeometryBase &
+  (
+    | Readonly<{
+        closed: true;
+        straight?: never;
+        endpoints?: never;
+      }>
+    | Readonly<{
+        closed?: false;
+        straight: true;
+        endpoints: readonly [negative: Position, positive: Position];
+      }>
+    | Readonly<{
+        closed?: false;
+        straight?: false;
+        endpoints?: readonly [negative: Position, positive: Position];
+      }>
+  );
 ```
 
 </DocTab>
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={148}>AxisGeometry</ApiSourceLink>
-
-<DocTabs defaultValue="members">
-
-<DocTab value="members" label="Members">
-
-<ApiTable>
-
-| Member                            | Type                                                                       | Default | Description                                                                                            |
-| --------------------------------- | -------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
-| `readonly allowCrossing?`         | `boolean`                                                                  | —       | Whether to apply axis-crossing tick and label policies from the guide config                           |
-| `readonly baseline`               | `ReadonlyArray<PathCommand> \| null`                                       | —       | Axis baseline path commands; `null` omits only the baseline                                            |
-| `readonly endpoints?`             | `readonly [`<br />`negative: Position,`<br />`positive: Position`<br />`]` | —       | Negative and positive screen endpoints of an open axis, used to hide ticks near arrows                 |
-| `readonly placeTickLabel?`        | `(context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement`       | —       | Overrides initial placement for a single tick label; defaults to outward normal placement when omitted |
-| `readonly sampleAt`               | `(mappedValue: MappedRoleValue) => AxisPointFrame \| null`                 | —       | Samples a local frame at a mapped scale value; returns `null` to skip the tick                         |
-| `readonly sampleAtRatio`          | `(ratio: number) => AxisPointFrame \| null`                                | —       | Samples a local frame at a normalized axis ratio (0 to 1); returns `null` to skip the title            |
-| `readonly tickLabelDescriptor?`   | `AxisTickLabelLayoutDescriptor`                                            | —       | Tick label layout descriptor; omits to fall back to 2D bounding-box collision avoidance                |
-| `readonly titleFallbackRotation?` | `number`                                                                   | —       | Fallback title rotation in degrees when neither rotate nor orientation is specified                    |
-
-</ApiTable>
-
-</DocTab>
-
-<DocTab value="definition" label="Type definition">
-
-```ts
-export type AxisGeometry = Readonly<{
-  baseline: ReadonlyArray<PathCommand> | null;
-  sampleAt: (mappedValue: MappedRoleValue) => AxisPointFrame | null;
-  sampleAtRatio: (ratio: number) => AxisPointFrame | null;
-  endpoints?: readonly [negative: Position, positive: Position];
-  placeTickLabel?: (context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement;
-  tickLabelDescriptor?: AxisTickLabelLayoutDescriptor;
-  allowCrossing?: boolean;
-  titleFallbackRotation?: number;
-}>;
-```
-
-</DocTab>
-
-</DocTabs>
-
-#### <ApiSourceLink label={"CoordinateAxisLayoutContext"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={74}>CoordinateAxisLayoutContext</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLayoutContext"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={76}>CoordinateAxisLayoutContext</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1422,7 +1438,6 @@ export type AxisGeometry = Readonly<{
 | ------------------------ | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `readonly axes`          | `ReadonlyArray<CoordinateAxisDescriptor>`                | —       | Axes to lay out with pre-resolved candidate and visible ticks                                                                                                                                                                   |
 | `readonly fontSize`      | `number`                                                 | —       | Base font size used for guide labels and titles                                                                                                                                                                                 |
-| `readonly labelGap?`     | `number`                                                 | —       | Fixed spacing between axis titles and tick labels                                                                                                                                                                               |
 | `readonly logicalRanges` | `Readonly<Partial<Record<DimensionRole, NumericRange>>>` | —       | Effective logical spans per role before applying `roleRangeOverrides` (including `reverse` orientation)                                                                                                                         |
 | `readonly roleRanges?`   | `Partial<Record<DimensionRole, NumericRange>>`           | —       | Optional visual span range overrides per role<br />Listed roles use these ranges for axis span, while omitted roles or an omitted object fall back to `logicalRanges`; tick positions still come from the active mapping scales |
 | `readonly textMeasurer`  | `TextBlockMeasurer`                                      | —       | Core logical text-block size measurer                                                                                                                                                                                           |
@@ -1438,7 +1453,6 @@ export type CoordinateAxisLayoutContext = Readonly<{
   axes: ReadonlyArray<CoordinateAxisDescriptor>;
   logicalRanges: Readonly<Partial<Record<DimensionRole, NumericRange>>>;
   fontSize: number;
-  labelGap?: number;
   textMeasurer: TextBlockMeasurer;
   roleRanges?: Partial<Record<DimensionRole, NumericRange>>;
 }>;
@@ -1448,7 +1462,7 @@ export type CoordinateAxisLayoutContext = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"CoordinateAxisLayout"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={60}>CoordinateAxisLayout</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateAxisLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={62}>CoordinateAxisLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1484,7 +1498,7 @@ export type CoordinateAxisLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisBaselineLayout"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={26}>AxisBaselineLayout</ApiSourceLink>
+#### <ApiSourceLink label={"AxisBaselineLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={26}>AxisBaselineLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1514,7 +1528,7 @@ export type AxisBaselineLayout = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTickShapePlacement"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={34}>AxisTickShapePlacement</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickShapePlacement"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={34}>AxisTickShapePlacement</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1546,7 +1560,7 @@ export type AxisTickShapePlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisTextLayout"} path={"packages/viz/plot/src/contract/coordinate/axis.ts"} startLine={44}>AxisTextLayout</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTextLayout"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={44}>AxisTextLayout</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -1554,14 +1568,14 @@ export type AxisTickShapePlacement = Readonly<{
 
 <ApiTable>
 
-| Member                | Type                                      | Default | Description                                                                                                                                                                                        |
-| --------------------- | ----------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly position`   | `Position`                                | —       | Screen coordinates of the text-block center (matching Core’s default centered node placement)                                                                                                      |
-| `readonly rotate?`    | `number`                                  | —       | Clockwise rotation angle in degrees; defaults to `0°`                                                                                                                                              |
-| `readonly size`       | `TextBlockMetrics`                        | —       | Unrotated logical text-block metrics (reusing Core `TextBlockMetrics`; measured during layout and reused directly by overflow convergence)                                                         |
-| `readonly style?`     | `Omit<IRPlotGuideTextStyle, 'textAlign'>` | —       | Optional style override (excluding `textAlign`, which is expressed solely by the top-level `textAlign` field); inherits from the corresponding `IRPlotAxisGuide` part during lowering when omitted |
-| `readonly text`       | `IRTextBlock`                             | —       | Text content (reusing Core `IRTextBlock` value atom)                                                                                                                                               |
-| `readonly textAlign?` | `NodeTextAlign`                           | —       | Horizontal alignment within the text block (reusing Core `NodeTextAlign` value atom); defaults to `'center'` when omitted                                                                          |
+| Member                | Type                                                                                                                                         | Default | Description                                                                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `readonly position`   | `Position`                                                                                                                                   | —       | Screen coordinates of the text-block center (matching Core’s default centered node placement)                                                                                                                                |
+| `readonly rotate?`    | `number`                                                                                                                                     | —       | Clockwise rotation angle in degrees; defaults to `0°`                                                                                                                                                                        |
+| `readonly size`       | `TextBlockMetrics`                                                                                                                           | —       | Unrotated logical text-block metrics (reusing Core `TextBlockMetrics`; measured during layout and reused directly by overflow convergence)                                                                                   |
+| `readonly style?`     | `Omit<IRPlotGuideTextStyle, 'textAlign' \| 'textOverflow'> & {`<br />`textOverflow?: IRPlotGuideTextStyle['textOverflow'] \| null;`<br />`}` | —       | Optional style override (excluding `textAlign`, which lives on the top-level field; `textOverflow: null` strips Plot-level default overflow); omits to inherit from the corresponding `IRPlotAxisGuide` slot during lowering |
+| `readonly text`       | `IRTextBlock`                                                                                                                                | —       | Text content (reusing Core `IRTextBlock` value atom)                                                                                                                                                                         |
+| `readonly textAlign?` | `NodeTextAlign`                                                                                                                              | —       | Horizontal alignment within the text block (reusing Core `NodeTextAlign`); omits to default to `'middle'`                                                                                                                    |
 
 </ApiTable>
 
@@ -1576,7 +1590,9 @@ export type AxisTextLayout = Readonly<{
   size: TextBlockMetrics;
   rotate?: number;
   textAlign?: NodeTextAlign;
-  style?: Omit<IRPlotGuideTextStyle, 'textAlign'>;
+  style?: Omit<IRPlotGuideTextStyle, 'textAlign' | 'textOverflow'> & {
+    textOverflow?: IRPlotGuideTextStyle['textOverflow'] | null;
+  };
 }>;
 ```
 

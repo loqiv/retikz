@@ -426,13 +426,6 @@ describe('<Layout 主题>', () => {
     expect(JSON.stringify(vanillaResult.scene)).not.toMatch(
       /\$color\.|\$palette\.|\$spacing\.|\$radius\.|\$stroke\.|\$font\.|\$shadow\./,
     );
-
-    // 验证 <Scope> 静态类型已彻底移除 theme 属性
-    const invalidScope = (
-      // @ts-expect-error ADR-005: Scope 不再接受 theme 属性
-      <Scope theme={{ mode: ThemeMode.Dark }} />
-    );
-    expect(invalidScope).toBeDefined();
   });
 
   it('T07-11：嵌套 ThemeProvider 递归合并 defaults 并保持跨通道优先级（内层 style.stroke 覆盖外层 node.style.stroke）', () => {

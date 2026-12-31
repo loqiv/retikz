@@ -1164,7 +1164,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
             encodings: {
               bounds: {
                 x: { from: { field: 'x0' }, to: { field: 'x1' } },
-                y: { from: { edge: 'start' }, to: { edge: 'end' } },
+                y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
               },
               channels: { 'polar.pull': 'p' },
               series: 'k',

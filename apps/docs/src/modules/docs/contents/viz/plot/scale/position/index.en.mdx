@@ -47,7 +47,7 @@ The `size` channel also uses `sqrt` so point area tracks magnitude, but that map
 
 ### Radial
 
-`radial` maps values to radii so the **area** of a sector or ring stays proportional to the value. It starts from a zero baseline and is designed for the polar radial value axis, so it can be used with intervals and path closures; the square-root-style `sqrt` scale cannot.
+`radial` maps values to radii so the **area** of a sector or ring stays proportional to the value. It starts from a zero baseline and is designed for the polar radial value axis, so it can be used with intervals and baseline-closed paths; the square-root-style `sqrt` scale cannot.
 
 <ComponentPreview
   mode="showcase"
@@ -59,7 +59,7 @@ The `size` channel also uses `sqrt` so point area tracks magnitude, but that map
 
 ### Non-linear scales and baselines
 
-`log`, `pow`, `sqrt`, and `symlog` cannot be the value axis for bars, areas, or path closures because those marks also map a baseline. Use an open point / line mark or retain a linear value axis. `radial` is the explicit exception because it owns an area-aware zero baseline.
+`log`, `pow`, `sqrt`, and `symlog` cannot be the value axis for bars, areas, or paths with data-space `baseline` bindings because those marks also map a baseline. Use an open point / line mark, a range-fraction baseline (`fraction`), or retain a linear value axis. `radial` is the explicit exception because it owns an area-aware zero baseline.
 
 <ComponentAlert
   type="warn"

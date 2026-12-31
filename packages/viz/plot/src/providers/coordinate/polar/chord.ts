@@ -27,6 +27,12 @@ export type InputPolarCoordinate = {
   secondary: PositionScale;
 };
 
+/** 极坐标直弦与骨架几何共享输入（`polar1D` 与 `polar2D` 复用） */
+export type PolarChordInput = Pick<
+  InputPolarCoordinate,
+  'center' | 'startAngle' | 'endAngle' | 'interpolation' | 'angularSkeleton' | 'primary'
+>;
+
 /** 预排序后的极坐标直弦骨架结构 */
 export type PreparedPolarSkeleton = Readonly<{
   direction: number;
@@ -70,7 +76,7 @@ export const isClosedPolarSweep = (startAngle: number, endAngle: number): boolea
   Math.abs(endAngle - startAngle) > DEFAULT_EPSILON && isPolarDirectionEqual(startAngle, endAngle);
 
 /** 预处理并排序极坐标角向结构骨架，供直弦段二分定位复用 */
-export const preparePolarSkeleton = (input: InputPolarCoordinate): PreparedPolarSkeleton | null => {
+export const preparePolarSkeleton = (input: PolarChordInput): PreparedPolarSkeleton | null => {
   if (input.angularSkeleton.length < 2) return null;
   const sweep = input.endAngle - input.startAngle;
   if (Math.abs(sweep) <= DEFAULT_EPSILON) return null;
@@ -152,7 +158,7 @@ export const polarChordTangent = (center: Position, segment: PolarChordSegment):
 
 /** 极坐标投影在映射后参数处的局部切向，尖点不选择任意一侧 */
 export const polarTangentAt = (
-  input: InputPolarCoordinate,
+  input: PolarChordInput,
   role: DimensionRole,
   values: ReadonlyArray<number>,
   prepared: PreparedPolarSkeleton | null,
@@ -210,7 +216,7 @@ export const polarChordOutwardNormal = (center: Position, segment: PolarChordSeg
 };
 
 const polarChordSegmentsAround = (
-  input: InputPolarCoordinate,
+  input: PolarChordInput,
   thetaDeg: number,
   prepared: PreparedPolarSkeleton | null,
 ): ReadonlyArray<PolarChordSegment> => {
@@ -236,7 +242,7 @@ const polarChordSegmentsAround = (
 
 /** 把 Point 的屏幕法向 extent 保守换算为离散 chord role 单位 */
 export const polarChordGlyphExtentInRoleUnits = (
-  input: InputPolarCoordinate,
+  input: PolarChordInput,
   role: DimensionRole,
   mappedValues: ReadonlyArray<number>,
   screenExtent: number,
@@ -279,7 +285,7 @@ export const polarChordGlyphExtentInRoleUnits = (
 
 /** 离散 chord 模式把类别间合成角度投影到相邻结构顶点的屏幕直线 */
 export const projectPolarChord = (
-  input: InputPolarCoordinate,
+  input: PolarChordInput,
   thetaDeg: number,
   radius: number,
   prepared: PreparedPolarSkeleton | null,

@@ -83,7 +83,7 @@ keywords: drawScene、renderToCanvas、renderSceneToImage、@retikz/render/canva
 
 ## 实施摘要与遗留风险
 
-- **实施摘要**：已在 `@retikz/render` 中完成单帧 Canvas 2D 状态追踪、按需 `save`/`restore` 作用域隔离、纯直角矩形 `fillRect`/`strokeRect` 快路径、纯色字符串快速跳过 CSS `var(` 扫描，以及 `@retikz/render/canvas-node` 的 `@napi-rs/canvas` 模块引用缓存（失败不缓存）；补齐全部 12 项行为契约与像素等价测试，`oxlint`、`tsc --noEmit` 与全部 51 个测试文件（597 项用例）通过，并在隔离 `benchmark` worktree 完成原生 ESM `dist/` 前后性能对比（Node 导出全部 9 项与 Chromium Canvas 绘制全部 26 项均获加速且零退化，Node `flow/1000` 消除警告）。
+- **实施摘要**：已在 `@retikz/render` 中完成单帧 Canvas 2D 状态追踪、按需 `save`/`restore` 作用域隔离、纯直角矩形 `fillRect`/`strokeRect` 快路径、纯色字符串快速跳过 CSS `var(` 扫描，以及 `@retikz/render/canvas-node` 的 `@napi-rs/canvas` 模块引用缓存（失败不缓存），并补齐行为契约与像素等价覆盖。
 - **遗留风险**：
-  - Node 导出中 `~9 ms` 的 900×450 画布分配与 PNG zlib 编码固定基底以及 `flow/10000`（`394.2 ms`，仍高于 `200 ms` 警告线）属于原生 CPU 光栅化与压缩成本，未在本次纯 JS 绘制层优化范围内解决；
-  - 后续若需进一步压低 Node 导出耗时，可独立评估低压缩率 PNG 编码器、批量可复用 surface 或 `SVG -> resvg` 路线。
+  - Node 导出中的画布分配、原生 CPU 光栅化与 PNG zlib 编码固定基底不在本次纯 JS 绘制层优化范围内；
+  - 后续若需进一步压低超大场景 Node 导出耗时，可独立评估低压缩率 PNG 编码器、批量可复用 surface 或 `SVG -> resvg` 路线。

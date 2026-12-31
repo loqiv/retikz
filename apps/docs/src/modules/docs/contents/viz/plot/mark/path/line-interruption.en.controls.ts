@@ -60,5 +60,5 @@ export const previewControlContract = {
     [LINE_INTERRUPTION_CONNECT_NULLS_ID]: false,
     [LINE_INTERRUPTION_CONTROL_IDS.showFill]: true,
   },
-  relatedApis: ['Plot.coordinate', 'PathMark.connectNulls', 'PathMark.closure', 'PathMark.fill', 'PathMark.order'],
+  relatedApis: ['Plot.coordinate', 'PathMark.connectNulls', 'PathMark.baseline', 'PathMark.fill', 'PathMark.order'],
 } satisfies PreviewControlContract;

@@ -6,3 +6,4 @@
 - TODO-Placement 扩展与 Label Placement: 在既有 Mark Placement 管线之上补齐内置 `screen-space` 排布算法（蜂群 `beeswarm`、碰撞避让与像素偏移），并实现视图级跨 Mark 的 Label Placement（以已排布 Mark 几何为障碍物执行文本标签防重叠、候选方位切换、遮挡隐藏与引导线，不改动数据、统计变换与轴域，与轴刻度抽稀保持分离）。
 - TODO-网格投影范围与目标选择器: 审查 `AxisGridApplyTo`（`local` / `all` / `none` / `selected`）、`grid.select`（`ViewTargetSelectorSchema`）与 `view.policy.grid` 的默认策略及多视图/分面/轨道投放语义，决定精简收敛还是补齐完整设计、文档示例与边界契约。
 - TODO-默认分类调色板对齐Kernel主题: 较后版本协作 Kernel 主题系统，将 Plot 默认分类调色板（当前为 d3-scale-chromatic schemeCategory10）与 Kernel 主题体系一起调整统一。
+- TODO-统一图元自动留白协议: 将 Point 专属的 `PointAutoPaddingKind` / `autoPadding` 泛化为跨 Mark（含 `interval` / `path` / `link` 及自定义 `mark.lower`）统一的自动留白契约，评估基于非对称局部 extent 或 Core 节点/路径/Scope 包络测量支持文本、标签、描边与复合图元的自动留白，保持与 `compile -> lower` 分层及 `Scale.domainPadding` 的边界一致，并同步更新 Chart 与文档

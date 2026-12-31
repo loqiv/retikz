@@ -251,12 +251,12 @@ When width represents data, `width` accumulates nonnegative weights in row order
 
 Single-value `encodings.position` infers each axis interval from its resolved scale: discrete scales produce category bands, and continuous scales span from baseline 0 to the datum value. Only declare `encodings.bounds` when a role needs an override beyond default single-value positioning:
 
-| Form           | Meaning            | Details                                                                                              |
-| -------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
-| `{ from, to }` | Explicit endpoints | Accepts fields, constants, or edges (use `{ from: { edge: 'start' }, to: { edge: 'end' } }` to fill) |
-| `{ group }`    | Grouped sub-bands  | Splits the category bandwidth of the position field into side-by-side sub-bands                      |
+| Form           | Meaning            | Details                                                                                                                |
+| -------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `{ from, to }` | Explicit endpoints | Accepts fields, constants, or range fractions (use `{ from: { fraction: 'start' }, to: { fraction: 'end' } }` to fill) |
+| `{ group }`    | Grouped sub-bands  | Splits the category bandwidth of the position field into side-by-side sub-bands                                        |
 
-A heatmap only needs category fields on `x` and `y` paired with `band` scales (or `categorical` field definitions in `model`). Setting `encodings.bounds.y` to `{ from: { edge: 'start' }, to: { edge: 'end' } }` makes each region fill the second dimension; rows sharing the first dimension then overlap. Switch to polar coordinates to turn the rectangular grid into a ring grid.
+A heatmap only needs category fields on `x` and `y` paired with `band` scales (or `categorical` field definitions in `model`). Setting `encodings.bounds.y` to `{ from: { fraction: 'start' }, to: { fraction: 'end' } }` makes each region fill the second dimension; rows sharing the first dimension then overlap. Switch to polar coordinates to turn the rectangular grid into a ring grid.
 
 | Property           | Meaning                 | Details                                                             |
 | ------------------ | ----------------------- | ------------------------------------------------------------------- |
@@ -309,7 +309,7 @@ The three marks use coordinates at different levels. PointMark primarily project
 
 <ComponentPreview files="interval-resolution-flow" hideCode type="flow" size="md" />
 
-Shorthand inputs are normalized first. Ordinary bars and heatmaps only need position encodings, letting each axis infer category bandwidth or baseline span from its resolved scale; `x0` / `x1` expand to `{ from, to }` in `encodings.bounds.x`; `width` and `angle` expand to a single-chain `stack` transform with explicit endpoints (`angle` fills the radial axis with `edge: 'start' -> 'end'`). Series arrangements prepare grouped sub-bands or stack transforms. Scales then map each row's boundaries into a Cell: a logical region with a start and end for each position role.
+Shorthand inputs are normalized first. Ordinary bars and heatmaps only need position encodings, letting each axis infer category bandwidth or baseline span from its resolved scale; `x0` / `x1` expand to `{ from, to }` in `encodings.bounds.x`; `width` and `angle` expand to a single-chain `stack` transform with explicit endpoints (`angle` fills the radial axis with `fraction: 'start' -> 'end'`). Series arrangements prepare grouped sub-bands or stack transforms. Scales then map each row's boundaries into a Cell: a logical region with a start and end for each position role.
 
 The coordinate frame's `projectCell` takes that Cell and returns rectangle, sector, or contour geometry. IntervalMark builds a Node from it, attaches styles, data labels, and addressable anchors, then passes it to compilation and rendering.
 

@@ -348,14 +348,14 @@ For complete properties and constraints, see [API reference: ScatterMark](#scatt
 
 Separate categories into panels to compare their distributions. This example combines field mappings, facet layout, and point appearance. Mappings belong to `recipe.encodings` and appearance to `recipe.properties`; the corresponding React children provide the same configuration.
 
-| Group        | Prop                     | Type                                             | Description                                                                              |
-| ------------ | ------------------------ | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `encodings`  | `x`, `y`                 | Field name or mapping object                     | Map fertility and female labor participation with consistent axis meanings across panels |
-|              | `column`                 | Field name, partition object, or partition array | Split columns by income group; `field` selects the field and `order` sets category order |
-|              | `facet.header.column`    | `boolean` or text style object                   | Set to `true` here to display income-group column headers                                |
-|              | `facet.spacing.panelGap` | `number`                                         | Set to `20` here to space the panels                                                     |
-| `properties` | `size`                   | `number`                                         | A radius of `4` suits the narrower panels                                                |
-|              | `opacity`                | `number`                                         | Set to `0.65` here to reduce overlap obscuring points                                    |
+| Group        | Prop                  | Type                                             | Description                                                                              |
+| ------------ | --------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `encodings`  | `x`, `y`              | Field name or mapping object                     | Map fertility and female labor participation with consistent axis meanings across panels |
+|              | `column`              | Field name, partition object, or partition array | Split columns by income group; `field` selects the field and `order` sets category order |
+|              | `facet.header.column` | `boolean` or text style object                   | Set to `true` here to display income-group column headers                                |
+|              | `facet.gap`           | `number`                                         | Set to `20` here to space the panels                                                     |
+| `properties` | `size`                | `number`                                         | A radius of `4` suits the narrower panels                                                |
+|              | `opacity`             | `number`                                         | Set to `0.65` here to reduce overlap obscuring points                                    |
 
 The example reuses World Bank 2022 economy data and splits `incomeGroup` into HIC, UMC, LMC, and LIC columns with shared position scales. Compare where each group concentrates, then inspect its internal spread. Faceting changes grouping, not individual values. Use `row` for vertical arrangement; `facet` options require `row` or `column`.
 

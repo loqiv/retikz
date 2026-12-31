@@ -448,7 +448,7 @@ describe('标记填充共享坐标视图', () => {
         defaultView: 'root',
         views: [
           { id: 'root', coordinate },
-          { id: 'overlay', coordinate, placement: { kind: 'overlay', target: 'root' } },
+          { id: 'overlay', coordinate },
         ],
       },
       marks: [
@@ -456,7 +456,7 @@ describe('标记填充共享坐标视图', () => {
         {
           ...marks[0],
           id: 'overlay-dots',
-          coordinateView: 'overlay',
+          viewId: 'overlay',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
           properties: { size: 8 },
         },

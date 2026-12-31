@@ -249,17 +249,36 @@ describe('映射角色局部切线', () => {
     expect(reversed1D.roles.x.tangentAt([20])?.[1]).toBeCloseTo(0);
   });
 
-  it('一维极坐标与二维圆弧方向一致，圆心角向无定义', () => {
+  it('一维极坐标与二维圆弧及直弦方向一致，圆心角向无定义', () => {
     const frame = createPolar1DCoordinate({
       center: [0, 0],
       radius: 10,
       startAngle: 0,
       endAngle: 360,
-      continuousAngle: true,
+      interpolation: 'polar',
+      angularSkeleton: [],
       primary: scale,
     });
     expect(frame.roles.x.tangentAt([90])?.[0]).toBeCloseTo(-10);
     expect(frame.roles.x.tangentAt([90])?.[1]).toBeCloseTo(0);
+
+    const chordFrame = createPolar1DCoordinate({
+      center: [0, 0],
+      radius: 50,
+      startAngle: 0,
+      endAngle: 360,
+      interpolation: 'chord',
+      angularSkeleton: [0, 90, 180, 270],
+      primary: polarInput.primary,
+    });
+    const chordPoint = chordFrame.projectPoint([45]);
+    expect(chordPoint?.[0]).toBeCloseTo(25);
+    expect(chordPoint?.[1]).toBeCloseTo(25);
+    const chordTangent = chordFrame.roles.x.tangentAt([30]);
+    expect(chordTangent?.[0]).toBeCloseTo(-Math.SQRT1_2);
+    expect(chordTangent?.[1]).toBeCloseTo(Math.SQRT1_2);
+    expect(chordFrame.roles.x.tangentAt([90])).toBeNull();
+
     expect(createPolarCoordinate({ ...polarInput, interpolation: 'polar' }).roles.x.tangentAt([90, 0])).toBeNull();
   });
 

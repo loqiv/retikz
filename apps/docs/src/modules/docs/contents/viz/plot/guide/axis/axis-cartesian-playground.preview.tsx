@@ -1,3 +1,4 @@
+import type { IRPlotAxisTickLabelLayout } from '@retikz/plot';
 import { IntervalMark, PathMark, Plot, PlotAxis, PlotScale } from '@retikz/plot-react';
 
 import { axisCartesianPlaygroundRows } from './axis-cartesian-playground.data';
@@ -14,13 +15,9 @@ export type AxisCartesianPlaygroundValues = {
   includeDomain: boolean;
   showMinor: boolean;
   minorStep: '1' | '2.5';
-  rotation: '0' | 'auto' | '-45' | '-90';
-  hideStrategy: 'none' | 'greedy' | 'parity';
+  avoidMode: 'auto' | 'stagger' | 'ellipsis' | 'wrap' | 'hide-greedy' | 'hide-parity' | 'none';
   overflow: 'flush' | 'allow' | 'hide';
-  crossingLabel: 'hide' | 'corner' | 'show';
-  corner: 'bottom-left' | 'top-left' | 'top-right' | 'bottom-right';
   showArrow: boolean;
-  endpointDistance: number;
 };
 
 /** 构造连续轴共用的刻度配置 */
@@ -66,15 +63,30 @@ const buildGrid = (values: AxisCartesianPlaygroundValues) => {
 
 /** 渲染分类轴标签布局场景 */
 const renderCategoricalScene = (values: AxisCartesianPlaygroundValues) => {
-  const hide =
-    values.hideStrategy === 'none'
-      ? false
-      : {
-          strategy: values.hideStrategy,
-          preserveEnds: true,
-        };
-  const rotate = values.rotation === 'auto' ? { angles: [0, -45, -90] } : false;
-  const fixedRotate = values.rotation === 'auto' ? undefined : Number(values.rotation);
+  let avoid: IRPlotAxisTickLabelLayout['avoid'];
+  switch (values.avoidMode) {
+    case 'auto':
+      avoid = 'auto';
+      break;
+    case 'none':
+      avoid = false;
+      break;
+    case 'stagger':
+      avoid = [{ kind: 'stagger', rows: 2 }];
+      break;
+    case 'ellipsis':
+      avoid = [{ kind: 'ellipsis', maxLines: 1 }];
+      break;
+    case 'wrap':
+      avoid = [{ kind: 'wrap' }];
+      break;
+    case 'hide-greedy':
+      avoid = [{ kind: 'hide', strategy: 'greedy', preserveEnds: true }];
+      break;
+    case 'hide-parity':
+      avoid = [{ kind: 'hide', strategy: 'parity', preserveEnds: true }];
+      break;
+  }
 
   return (
     <Plot rows={axisCartesianPlaygroundRows} width={380} height={260}>
@@ -85,10 +97,8 @@ const renderCategoricalScene = (values: AxisCartesianPlaygroundValues) => {
       <PlotAxis
         dimension="x"
         tickLabels={{
-          rotate: fixedRotate,
           layout: {
-            rotate,
-            hide,
+            avoid,
             bounds: { overflow: values.overflow },
           },
         }}
@@ -105,13 +115,6 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
 
   if (values.scene === 'continuous-origin') {
     const arrow = values.showArrow ? { positive: { shape: 'stealth' as const, length: 7 } } : undefined;
-    const endpoint = values.showArrow ? { distance: values.endpointDistance } : false;
-    const crossing = {
-      value: 0,
-      tick: 'hide' as const,
-      label: values.crossingLabel,
-      ...(values.crossingLabel === 'corner' ? { corner: values.corner } : {}),
-    };
 
     return (
       <Plot rows={axisCartesianPlaygroundRows} width={380} height={260}>
@@ -125,8 +128,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
           dimension="x"
           placement={{ kind: 'origin', origin: 0, tickSide: 'bottom' }}
           line={arrow ? { arrow } : undefined}
-          ticks={{ ...ticks, endpoint }}
-          crossing={crossing}
+          ticks={ticks}
           grid={grid}
           title={{ text: 'x', placement: 'at-end' }}
         />
@@ -134,8 +136,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
           dimension="y"
           placement={{ kind: 'origin', origin: 0, tickSide: 'left' }}
           line={arrow ? { arrow } : undefined}
-          ticks={{ values: [0, 10, 20, 30], endpoint }}
-          crossing={{ value: 0, tick: 'hide', label: 'hide' }}
+          ticks={{ values: [0, 10, 20, 30] }}
           title={{ text: 'y', placement: 'at-end', orientation: 'horizontal' }}
         />
       </Plot>

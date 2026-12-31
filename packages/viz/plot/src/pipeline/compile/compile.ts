@@ -28,6 +28,7 @@ import {
   makeColorSchemeResolver,
   markDomainPaddingOf,
   mergeAxisGuideDefaults,
+  mergePlotMargin,
   paletteColorAt,
   resolveAttributeMapping,
   resolveChannelScale,
@@ -39,7 +40,6 @@ import {
   validateCoordinateCellChannelCollisions,
 } from '../../resolve';
 import type { IRPlot, IRPlotAxisGuide, IRPlotGuide, IRPlotLabelEncoding, IRPlotMark } from '../../schemas';
-import { CoordinateViewPlacementKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import { DEFAULT_PLOT_HEIGHT, DEFAULT_PLOT_WIDTH } from '../../shared';
 import type { PlotWarningSnapshot } from '../diagnostics';
@@ -76,13 +76,12 @@ export type DeclaredMarkSummary = Readonly<{
   customChannels: ReadonlyArray<DeclaredCustomChannelSummary>;
 }>;
 
-/** 根作用域单个已编译图元条目（按声明顺序存储，`scopeSortZIndex` 仅用于最终图层排序） */
+/** 根作用域单个已编译图元条目（按声明顺序存储，图层前后顺序由 `mark.zIndex` 控制） */
 export type CompiledRootMarkEntry = CompiledMarkEntry &
   Readonly<{
     coordinateScopeId: string;
     frame: CoordinateFrame;
     scopeContext?: JsonObject;
-    scopeSortZIndex: number;
   }>;
 
 /** 非分面根作用域编译产物 */
@@ -112,26 +111,6 @@ export type CompiledPlotPlan = Readonly<{
   legends: ReadonlyArray<CompiledLegend>;
   mode: Readonly<{ kind: 'root'; root: CompiledRootPlan }> | Readonly<{ kind: 'facet'; facet: CompiledFacetPlan }>;
 }>;
-
-/** 按首次出现顺序为默认颜色组与未分组 mark 分配连续色板槽位 */
-const assignDefaultColorPaletteIndices = (marks: ReadonlyArray<IRPlotMark>): ReadonlyArray<number> => {
-  const indices = new Map<string, number>();
-  let nextIndex = 0;
-
-  return marks.map(mark => {
-    if (mark.defaultColorIndex !== undefined) return mark.defaultColorIndex;
-
-    const group = mark.defaultColorGroup;
-    if (group === undefined) return nextIndex++;
-
-    const existing = indices.get(group);
-    if (existing !== undefined) return existing;
-
-    const index = nextIndex++;
-    indices.set(group, index);
-    return index;
-  });
-};
 
 const calculateScopedPlacementRanges = (
   runtime: PlotCompileRuntime,
@@ -335,7 +314,7 @@ export const compilePlotCandidate = (
   }
 
   const viewResolution = resolveView(node);
-  const { coordinateScopes, spacing: viewSpacing, facets: viewFacets } = viewResolution;
+  const { coordinateScopes, facets: viewFacets } = viewResolution;
   const { rootDataView, rootTransformResult, rootMarkResults, executeMarkTransform, provenance, registries } =
     preparePlotDataScopes(node, datasets, options, {
       lineageOptions,
@@ -357,6 +336,7 @@ export const compilePlotCandidate = (
     options.definitions?.plotThemeDefinitions,
   );
   const resolvedTheme = resolvePlotGuideTheme(themeResolution);
+  const resolvedMargin = mergePlotMargin(node.padding, options.layout?.margin, effectiveTheme.tokens);
   const explicitGridGuides = new WeakSet<IRPlotAxisGuide>();
   const allGuides: Array<IRPlotGuide> = (node.guides ?? []).map(guide => {
     if (!isAxisGuide(guide)) return guide;
@@ -364,12 +344,15 @@ export const compilePlotCandidate = (
     if (guide.grid !== undefined && guide.grid !== false) explicitGridGuides.add(merged);
     return merged;
   });
-  const { guides: allGuidesWithViewGap } = withAxisGapPreservingExplicitGrid(
-    allGuides,
-    viewSpacing?.axisGap,
-    guide => explicitGridGuides.has(guide),
-    explicitGridGuides,
-  );
+  const allGuidesWithAxisGap =
+    node.axisGap === undefined || node.axisGap === 0 || allGuides.length < 2
+      ? allGuides
+      : withAxisGapPreservingExplicitGrid(
+          allGuides,
+          node.axisGap,
+          guide => explicitGridGuides.has(guide),
+          explicitGridGuides,
+        ).guides;
 
   assertFieldOrders(rootDataView.model, fieldOrderRegistry);
   const coordinateRegistry = resolveCoordinateRegistry(options.definitions?.coordinates);
@@ -430,9 +413,9 @@ export const compilePlotCandidate = (
     channelContext,
     themeTokens: effectiveTheme.tokens,
     resolvedTheme,
-    defaultColorPaletteIndices: assignDefaultColorPaletteIndices(node.marks),
+    resolvedMargin,
     allGuides,
-    allGuidesWithViewGap,
+    allGuidesWithAxisGap,
     explicitGridGuides,
     legendGuides: allGuides.filter(isLegendGuide),
     guideMasterColor: resolvedTheme.typography.textColor ?? 'currentColor',
@@ -481,7 +464,7 @@ export const compilePlotCandidate = (
     });
   }
 
-  const { scopeById, scopedFrames, plotArea } = convergeScopedFrames(runtime, rootMarkDataViews);
+  const { scopedFrames, plotArea } = convergeScopedFrames(runtime, rootMarkDataViews);
   const scopedFrameById = new Map(scopedFrames.map(scopeFrame => [scopeFrame.scopeId, scopeFrame] as const));
 
   // 声明级图元目标引用校验在空数据场景下也必须于编译期执行
@@ -492,33 +475,24 @@ export const compilePlotCandidate = (
     );
   }
 
-  const scopeOrderById = new Map(coordinateScopes.scopes.map((scope, index) => [scope.id, index] as const));
   const compiledMarks: Array<CompiledRootMarkEntry> = [];
 
   for (const view of rootMarkDataViews) {
-    const { mark, markIndex } = view;
+    const { mark } = view;
     const coordinateScopeId = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
     const scopeFrame = scopedFrameById.get(coordinateScopeId);
     if (scopeFrame === undefined) {
-      throw new RetikzPlotError(`plot: coordinateView "${coordinateScopeId}" is not registered`);
+      throw new RetikzPlotError(`plot: viewId "${coordinateScopeId}" is not registered`);
     }
 
-    const scope = scopeById.get(coordinateScopeId);
     const compiledEntry = compileMarkForView(runtime, view, scopeFrame.frame, { width, height }, scopeFrame.projection);
     if (compiledEntry === null) continue;
-
-    const declarationOrder = scopeOrderById.get(coordinateScopeId) ?? markIndex;
-    const scopeSortZIndex =
-      scope?.placement?.kind === CoordinateViewPlacementKind.Overlay
-        ? (scope.placement.zIndex ?? declarationOrder)
-        : declarationOrder;
 
     compiledMarks.push({
       ...compiledEntry,
       coordinateScopeId,
       frame: scopeFrame.frame,
       scopeContext: scopeFrame.scopeContext,
-      scopeSortZIndex,
     });
   }
 

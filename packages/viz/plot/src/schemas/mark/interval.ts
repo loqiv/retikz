@@ -1,32 +1,22 @@
-import { NodeLayoutSchema, NodeSchema, NodeStyleSchema } from '@retikz/core';
 import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
-import { enum as zodEnum, literal, strictObject, union } from 'zod';
+import { literal, strictObject, union } from 'zod';
 import type { infer as ZodInfer, input as ZodInput } from 'zod';
 
 import { NodeEncodingSchema, Position2DEncodingSchema, PositionBindingSchema } from '../channel';
 import { PlotCellProjectionOptionsSchema, ProjectionMode } from '../coordinate';
-import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
-
-const { boundary, animations, rotate, scale, zIndex, paintOnly, pointerEvents } = NodeSchema.shape;
-
-/** 区间图元透传的 Core 节点外观与实例属性 */
-const IntervalHostPropertiesSchema = strictObject({
-  ...NodeStyleSchema.omit({ textColor: true, font: true }).shape,
-  ...NodeLayoutSchema.pick({ padding: true, margin: true }).shape,
-  boundary,
-  animations,
-  rotate,
-  scale,
-  zIndex,
-  paintOnly,
-  pointerEvents,
-});
+import {
+  markBase,
+  MarkNodeLabelListSchema,
+  NodeSharedHostPropertiesSchema,
+  PlotMark,
+  ProjectionModeSchema,
+} from './_shared';
 
 /** 区间图元特有的投影模式、投影选项、圆角与标签属性 */
 const IntervalPlotPropertiesSchema = strictObject({
-  projection: zodEnum(ProjectionMode)
-    .default(ProjectionMode.Coordinate)
-    .describe('Geometry projection mode: coordinate-space cell deformation (default) or screen-space straight corners'),
+  projection: ProjectionModeSchema.default(ProjectionMode.Coordinate).describe(
+    'Geometry projection mode: coordinate-space cell deformation (default) or screen-space straight corners',
+  ),
   projectionOptions: PlotCellProjectionOptionsSchema.optional(),
   cornerRadius: NonNegativeNumberSchema.optional().describe(
     'Corner radius for interval bars, sectors, and projected cells in user units',
@@ -38,17 +28,19 @@ const IntervalPlotPropertiesSchema = strictObject({
 
 /** 区间图元静态属性配置 */
 export const IntervalPropertiesSchema = strictObject({
-  ...IntervalHostPropertiesSchema.shape,
+  ...NodeSharedHostPropertiesSchema.shape,
   ...IntervalPlotPropertiesSchema.shape,
 }).describe('Fixed interval appearance, projection mode, coordinate projection options, and labels');
 
 /** 单个坐标角色的区间边界或分组子带编码 */
 export const IntervalBoundEncodingSchema = union([
   strictObject({
-    from: PositionBindingSchema.describe('Interval start endpoint (field, constant value, or coordinate range edge)'),
-    to: PositionBindingSchema.describe('Interval end endpoint (field, constant value, or coordinate range edge)'),
+    from: PositionBindingSchema.describe(
+      'Interval start endpoint (field, constant value, or coordinate range fraction)',
+    ),
+    to: PositionBindingSchema.describe('Interval end endpoint (field, constant value, or coordinate range fraction)'),
   }).describe(
-    'Explicit [from, to] interval bounds (histogram bin, stacked bar, variable-width bar from stack transform, non-zero baseline, reference band, pie angle, or full-range edge start->end)',
+    'Explicit [from, to] interval bounds (histogram bin, stacked bar, variable-width bar from stack transform, non-zero baseline, reference band, pie angle, or full-range fraction start->end)',
   ),
   strictObject({
     group: NonBlankStringSchema.describe('Sub-group field used to split the category band into side-by-side sub-bands'),

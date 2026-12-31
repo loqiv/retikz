@@ -1,6 +1,7 @@
 import type { IRNode, IRPaint, IRPath, IRScope } from '@retikz/core';
 import { getDefaultCoreThemeTokens, ThemeMode } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
+import { ZodError } from 'zod';
 
 import type { PlotLowerOptions } from '../../src/pipeline';
 import { createPlotCompositeDefinitions } from '../../src/pipeline';
@@ -135,7 +136,7 @@ describe('createPlotCompositeDefinitions（契约）', () => {
           type: 'axis',
           dimension: 'x',
           ticks: { values: tickValues },
-          tickLabels: { layout: { rotate: { angles: [0, -90] }, hide: false } },
+          tickLabels: { layout: { avoid: [{ kind: 'rotate', angles: [0, -90] }] } },
         },
       ],
     });
@@ -189,7 +190,7 @@ describe('createPlotCompositeDefinitions（契约）', () => {
     expect((layer.children[0] as IRNode).position).toEqual([0, 240]);
   });
 
-  it('同一默认颜色组中的标记共享一个连续的调色板槽', () => {
+  it('多个未着色图元统一使用调色板首色，显式颜色优先并拒收已移除的默认色槽位字段', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -200,22 +201,13 @@ describe('createPlotCompositeDefinitions（契约）', () => {
       ],
       coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
       marks: [
-        {
-          type: 'point',
-          defaultColorGroup: 'observations',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        },
-        {
-          type: 'point',
-          defaultColorGroup: 'observations',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        },
-        {
-          type: 'point',
-          defaultColorGroup: 'forecast',
-          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-        },
         { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+        { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+        {
+          type: 'point',
+          encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
+          properties: { fill: '#f97316' },
+        },
       ],
     });
     const layers = expandOf(spec, { sales: SALES }, opts).children.filter(isScope);
@@ -223,9 +215,50 @@ describe('createPlotCompositeDefinitions（契约）', () => {
     expect(layers.map(layer => layer.defaults?.node?.style?.fill)).toEqual([
       sharedCategorical[0],
       sharedCategorical[0],
-      sharedCategorical[1],
-      sharedCategorical[2],
+      '#f97316',
     ]);
+
+    const candidateMarks = [
+      { type: 'point', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+      { type: 'interval', encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+      { type: 'path', encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } } },
+      {
+        type: 'link',
+        encodings: {
+          from: { x: { field: 'month' }, y: { field: 'revenue' } },
+          to: { x: { field: 'month' }, y: { value: 0 } },
+        },
+      },
+    ] as const;
+
+    for (const mark of candidateMarks) {
+      for (const [key, value] of [
+        ['defaultColorGroup', 'observations'],
+        ['defaultColorIndex', 1],
+      ] as const) {
+        let caught: unknown;
+        try {
+          PlotSchema.parse({
+            namespace: 'plot',
+            type: 'plot',
+            data: { reference: 'sales' },
+            scales: [
+              { type: 'linear', name: 'xMonth', domainPadding: 0 },
+              { type: 'linear', name: 'yRevenue', domainPadding: 0 },
+            ],
+            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
+            marks: [{ ...mark, [key]: value }],
+          });
+        } catch (error) {
+          caught = error;
+        }
+
+        expect(caught).toBeInstanceOf(ZodError);
+        expect((caught as ZodError).issues).toEqual(
+          expect.arrayContaining([expect.objectContaining({ code: 'unrecognized_keys', keys: [key] })]),
+        );
+      }
+    }
   });
 
   it('下点采用常节点样式', () => {
@@ -562,14 +595,15 @@ describe('createPlotCompositeDefinitions（契约）', () => {
   });
 
   it('将项目标记为绘图区域', () => {
-    // 有 x+y 轴 → mark 投影到缩进的 plot area：首点 x>0（左移过 left margin）、末点 x<480（右留白）
+    // 有 x+y 轴 → mark 投影到缩进的 plot area：左留白使首点 x>0，底留白使首点 y<300；默认 bounds: flush 保持末标签在右边界内
     const path = (firstLayer(guidedLineSpec, { sales: SALES }, opts).children[0] as IRPath).children;
-    const firstX = (path[0] as { to: [number, number] }).to[0];
-    const lastX = (path[path.length - 1] as { to: [number, number] }).to[0];
+    const first = (path[0] as { to: [number, number] }).to;
+    const last = (path[path.length - 1] as { to: [number, number] }).to;
 
-    expect(firstX).toBeGreaterThan(0);
-    expect(lastX).toBeLessThan(480);
-    expect(firstX).toBeLessThan(lastX);
+    expect(first[0]).toBeGreaterThan(0);
+    expect(first[1]).toBeLessThan(300);
+    expect(last[0]).toBeLessThanOrEqual(480);
+    expect(first[0]).toBeLessThan(last[0]);
   });
 
   it('绘图区不覆盖显式值域', () => {
@@ -1015,8 +1049,12 @@ describe('createPlotCompositeDefinitions 标记绘制', () => {
         marks: [
           {
             type: 'path',
-            encodings: { order: 'month', position: { x: { field: 'month' }, y: { field: 'revenue' } } },
-            properties: { closure: { kind: 'baseline' }, fill: paintGradient, stroke: paintGradient },
+            encodings: {
+              order: 'month',
+              position: { x: { field: 'month' }, y: { field: 'revenue' } },
+              baseline: { y: { value: 0 } },
+            },
+            properties: { fill: paintGradient, stroke: paintGradient },
           },
         ],
       }),
@@ -1039,7 +1077,7 @@ describe('createPlotCompositeDefinitions 标记绘制', () => {
             type: 'interval',
             encodings: {
               bounds: {
-                x: { from: { edge: 'start' }, to: { edge: 'end' } },
+                x: { from: { fraction: 'start' }, to: { fraction: 'end' } },
                 y: { from: { value: 8 }, to: { field: 'revenue' } },
               },
             },

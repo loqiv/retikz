@@ -13,9 +13,22 @@ import {
 } from '../../providers';
 import type { IRPlotMark } from '../../schemas';
 import { PlotMark } from '../../schemas';
+import { resolvePathBaseline } from './path';
 
-/** 校验行绑定图元中声明的静态位置常量（`{ value }`）、范围边界（`{ edge }`）及区间固定端点均可映射到有限坐标；静态配置非法时抛出错误 */
+/** 校验行绑定图元中声明的静态位置常量（`{ value }`）、范围比例（`{ fraction }`）、路径基线及区间固定端点均可映射到有限坐标；静态配置非法时抛出错误 */
 export const assertFixedRolesMapped = (mark: IRPlotMark, frame: CoordinateFrame): void => {
+  if (mark.type === PlotMark.Path) {
+    const baseline = resolvePathBaseline(mark);
+    if (baseline !== undefined && !('field' in baseline.binding)) {
+      const scale = frame.roles[baseline.role]?.scale;
+      if (scale !== undefined && !Number.isFinite(mapPositionInput(baseline.binding, scale, undefined))) {
+        throw new RetikzPlotError(
+          `Mark "${mark.id ?? mark.type}" fixed baseline role "encodings.baseline.${baseline.role}" cannot be mapped`,
+        );
+      }
+    }
+  }
+
   for (const role of coordinateRoleNames(frame.roles)) {
     const scale = frame.roles[role]?.scale;
     if (scale === undefined) continue;

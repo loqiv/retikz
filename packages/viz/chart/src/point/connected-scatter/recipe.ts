@@ -109,7 +109,7 @@ export const connectedScatterChartDefinition: ChartRecipeDefinition<IRConnectedS
       [
         {
           kind: PointChartType.ConnectedScatter,
-          plotMarks: resolveConnectedScatterMarkGroup(slots.encodings, slots.properties),
+          plotMarks: resolveConnectedScatterMarkGroup(slots.encodings, slots.properties, context.palette),
         },
       ],
       {

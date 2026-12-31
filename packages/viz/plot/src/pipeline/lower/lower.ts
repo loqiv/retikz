@@ -304,8 +304,8 @@ export const lowerPlotToCore = (
     plan.viewResolution.coordinateScopes.scopes.map(scope => [scope.id, createMarkTargetRegistry()]),
   );
 
-  // 根作用域按声明序注册锚点/目标并下沉图元，再按 `(scopeSortZIndex, markIndex)` 稳定排序图层
-  const markLayerEntries: Array<{ layer: IRChild; markIndex: number; scopeSortZIndex: number }> = [];
+  // 根作用域按声明序注册锚点/目标并下沉图元，图层前后顺序由 `mark.zIndex` 控制
+  const markLayers: Array<IRChild> = [];
   for (const entry of marks) {
     const layer = lowerMarkLayer(entry, {
       anchors: anchorRegistry,
@@ -315,14 +315,8 @@ export const lowerPlotToCore = (
       offset: [0, 0],
       frame: entry.frame,
     });
-    if (layer !== null) {
-      markLayerEntries.push({ layer, markIndex: entry.view.markIndex, scopeSortZIndex: entry.scopeSortZIndex });
-    }
+    if (layer !== null) markLayers.push(layer);
   }
-
-  const markLayers = markLayerEntries
-    .sort((a, b) => a.scopeSortZIndex - b.scopeSortZIndex || a.markIndex - b.markIndex)
-    .map(entry => entry.layer);
 
   // z-order：背景 → 网格层 → marks → 边框 → 轴层 → legend
   const children = composePlotSurfaceChildren({

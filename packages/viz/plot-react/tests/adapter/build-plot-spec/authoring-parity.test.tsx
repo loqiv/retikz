@@ -339,7 +339,6 @@ describe('React 与 framework-neutral authoring parity', () => {
         {
           id: 'rain',
           coordinate: { type: 'cartesian2D' as const },
-          placement: { kind: 'overlay' as const, target: 'temp' },
         },
       ],
     };

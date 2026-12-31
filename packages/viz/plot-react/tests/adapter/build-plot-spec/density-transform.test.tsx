@@ -27,8 +27,9 @@ describe('buildPlotIR 密度变换转发', () => {
             series: 'species',
             order: 'densityX',
             position: { x: { field: 'densityX' }, y: { field: 'density' } },
+            baseline: { y: { value: 0 } },
           }}
-          properties={{ closure: { kind: 'baseline', baseline: 0 }, fill: '#60a5fa' }}
+          properties={{ fill: '#60a5fa' }}
         />
       </>,
       '__plot',

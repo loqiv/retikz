@@ -30,7 +30,9 @@ export const RectBoundsPreview = (values: RectBoundsPreviewValues) => (
         encodings={{
           ...(values.showColor ? { color: 'value' } : {}),
           position: { x: { field: 'col' }, ...(values.mode === 'band' ? { y: { field: 'row' } } : {}) },
-          ...(values.mode === 'full' ? { bounds: { y: { from: { edge: 'start' }, to: { edge: 'end' } } } } : {}),
+          ...(values.mode === 'full'
+            ? { bounds: { y: { from: { fraction: 'start' }, to: { fraction: 'end' } } } }
+            : {}),
         }}
         properties={{
           fill: values.showColor ? undefined : '#60a5fa',

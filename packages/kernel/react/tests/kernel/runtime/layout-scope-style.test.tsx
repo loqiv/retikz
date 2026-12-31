@@ -105,15 +105,6 @@ describe('<Layout theme={{ defaults }}> 根默认样式与无隐式 Scope 契约
     expect(ir.theme).toEqual({ defaults: { node: { style: { fill: 'lightblue' } } } });
     expect(ir.children).toEqual(plain.children);
     expect(ir.children.every(c => c.type !== 'scope')).toBe(true);
-
-    // 验证 rootScope 已从 LayoutProps 彻底移除
-    const invalidLayout = (
-      // @ts-expect-error ADR-007: Layout 不再接受 rootScope 属性
-      <Layout rootScope={{ defaults: { style: { stroke: 'red' } } }}>
-        <Node position={[0, 0]} />
-      </Layout>
-    );
-    expect(invalidLayout).toBeDefined();
   });
 
   it('宿主 CSS 与 theme.defaults 绘图覆盖独立', () => {

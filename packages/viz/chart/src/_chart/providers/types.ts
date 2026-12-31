@@ -21,6 +21,7 @@ export type ChartRuntimeDefinitionOptions = Readonly<
     | 'dataSelectors'
     | 'scales'
     | 'positionScaleDescriptors'
+    | 'plotThemeDefinitions'
   >
 >;
 

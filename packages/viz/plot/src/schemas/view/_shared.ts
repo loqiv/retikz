@@ -1,7 +1,6 @@
-import { BoxSpacingValueSchema } from '@retikz/core';
 import { ScalarValueSchema } from '@retikz/data';
 import type { ValueOf } from '@retikz/foundation';
-import { NonBlankStringSchema, NonNegativeNumberSchema } from '@retikz/foundation';
+import { NonBlankStringSchema } from '@retikz/foundation';
 import type { infer as ZodInfer } from 'zod';
 import { array, enum as zodEnum, record, strictObject, union } from 'zod';
 
@@ -42,19 +41,6 @@ export const ViewGridPolicy = {
 /** 多视图组合中的网格投放策略取值 */
 export type ViewGridPolicy = ValueOf<typeof ViewGridPolicy>;
 
-/** 坐标视图在多视图结构中的放置方式 */
-export const CoordinateViewPlacementKind = {
-  /** 占据根 plot area */
-  Root: 'root',
-  /** 占据 arrangement 的命名 slot */
-  Slot: 'slot',
-  /** 叠加到另一个坐标视图 */
-  Overlay: 'overlay',
-} as const;
-
-/** 坐标视图放置方式取值 */
-export type CoordinateViewPlacementKind = ValueOf<typeof CoordinateViewPlacementKind>;
-
 /** 坐标排列结构类型 */
 export const CoordinateArrangementKind = {
   /** 数据驱动的分面面板 */
@@ -90,17 +76,6 @@ const TrackTargetSelectorSchema = strictObject({
     .optional()
     .describe('Track id or ids to match; omit to match any track'),
 }).describe('Track arrangement selector used by a view target');
-
-/** 多视图面板、轨道与坐标轴间距配置 */
-export const ViewSpacingSchema = strictObject({
-  panelGap: NonNegativeNumberSchema.optional().describe('Gap between generated facet panels in user units'),
-  trackGap: NonNegativeNumberSchema.optional().describe('Gap between tracks in a track arrangement in user units'),
-  axisGap: NonNegativeNumberSchema.optional().describe('Outward gap between axes that share the same side or edge'),
-  labelGap: NonNegativeNumberSchema.optional().describe(
-    'Gap between panel, track, or axis title labels and their related plot area',
-  ),
-  padding: BoxSpacingValueSchema.optional().describe('Optional outer padding applied to multi-view frame calculation'),
-}).describe('Plot multi-view spacing configuration');
 
 /** 多视图比例尺、坐标轴与网格共享策略 */
 export const ViewPolicySchema = strictObject({

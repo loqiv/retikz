@@ -5,7 +5,7 @@ import { RetikzPlotError } from '../../../error';
 import { POINT_DEFAULT_RADIUS } from '../../../providers';
 import { getUnencodedMarkProperty } from '../../../resolve';
 import type { IRPlotPointMark } from '../../../schemas';
-import { MarkOrientationAlign, PlotMark } from '../../../schemas';
+import { PlotMark, PointOrientationAlign } from '../../../schemas';
 import {
   evaluateBuiltinNodeChannelValues,
   selectActiveBuiltinNodeWriters,
@@ -129,7 +129,7 @@ export const pointMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMar
         const rotateBase = node.rotate ?? staticRotate;
         node.rotate =
           (Math.atan2(tangent[1], tangent[0]) * 180) / Math.PI +
-          (coordinateOrientation.align === MarkOrientationAlign.Normal ? 90 : 0) +
+          (coordinateOrientation.align === PointOrientationAlign.Normal ? 90 : 0) +
           rotateBase;
       }
     };

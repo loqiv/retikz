@@ -10,7 +10,6 @@
 
 | 成员          | 类型                            | 默认值 | 说明                                                                                                                                                                                       |
 | ------------- | ------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `crossing?`   | `IRPlotAxisGuide['crossing']`   | —      | 轴线交叉处的刻度与标签冲突处理策略                                                                                                                                                         |
 | `dimension`   | `string`                        | —      | 绑定的定位维度：笛卡尔坐标下为 `x`（水平）或 `y`（垂直），极坐标下为 `x`（角向）或 `y`（径向），自定义坐标系使用对应 `CoordinateDefinition` 声明的角色名；不匹配合法维度集时在下沉阶段报错 |
 | `grid?`       | `IRPlotAxisGuide['grid']`       | —      | 省略时继承主题和轴规则，中性主题在 `x`、`y` 轴显示网格。传 `false` 隐藏，传 `true` 启用，传对象配置样式与投放目标                                                                          |
 | `id?`         | `string`                        | —      | 可选引导元素句柄，用于稳定标识生成的坐标轴                                                                                                                                                 |
@@ -26,33 +25,18 @@
 
 公共属性适用于所有分支；输入还需满足至少一个分支的属性约束。
 
-<DocTabs defaultValue="coordinateView">
-
-<DocTab value="coordinateView" label="属性 · 坐标视图">
-
-<ApiTable>
-
-| 成员              | 类型     | 默认值 | 说明 |
-| ----------------- | -------- | ------ | ---- |
-| `coordinateView?` | `string` | —      | —    |
-| `facetId?`        | `never`  | —      | —    |
-| `scaffoldId?`     | `never`  | —      | —    |
-| `trackId?`        | `never`  | —      | —    |
-
-</ApiTable>
-
-</DocTab>
+<DocTabs defaultValue="facetId">
 
 <DocTab value="facetId" label="属性 · 分面">
 
 <ApiTable>
 
-| 成员              | 类型     | 默认值 | 说明 |
-| ----------------- | -------- | ------ | ---- |
-| `coordinateView?` | `never`  | —      | —    |
-| `facetId?`        | `string` | —      | —    |
-| `scaffoldId?`     | `never`  | —      | —    |
-| `trackId?`        | `never`  | —      | —    |
+| 成员          | 类型     | 默认值 | 说明 |
+| ------------- | -------- | ------ | ---- |
+| `facetId?`    | `string` | —      | —    |
+| `scaffoldId?` | `never`  | —      | —    |
+| `trackId?`    | `never`  | —      | —    |
+| `viewId?`     | `never`  | —      | —    |
 
 </ApiTable>
 
@@ -62,12 +46,12 @@
 
 <ApiTable>
 
-| 成员              | 类型     | 默认值 | 说明 |
-| ----------------- | -------- | ------ | ---- |
-| `coordinateView?` | `never`  | —      | —    |
-| `facetId?`        | `never`  | —      | —    |
-| `scaffoldId?`     | `string` | —      | —    |
-| `trackId?`        | `never`  | —      | —    |
+| 成员          | 类型     | 默认值 | 说明 |
+| ------------- | -------- | ------ | ---- |
+| `facetId?`    | `never`  | —      | —    |
+| `scaffoldId?` | `string` | —      | —    |
+| `trackId?`    | `never`  | —      | —    |
+| `viewId?`     | `never`  | —      | —    |
 
 </ApiTable>
 
@@ -77,12 +61,27 @@
 
 <ApiTable>
 
-| 成员              | 类型     | 默认值 | 说明 |
-| ----------------- | -------- | ------ | ---- |
-| `coordinateView?` | `never`  | —      | —    |
-| `facetId?`        | `never`  | —      | —    |
-| `scaffoldId?`     | `never`  | —      | —    |
-| `trackId?`        | `string` | —      | —    |
+| 成员          | 类型     | 默认值 | 说明 |
+| ------------- | -------- | ------ | ---- |
+| `facetId?`    | `never`  | —      | —    |
+| `scaffoldId?` | `never`  | —      | —    |
+| `trackId?`    | `string` | —      | —    |
+| `viewId?`     | `never`  | —      | —    |
+
+</ApiTable>
+
+</DocTab>
+
+<DocTab value="viewId" label="属性 · 坐标视图">
+
+<ApiTable>
+
+| 成员          | 类型     | 默认值 | 说明 |
+| ------------- | -------- | ------ | ---- |
+| `facetId?`    | `never`  | —      | —    |
+| `scaffoldId?` | `never`  | —      | —    |
+| `trackId?`    | `never`  | —      | —    |
+| `viewId?`     | `string` | —      | —    |
 
 </ApiTable>
 
@@ -98,7 +97,7 @@ export type PlotAxisProps = InputPlotAxis;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={190}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={147}>AxisGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={145}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={97}>AxisGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -119,12 +118,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     type: '坐标轴 guide 判别值。',
     dimension: '该轴可视化的坐标位置角色，在 lowering 时从 CoordinateDefinition.roles 解析。',
     id: '用作轴 Scope id 和锚点目标的可选 guide id。',
-    coordinateView: '该轴绑定的坐标视图 id；省略时使用组合默认视图。',
+    viewId: '该轴绑定的坐标视图 id；省略时使用组合默认视图。',
     zIndex: '生成轴 Scope 的 zIndex 覆盖；网格仍保持 grid 图层。',
-    placement: '自动、图区侧边、坐标原生边或直角原点放置。',
+    placement: '坐标原生边或直角原点放置；省略时自动推断。',
     line: '坐标轴基线；false 只隐藏基线，不隐藏刻度、标签与网格。',
     ticks: '刻度源与刻度 mark 样式。',
-    crossing: '两轴交点处刻度和标签的冲突策略。',
     tickLabels: '刻度标签开关、格式、样式与自适应布局。',
     title: '轴标题字符串或结构化标题配置。',
     grid: '是否在刻度位置绘制网格，及其投影目标。',
@@ -135,11 +133,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={67}>AxisPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={46}>AxisPlacementSchema</ApiSourceLink>
 
-<ZodSchema name="AxisPlacementSchema" description="自动、图区侧边、坐标原生边或直角原点轴放置联合。" />
+<ZodSchema name="AxisPlacementSchema" description="坐标原生边或直角原点轴放置联合（省略 placement 即自动推断）。" />
 
-#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={89}>AxisLineSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={64}>AxisLineSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisLineSchema"
@@ -158,101 +156,147 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={85}>AxisTicksSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTicksSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={67}>AxisTicksSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTicksSchema"
-  description="坐标轴刻度源、密度、端点策略与 mark 样式。"
+  description="坐标轴刻度源、密度与 mark 样式。"
   descriptions={{
     count: '目标刻度数；values 或 interval 存在时忽略。',
     values: '显式刻度值，优先级最高。',
     interval: '固定数值、时间或分类间隔。',
-    length: '线状刻度 mark 长度。',
-    line: '刻度线样式；false 隐藏 mark 但保留标签。',
     density: '候选刻度的可见密度策略。',
-    endpoint: '轴箭头附近的端点刻度隐藏策略。',
-    mark: '统一刻度 mark slot；设置后不得再使用 length / line 简写。',
+    mark: '统一刻度 mark 槽位（false、线 mark 或形状 mark）。',
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={58}>AxisTickDensitySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickDensitySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={46}>AxisTickDensitySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickDensitySchema" description="显示全部候选刻度，或按最大数量与最小投影间隔确定性采样。" />
 
-#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={74}>AxisTickMarkSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickMarkSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={62}>AxisTickMarkSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickMarkSchema" description="隐藏刻度 mark、使用线 mark 或基于 Core ShapeValue 的形状 mark。" />
 
-#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={144}>AxisTickLabelsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={166}>AxisTickLabelsSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelsSchema"
   description="刻度标签格式、位置、文本样式与自适应布局。"
   descriptions={{
     format: '数值 d3-format 或 UTC d3-time-format 格式字符串。',
-    gap: '刻度末端到标签中心的距离。',
+    gap: '刻度末端到标签近轴边缘的法向间距。',
     orientation:
-      '刻度标签显式方向策略（horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）；省略时默认水平并允许自适应旋转。',
-    rotate: '标签绕中心的显式旋转角，优先级高于 orientation。',
-    layout: '自动旋转、重叠隐藏与轴范围边界处理。',
+      '刻度标签显式方向策略（horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）；省略时默认水平并允许避让链中的 rotate 策略试探旋转，显式设置时固定方向并跳过 rotate 避让。',
+    rotate: '标签绕中心的显式旋转角，优先级高于 orientation 并跳过自动旋转避让。',
+    layout: '刻度标签自适应避让策略链与轴端越界处理。',
     font: '刻度标签字体。',
     textColor: '刻度标签颜色。',
     opacity: '刻度标签不透明度。',
     textAlign: '多行刻度标签对齐。',
     lineHeight: '刻度标签行高。',
     textWrap: '是否自动换行；nowrap 仍保留硬换行。',
-    textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数。',
+    textOverflow: '超宽行裁剪、按字素截断或省略，可限制可见排版行数。',
     maxTextWidth: '刻度标签换行前的最大行宽。',
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={127}>AxisTickLabelLayoutSchema</ApiSourceLink>
-
-<ZodSchema name="AxisTickLabelLayoutSchema" description="关闭自适应处理，或声明旋转、隐藏、边界与采样策略。" />
-
-#### <ApiSourceLink label={"AxisTickLabelAutoRotateSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={100}>AxisTickLabelAutoRotateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={159}>AxisTickLabelLayoutSchema</ApiSourceLink>
 
 <ZodSchema
-  name="AxisTickLabelAutoRotateSchema"
-  description="从候选角度中选择减少重叠的旋转角。"
+  name="AxisTickLabelLayoutSchema"
+  description="设为 false 关闭全部自适应布局，设为 auto 重置为几何默认，或分别配置 avoid 避让策略链与 bounds 轴端越界处理。"
+/>
+
+#### <ApiSourceLink label={"AxisTickLabelAvoidStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={127}>AxisTickLabelAvoidStrategySchema</ApiSourceLink>
+
+<ZodSchema
+  name="AxisTickLabelAvoidStrategySchema"
+  description="单步刻度标签重叠避让策略判别联合（rotate / stagger / ellipsis / wrap / hide）。"
+/>
+
+#### <ApiSourceLink label={"AxisTickLabelRotateStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={74}>AxisTickLabelRotateStrategySchema</ApiSourceLink>
+
+<ZodSchema
+  name="AxisTickLabelRotateStrategySchema"
+  description="按顺序尝试候选旋转角并选用首个无重叠角度；全部候选角均重叠时默认保留旋转前的原始角度（recoverWhenFailed 为 false 时提交最后一个候选角）。"
   descriptions={{
-    angles: '按顺序尝试的标签旋转角。',
-    recoverWhenFailed: '所有候选都重叠时是否回退到原始角度，默认 true。',
+    kind: '自动旋转避让策略判别值。',
+    angles: '按顺序尝试的非空候选旋转角列表（单位为度），省略时为 [0, -30, -45, -60, -90]。',
+    recoverWhenFailed: '所有候选角仍重叠时是否保留旋转前的原始角度（默认 true；false 则提交最后一个候选角）。',
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelAutoHideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={108}>AxisTickLabelAutoHideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelStaggerStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={87}>AxisTickLabelStaggerStrategySchema</ApiSourceLink>
 
 <ZodSchema
-  name="AxisTickLabelAutoHideSchema"
-  description="根据标签包围盒重叠隐藏部分刻度标签。"
+  name="AxisTickLabelStaggerStrategySchema"
+  description="将重叠刻度标签沿轴外法向错开到多行轨道。"
   descriptions={{
-    strategy: '重叠隐藏策略，默认 greedy。',
-    preserveEnds: '在可能时是否保留首尾标签，默认 true。',
-    separation: '标签包围盒的最小间距。',
+    kind: '法向错行避让策略判别值。',
+    rows: '最大错行轨道数（>= 2），默认 2。',
+    gap: '相邻错行轨道之间的法向间距，默认复用生效的 tickLabels.gap。',
   }}
 />
 
-#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={119}>AxisTickLabelBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelEllipsisStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={96}>AxisTickLabelEllipsisStrategySchema</ApiSourceLink>
+
+<ZodSchema
+  name="AxisTickLabelEllipsisStrategySchema"
+  description="按相邻刻度间可用宽度（槽宽）限制标签宽度并以省略号截断。"
+  descriptions={{
+    kind: '槽宽省略避让策略判别值。',
+    maxLines: '最大排版行数（>= 1），默认 1（1 启用 nowrap 省略，>= 2 启用折行省略）。',
+    gap: '计算相邻标签可用宽度（槽宽）时预留的最小间距（用户坐标单位），默认 4。',
+  }}
+/>
+
+#### <ApiSourceLink label={"AxisTickLabelWrapStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={107}>AxisTickLabelWrapStrategySchema</ApiSourceLink>
+
+<ZodSchema
+  name="AxisTickLabelWrapStrategySchema"
+  description="按相邻刻度间可用宽度（槽宽）自动折行且不加省略号。"
+  descriptions={{
+    kind: '槽宽折行避让策略判别值。',
+    gap: '计算相邻标签可用宽度（槽宽）时预留的最小间距（用户坐标单位），默认 4。',
+  }}
+/>
+
+#### <ApiSourceLink label={"AxisTickLabelHideStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={115}>AxisTickLabelHideStrategySchema</ApiSourceLink>
+
+<ZodSchema
+  name="AxisTickLabelHideStrategySchema"
+  description="基于二维旋转包围盒（OBB）重叠判定确定性隐藏部分刻度标签。"
+  descriptions={{
+    kind: '重叠隐藏避让策略判别值。',
+    strategy: '重叠隐藏策略（greedy 顺序贪心 / parity 均匀隔项隐藏），默认 greedy。',
+    preserveEnds: '开放轴尽量保留首尾标签、闭合轴优先保留首项标签，默认 true。',
+    gap: '相邻标签包围盒之间判定为不重叠所需的最小间距（用户坐标单位），默认 0。',
+  }}
+/>
+
+#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={136}>AxisTickLabelBoundsSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTickLabelBoundsSchema"
-  description="刻度标签超出轴范围时的处理。"
-  descriptions={{ overflow: '超出轴跨度的标签处理方式，默认 flush。', tolerance: '边界容差，默认 1 个用户单位。' }}
+  description="开放直线轴上刻度标签超出轴跨度时的处理。"
+  descriptions={{
+    overflow: '超出轴跨度的标签处理方式（flush 推回轴内 / hide 隐藏 / allow 允许），默认 flush。',
+    tolerance: 'overflow 为 hide 时的边界容差，默认 1 个用户单位。',
+  }}
 />
 
-#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={109}>AxisTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={84}>AxisTitleSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisTitleSchema"
-  description="坐标轴标题文本、位置、锚点、偏移与样式。"
+  description="坐标轴标题文本、位置、偏移与样式。"
   descriptions={{
     text: '不得为空的标题文本块。',
     padding: '刻度标签带到标题中心的距离。',
     placement: '标题沿轴基线的关键词或归一化位置。',
     orientation: '标题旋转策略（auto 自动、horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）。',
     rotate: '绕标题中心的显式旋转角，优先级高于 orientation。',
-    anchor: '相对标题位置的锚点。',
     shift: '轴切向 / 法向局部偏移。',
     'shift.tangent': '沿轴切向（正方向）的附加偏移，单位为用户坐标。',
     'shift.normal': '沿轴外法线方向的附加偏移，单位为用户坐标。',
@@ -262,23 +306,12 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
     textAlign: '多行轴标题对齐。',
     lineHeight: '轴标题行高。',
     textWrap: '是否自动换行；nowrap 仍保留硬换行。',
-    textOverflow: '超宽行裁绘、字素截断或省略，可限制可见排版行数。',
+    textOverflow: '超宽行裁剪、按字素截断或省略，可限制可见排版行数。',
     maxTextWidth: '轴标题换行前的最大行宽。',
   }}
 />
 
-#### <ApiSourceLink label={"AxisGridSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={33}>AxisGridSchema</ApiSourceLink>
-
-<ZodSchema
-  name="AxisGridSchema"
-  description="网格投影范围与显式目标选择器。"
-  descriptions={{
-    applyTo: '网格投影到的视图范围；省略时使用组合解析默认值。',
-    select: 'applyTo=selected 时必需的显式目标选择器。',
-  }}
-/>
-
-#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={60}>AxisGridComponentSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGridComponentSchema"} path={"packages/viz/plot/src/schemas/guide/axis/grid.ts"} startLine={53}>AxisGridComponentSchema</ApiSourceLink>
 
 <ZodSchema
   name="AxisGridComponentSchema"
@@ -301,7 +334,7 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
   }}
 />
 
-#### <ApiSourceLink label={"ViewTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/view/\_shared.ts"} startLine={119}>ViewTargetSelectorSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ViewTargetSelectorSchema"} path={"packages/viz/plot/src/schemas/view/\_shared.ts"} startLine={94}>ViewTargetSelectorSchema</ApiSourceLink>
 
 <ZodSchema
   name="ViewTargetSelectorSchema"

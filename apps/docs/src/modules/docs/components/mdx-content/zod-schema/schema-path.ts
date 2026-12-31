@@ -36,6 +36,8 @@ export const serializeSchemaPath = (segments: ReadonlyArray<SchemaPathSegment>):
         return ['array'];
       case 'tuple':
         return ['tuple', encodePayload(segment.index)];
+      case 'tuple-rest':
+        return ['tuple-rest'];
       case 'case':
         return ['case', encodePayload(segment.discriminator), literalType(segment.value), encodePayload(segment.value)];
       case 'union':
@@ -57,6 +59,11 @@ export const parseSchemaPath = (path: string): Array<SchemaPathSegment> => {
     const marker = tokens[index++];
     if (marker === 'array') {
       segments.push({ kind: 'array' });
+      continue;
+    }
+
+    if (marker === 'tuple-rest') {
+      segments.push({ kind: 'tuple-rest' });
       continue;
     }
 

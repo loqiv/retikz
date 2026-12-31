@@ -78,9 +78,11 @@ function walkTypeImpl(schema: AnySchema, skipRegistry: boolean, ctx: WalkCtx = R
   }
 
   if (schema instanceof z.ZodTuple) {
+    const rest = schema.def.rest == null ? undefined : walkTypeImpl(schema.def.rest, false, next);
     return {
       kind: 'tuple',
       elements: schema.def.items.map(item => walkTypeImpl(item, false, next)),
+      ...(rest === undefined ? {} : { rest }),
     };
   }
 

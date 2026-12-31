@@ -157,7 +157,7 @@ const pieSpec = (over: { id?: string } = {}): IRPlot =>
         encodings: {
           bounds: {
             x: { from: { field: 'y0' }, to: { field: 'y1' } },
-            y: { from: { edge: 'start' }, to: { edge: 'end' } },
+            y: { from: { fraction: 'start' }, to: { fraction: 'end' } },
           },
           color: 'k',
         },
@@ -695,7 +695,6 @@ describe('多视图定位器上下文消歧', () => {
         {
           id: 'rain',
           coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
-          placement: { kind: 'overlay', target: 'temp' },
         },
       ],
     },
@@ -703,13 +702,13 @@ describe('多视图定位器上下文消歧', () => {
       { type: 'point', encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } } },
       {
         type: 'point',
-        coordinateView: 'rain',
+        viewId: 'rain',
         encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
       },
     ],
     guides: [
-      { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
-      { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'side', side: 'right' } },
+      { type: 'axis', dimension: 'y', viewId: 'temp', placement: { kind: 'edge', edge: 'left' } },
+      { type: 'axis', dimension: 'y', viewId: 'rain', placement: { kind: 'edge', edge: 'right' } },
     ],
   });
 
@@ -764,28 +763,28 @@ describe('多视图定位器上下文消歧', () => {
     marks: [
       {
         type: 'point',
-        coordinateView: 'temp',
+        viewId: 'temp',
         encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
       },
       {
         type: 'point',
-        coordinateView: 'rain',
+        viewId: 'rain',
         encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
       },
     ],
-    guides: [{ type: 'axis', dimension: 'x', coordinateView: 'rain', grid: true }],
+    guides: [{ type: 'axis', dimension: 'x', viewId: 'rain', grid: true }],
   });
 
   it('定位器按坐标视图区分相同索引并解析根地址与视图地址', () => {
     const locator = createPlotLocator(overlaySpec, { weather: weatherRows }, { ...opts, environment: {} });
-    const temp = locator.datum(0, { coordinateView: 'temp' });
-    const rain = locator.datum(0, { coordinateView: 'rain' });
+    const temp = locator.datum(0, { viewId: 'temp' });
+    const rain = locator.datum(0, { viewId: 'rain' });
 
-    expect(temp?.meta.coordinateView).toBe('temp');
-    expect(rain?.meta.coordinateView).toBe('rain');
+    expect(temp?.meta.viewId).toBe('temp');
+    expect(rain?.meta.viewId).toBe('rain');
     expect(rain?.position).not.toEqual(temp?.position);
     expect(locator.resolve('weather.datum.0')?.meta.transformedIndex).toBe(0);
-    expect(locator.resolve('weather.view.rain.datum.0')?.meta.coordinateView).toBe('rain');
+    expect(locator.resolve('weather.view.rain.datum.0')?.meta.viewId).toBe('rain');
   });
 
   it('分面键消歧与未知视图或无效分面返回空', () => {
@@ -796,7 +795,7 @@ describe('多视图定位器上下文消歧', () => {
     expect(north?.meta.facet).toEqual({ id: 'region', column: 'north' });
     expect(south?.meta.facet).toEqual({ id: 'region', column: 'south' });
     expect(south?.position[0]).toBeGreaterThan(north?.position[0] ?? 0);
-    expect(locator.datum(0, { coordinateView: 'missing' })).toBeNull();
+    expect(locator.datum(0, { viewId: 'missing' })).toBeNull();
     expect(locator.datum(0, { facet: { id: 'region', column: 'west' } })).toBeNull();
   });
 
@@ -804,7 +803,7 @@ describe('多视图定位器上下文消歧', () => {
     const locator = createPlotLocator(trackSpec, { weather: weatherRows }, { ...opts, environment: {} });
     const rain = locator.datum(0, { track: 'rain' });
 
-    expect(rain?.meta).toMatchObject({ coordinateView: 'rain', arrangement: 'lanes', track: 'rain' });
+    expect(rain?.meta).toMatchObject({ viewId: 'rain', arrangement: 'lanes', track: 'rain' });
   });
 });
 
@@ -1134,7 +1133,7 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
     ).toBeNull();
   });
 
-  it('path 支持 coordinateView/track/facet 上下文定位与歧义判空，未绘出的单点 path 不遮蔽同面板 point', () => {
+  it('path 支持 viewId/track/facet 上下文定位与歧义判空，未绘出的单点 path 不遮蔽同面板 point', () => {
     const collectPathVertices = (
       child: IRChild,
       offset: [number, number] = [0, 0],
@@ -1177,14 +1176,13 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
           {
             id: 'v2',
             coordinate: { type: 'cartesian2D', x: 'x', y: 'y2' },
-            placement: { kind: 'overlay', target: 'v1' },
           },
         ],
       },
       marks: [
-        { type: 'path', coordinateView: 'v1', encodings: { position: { x: { field: 'x' }, y: { field: 'a' } } } },
-        { type: 'path', coordinateView: 'v2', encodings: { position: { x: { field: 'x' }, y: { field: 'b' } } } },
-        { type: 'point', coordinateView: 'v2', encodings: { position: { x: { field: 'x' }, y: { field: 'b' } } } },
+        { type: 'path', viewId: 'v1', encodings: { position: { x: { field: 'x' }, y: { field: 'a' } } } },
+        { type: 'path', viewId: 'v2', encodings: { position: { x: { field: 'x' }, y: { field: 'b' } } } },
+        { type: 'point', viewId: 'v2', encodings: { position: { x: { field: 'x' }, y: { field: 'b' } } } },
       ],
     });
     const mvRows = [
@@ -1203,10 +1201,10 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         { layout: { width: 300, height: 200 }, textMeasurer: measureLabel },
       ).child,
     );
-    expect(mvLocator.datum(1, { coordinateView: 'v1' })?.position).toEqual(mvPaths[0].points[1]);
+    expect(mvLocator.datum(1, { viewId: 'v1' })?.position).toEqual(mvPaths[0].points[1]);
     expect(mvLocator.resolve('mv.view.v1.datum.1')?.position).toEqual(mvPaths[0].points[1]);
-    expect(mvLocator.datum(1, { coordinateView: 'v2' })).toBeNull();
-    expect(mvLocator.datum(1, { coordinateView: 'v2', markIndex: 1 })?.position).toEqual(mvPaths[1].points[1]);
+    expect(mvLocator.datum(1, { viewId: 'v2' })).toBeNull();
+    expect(mvLocator.datum(1, { viewId: 'v2', markIndex: 1 })?.position).toEqual(mvPaths[1].points[1]);
 
     const trackSpec = PlotSchema.parse({
       namespace: 'plot',
@@ -1234,8 +1232,8 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
         ],
       },
       marks: [
-        { type: 'path', coordinateView: 'top', encodings: { position: { x: { field: 'x' }, y: { field: 'a' } } } },
-        { type: 'path', coordinateView: 'bottom', encodings: { position: { x: { field: 'x' }, y: { field: 'b' } } } },
+        { type: 'path', viewId: 'top', encodings: { position: { x: { field: 'x' }, y: { field: 'a' } } } },
+        { type: 'path', viewId: 'bottom', encodings: { position: { x: { field: 'x' }, y: { field: 'b' } } } },
       ],
     });
     const trackRows = [

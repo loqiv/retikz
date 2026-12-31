@@ -19,8 +19,7 @@ import type { ColorScale, PositionScale, PositionScaleDescriptor } from '../../c
 import { RetikzPlotError } from '../../error';
 import { DEFAULT_PLOT_COLORS } from '../../providers';
 import type { IRPlotScale, IRPlotScaleOperation } from '../../schemas';
-import { isValidCssColor } from '../../schemas';
-import { LegendForm } from '../../shared';
+import { isValidCssColor, LegendForm } from '../../shared';
 import { formatHexColor, sampleSchemeColors } from './color';
 import type { ChannelScaleMappingContext, ChannelScaleResolveContext, DomainPaddingScale } from './types';
 

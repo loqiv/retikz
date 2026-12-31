@@ -31,7 +31,7 @@ export const CoordinateCompositionFacetPreview = (values: CoordinateCompositionF
           column: values.headers,
         }}
         policy={{ scale: { y: values.scale } }}
-        spacing={{ panelGap: values.panelGap }}
+        gap={values.panelGap}
       >
         <PlotAxis dimension="x" grid={values.xGridVisible} />
         <PlotAxis dimension="y" grid={values.yGridVisible} />

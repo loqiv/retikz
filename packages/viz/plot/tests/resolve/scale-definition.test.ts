@@ -89,16 +89,19 @@ describe('Plot 直接扩展数学映射定义与位置比例尺描述符', () =>
   it('能映射零不等于允许零基线，策略由 Plot 明确声明', () => {
     const registry = resolvePlotScaleRegistry([defineScale({ ...mathematical })]);
     expect(() =>
-      assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], { registry, positionScaleDescriptors }),
+      assertBaselineScaleCompatible('scaled-unit', 'y', true, [{ type: 'interval' }], {
+        registry,
+        positionScaleDescriptors,
+      }),
     ).toThrow(/baseline/);
     expect(() =>
-      assertBaselineScaleCompatible('scaled-unit', [{ type: 'point', encodings: {} }], {
+      assertBaselineScaleCompatible('scaled-unit', 'y', true, [{ type: 'point', encodings: {} }], {
         registry,
         positionScaleDescriptors,
       }),
     ).not.toThrow();
     expect(() =>
-      assertBaselineScaleCompatible('scaled-unit', [{ type: 'interval' }], {
+      assertBaselineScaleCompatible('scaled-unit', 'y', true, [{ type: 'interval' }], {
         registry,
         positionScaleDescriptors: { 'scaled-unit': { continuity: 'continuous' } },
       }),
@@ -523,21 +526,21 @@ describe('非线性位置比例尺 Plot 域守卫、玫瑰径向与基线保护'
         coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
         marks: [{ type: 'interval', encodings: { position: { x: { field: 'cat' }, y: { field: 'v' } } } }],
       });
-    const areaSpec = (yScale: Record<string, unknown>): IRPlot =>
+    const areaSpec = (
+      yScale: Record<string, unknown>,
+      baseline: Record<string, unknown> = { y: { value: 0 } },
+      xScale: Record<string, unknown> = { type: 'linear', name: 'x', domainPadding: 0 },
+    ): IRPlot =>
       PlotSchema.parse({
         namespace: 'plot',
         type: 'plot',
         data: { reference: 'd' },
-        scales: [
-          { type: 'linear', name: 'x', domainPadding: 0 },
-          { ...yScale, name: 'y' },
-        ],
+        scales: [xScale, { ...yScale, name: 'y' }],
         coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
         marks: [
           {
             type: 'path',
-            encodings: { order: 'i', position: { x: { field: 'i' }, y: { field: 'v' } } },
-            properties: { closure: { kind: 'baseline' } },
+            encodings: { order: 'i', position: { x: { field: 'i' }, y: { field: 'v' } }, baseline },
           },
         ],
       });
@@ -561,6 +564,31 @@ describe('非线性位置比例尺 Plot 域守卫、玫瑰径向与基线保护'
         ],
       }),
     ).toThrow(MSG);
+    expect(() =>
+      expandOf(areaSpec({ type: 'sqrt' }, { y: { field: 'b' } }), {
+        d: [
+          { i: 0, v: 1, b: 0 },
+          { i: 1, v: 4, b: 1 },
+        ],
+      }),
+    ).toThrow(MSG);
+    expect(() =>
+      expandOf(areaSpec({ type: 'linear' }, { x: { value: 0 } }, { type: 'sqrt', name: 'x', domainPadding: 0 }), {
+        d: [
+          { i: 1, v: 1 },
+          { i: 4, v: 4 },
+        ],
+      }),
+    ).toThrow(MSG);
+    // 范围比例下界不参与值轴域，非线性比例尺允许按底边闭合
+    expect(() =>
+      expandOf(areaSpec({ type: 'log' }, { y: { fraction: 'start' } }), {
+        d: [
+          { i: 0, v: 1 },
+          { i: 1, v: 10 },
+        ],
+      }),
+    ).not.toThrow();
 
     expect(() =>
       expandOf(barSpec({ type: 'radial' }), {

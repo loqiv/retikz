@@ -40,8 +40,9 @@ export const TransformDensityPreview = (
           color: 'group',
           order: 'densityX',
           position: { x: { field: 'densityX' }, y: { field: 'density' } },
+          baseline: { y: { value: 0 } },
         }}
-        properties={{ closure: { kind: 'baseline', baseline: 0 }, fill: 'dodgerblue', strokeWidth: 2.2 }}
+        properties={{ fill: 'dodgerblue', strokeWidth: 2.2 }}
       />
       <PlotAxis dimension="x" title={i18n.measurement} />
       <PlotAxis dimension="y" title={i18n.density} grid />

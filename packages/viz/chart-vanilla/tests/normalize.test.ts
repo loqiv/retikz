@@ -254,7 +254,7 @@ describe('Chart Vanilla 归一化', () => {
         row: 'channel',
         column: [{ field: 'region', order: ['north', 'south'] }],
         facet: {
-          spacing: { panelGap: 12 },
+          gap: 12,
         },
       },
     });
@@ -263,7 +263,7 @@ describe('Chart Vanilla 归一化', () => {
       row: { field: 'channel' },
       column: [{ field: 'region', order: ['north', 'south'] }],
       facet: {
-        spacing: { panelGap: 12 },
+        gap: 12,
       },
     });
     expect(source.recipe).not.toHaveProperty('facet');

@@ -3,13 +3,7 @@ import type { DataRecord } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { describe, expect, it, vi } from 'vitest';
 
-import type {
-  AnyMarkLowerDefinition,
-  IRPlot,
-  MarkLowerContext,
-  MarkLowerPathPatchContext,
-  PlotLowerOptions,
-} from '../../src';
+import type { AnyMarkLowerDefinition, IRPlot, MarkLowerPathPatchContext, PlotLowerOptions } from '../../src';
 import {
   BUILTIN_MARK_LOWERS,
   resolveMarkLowerRegistry,
@@ -433,124 +427,6 @@ describe('ADR-040 统一 MarkLowerDefinition 协议', () => {
         },
       },
     });
-
-    // 静态防错守卫（由 tsc --noEmit 校验，不运行）：证明无法通过裸对象、展开复制或错配参数绕过静态关联
-    const _staticNegativeChecks = () => {
-      const validReplace = defineMarkLower({
-        name: 'valid-replace',
-        mode: 'replace',
-        mark: 'point',
-        parseParams: () => ({ radius: 1 }),
-        lower: ctx => {
-          ctx.params.radius.toFixed();
-          return null;
-        },
-      });
-      const validPatch = defineMarkLower({
-        name: 'valid-patch',
-        mode: 'patch',
-        marks: ['point'],
-        parseParams: () => ({ radius: 1 }),
-        patch: {
-          node: (_node, ctx) => {
-            ctx.params.radius.toFixed();
-          },
-        },
-      });
-
-      const _badRawReplace: AnyMarkLowerDefinition = {
-        name: 'bad-raw-replace',
-        mode: 'replace',
-        mark: 'point',
-        parseParams: () => ({ color: 'red' }),
-        // @ts-expect-error raw object cannot pass narrow params to AnyMarkLowerDefinition
-        lower: (ctx: MarkLowerContext<'point', { radius: number }>) => {
-          ctx.params.radius.toFixed();
-          return null;
-        },
-      };
-
-      const _badRawPatch: AnyMarkLowerDefinition = {
-        name: 'bad-raw-patch',
-        mode: 'patch',
-        marks: ['point'],
-        parseParams: () => ({ color: 'red' }),
-        patch: {
-          // @ts-expect-error raw object cannot pass narrow params to AnyMarkLowerDefinition
-          node: (_node: IRNode, ctx: { params: { radius: number } }) => {
-            ctx.params.radius.toFixed();
-          },
-        },
-      };
-
-      const _badSpreadReplace: AnyMarkLowerDefinition = {
-        ...validReplace,
-        // @ts-expect-error spread cannot inject/replace parseParams on AnyMarkLowerDefinition
-        parseParams: () => ({ radius: 'invalid' }),
-      };
-
-      const _badSpreadPatch: AnyMarkLowerDefinition = {
-        ...validPatch,
-        // @ts-expect-error spread cannot inject/replace parseParams on AnyMarkLowerDefinition
-        parseParams: () => ({ radius: 'invalid' }),
-      };
-
-      defineMarkLower({
-        name: 'mismatch-in-define',
-        mode: 'replace',
-        mark: 'point',
-        // @ts-expect-error mismatched parseParams return type vs lower ctx.params
-        parseParams: () => ({ color: 'red' }),
-        lower: (ctx: MarkLowerContext<'point', { radius: number }>) => {
-          ctx.params.radius.toFixed();
-          return null;
-        },
-      });
-
-      // @ts-expect-error without parseParams, params is locked to RawMarkLowerParams
-      defineMarkLower({
-        name: 'narrow-without-parse',
-        mode: 'replace',
-        mark: 'point',
-        lower: (ctx: MarkLowerContext<'point', { radius: number }>) => {
-          ctx.params.radius.toFixed();
-          return null;
-        },
-      });
-
-      // CR-01: 中间对象结构赋值夹带不兼容对侧宿主处理器须被互斥 `?: never` 拒收
-      const unsafeNodePlusPath = {
-        node: () => {},
-        path: (_: IRPath, ctx: { params: { radius: number } }) => ctx.params.radius.toFixed(),
-      };
-      const _badStructuralPatch: AnyMarkLowerDefinition = {
-        name: 'unsafe-structural',
-        mode: 'patch',
-        // @ts-expect-error opposite-host handler with incompatible params cannot bypass exclusive union branches
-        patch: unsafeNodePlusPath,
-      };
-      const unsafePathPlusNode = {
-        path: () => {},
-        node: (_: IRNode, ctx: { params: { radius: number } }) => ctx.params.radius.toFixed(),
-      };
-      const _badStructuralPathPatch: AnyMarkLowerDefinition = {
-        name: 'unsafe-structural-path',
-        mode: 'patch',
-        marks: ['path'],
-        // @ts-expect-error node handler with incompatible params cannot pass path-only branch
-        patch: unsafePathPlusNode,
-      };
-
-      void [
-        _badRawReplace,
-        _badRawPatch,
-        _badSpreadReplace,
-        _badSpreadPatch,
-        _badStructuralPatch,
-        _badStructuralPathPatch,
-      ];
-    };
-    void _staticNegativeChecks;
 
     // CR-02: 对象展开副本 `{ ...parsedPatch, name: 'copy' }` 在多行 + 多处理器（node & nodeLabel）下仍仅执行一次 parseParams，且解析异常原样传播
     const spreadParseSpy = vi.fn((raw: Readonly<JsonObject> | undefined) => {

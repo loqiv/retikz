@@ -2456,10 +2456,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'IntervalBoundEncoding',
     url: '/viz/plot/mark/interval#intervalboundencodingschema',
   },
-  PathClosureSchema: {
-    schema: IRPlot.PathClosureSchema,
-    label: 'PathClosure',
-    url: '/viz/plot/mark/path#pathclosureschema',
+  PathBaselineEncodingSchema: {
+    schema: IRPlot.PathBaselineEncodingSchema,
+    label: 'PathBaselineEncoding',
+    url: '/viz/plot/mark/path#pathbaselineencodingschema',
   },
   ScaleSchema: {
     schema: IRPlot.ScaleSchema,
@@ -2696,15 +2696,35 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'AxisTickMark',
     url: '/viz/plot/guide/axis#axistickmarkschema',
   },
-  AxisTickLabelAutoRotateSchema: {
-    schema: IRPlot.AxisTickLabelAutoRotateSchema,
-    label: 'AxisTickLabelAutoRotate',
-    url: '/viz/plot/guide/axis#axisticklabelautorotateschema',
+  AxisTickLabelRotateStrategySchema: {
+    schema: IRPlot.AxisTickLabelRotateStrategySchema,
+    label: 'AxisTickLabelRotateStrategy',
+    url: '/viz/plot/guide/axis#axisticklabelrotatestrategyschema',
   },
-  AxisTickLabelAutoHideSchema: {
-    schema: IRPlot.AxisTickLabelAutoHideSchema,
-    label: 'AxisTickLabelAutoHide',
-    url: '/viz/plot/guide/axis#axisticklabelautohideschema',
+  AxisTickLabelStaggerStrategySchema: {
+    schema: IRPlot.AxisTickLabelStaggerStrategySchema,
+    label: 'AxisTickLabelStaggerStrategy',
+    url: '/viz/plot/guide/axis#axisticklabelstaggerstrategyschema',
+  },
+  AxisTickLabelEllipsisStrategySchema: {
+    schema: IRPlot.AxisTickLabelEllipsisStrategySchema,
+    label: 'AxisTickLabelEllipsisStrategy',
+    url: '/viz/plot/guide/axis#axisticklabelellipsisstrategyschema',
+  },
+  AxisTickLabelWrapStrategySchema: {
+    schema: IRPlot.AxisTickLabelWrapStrategySchema,
+    label: 'AxisTickLabelWrapStrategy',
+    url: '/viz/plot/guide/axis#axisticklabelwrapstrategyschema',
+  },
+  AxisTickLabelHideStrategySchema: {
+    schema: IRPlot.AxisTickLabelHideStrategySchema,
+    label: 'AxisTickLabelHideStrategy',
+    url: '/viz/plot/guide/axis#axisticklabelhidestrategyschema',
+  },
+  AxisTickLabelAvoidStrategySchema: {
+    schema: IRPlot.AxisTickLabelAvoidStrategySchema,
+    label: 'AxisTickLabelAvoidStrategy',
+    url: '/viz/plot/guide/axis#axisticklabelavoidstrategyschema',
   },
   AxisTickLabelBoundsSchema: {
     schema: IRPlot.AxisTickLabelBoundsSchema,
@@ -2725,11 +2745,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     schema: IRPlot.AxisTitleSchema,
     label: 'AxisTitle',
     url: '/viz/plot/guide/axis#axistitleschema',
-  },
-  AxisGridSchema: {
-    schema: IRPlot.AxisGridSchema,
-    label: 'AxisGrid',
-    url: '/viz/plot/guide/axis#axisgridschema',
   },
   AxisGridComponentSchema: {
     schema: IRPlot.AxisGridComponentSchema,

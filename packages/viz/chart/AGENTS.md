@@ -10,6 +10,16 @@
 - **输入与输出**：接收精确 Chart Source IR，按 `namespace + type + recipe.chartType` 查找 Definition 并 parse 一次，输出完整 `IRPlot` 与 Chart presentation 所需的内部结果
 - **缺口流向**：数据能力下沉 `@retikz/data`；GoG operation 与 lowering 进入 `@retikz/plot`；通用布局进入 Layout owner；跨领域 presentation composite 进入 `@retikz/standard`；React / Vanilla authoring 进入对应 adapter
 
+## 领域术语与包级命名
+
+| 术语                             | 含义与包内命名约束                                                                                                                        |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `family`（`type`）vs `chartType` | 根 `type` 为稳定图表家族分类（如 `point` / `line`），`recipe.chartType` 为全局唯一配方键，二者一对多且严格校验                            |
+| `recipe`                         | 具体图表的意图契约，由字段绑定槽位 `encodings`、常量配置 `properties` 与有序作者侧 `marks` 组成                                           |
+| `scaffold` / `semanticMarks`     | 配方解析的两段确定输出：`scaffold` 生成 Plot `transform` / `scales` / `spatial` / `guides`，`semanticMarks` 按序下沉为内建 Plot 图元组    |
+| `ChartMarkBinding` / `consumes`  | `ChartMarkBinding` 在 recipe 侧单向声明允许的 mark 及可继承槽位（`override: true` 原位替换同 `kind` 组），`consumes` 显式列出已消费根槽位 |
+| `plotExtension`                  | 用户显式声明的 Plot-owned 扩展片段，与根 `coordinate` 在 `plotExtension.view` 上互斥，不承载配方展开产物                                  |
+
 ## Source IR
 
 - 根字段固定为必需 `namespace`、`type`、`data`、`recipe`，以及可选 `id`、`presentation`、`theme`、`layout`、`coordinate`、`plotExtension`

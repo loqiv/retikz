@@ -122,7 +122,7 @@ export const previewControlContract = {
   relatedApis: [
     'Plot.coordinate',
     'PathMark.closed',
-    'PathMark.closure',
+    'PathMark.baseline',
     'PathMark.fill',
     'PlotScale.padding',
     'PlotScale.domainPadding',

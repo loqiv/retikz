@@ -15,7 +15,6 @@ import {
   AxisGridApplyTo,
   collectPlotViewEntries,
   CoordinateArrangementKind,
-  CoordinateViewPlacementKind,
   formatFacetViewId,
   formatTrackViewId,
   PlotGuide,
@@ -31,7 +30,6 @@ import type {
   PlotView,
   ViewAxisMode,
   SharedScaffold,
-  ViewSpacing,
   ViewPolicy,
   ViewPolicyContext,
   ViewResolution,
@@ -92,33 +90,10 @@ const resolveCoordinateScopeRegistry = (
     };
 
     for (const view of node.view.views ?? []) {
-      const placement = view.placement;
-      if (placement?.kind === CoordinateViewPlacementKind.Slot) {
-        const scaffold = scaffolds.find(item => item.id === placement.arrangement);
-        const track = scaffold?.tracks.find(item => item.id === placement.slot);
-        if (!scaffold || !track) {
-          throw new RetikzPlotError(
-            `plot: unknown slot "${placement.slot}" in arrangement "${placement.arrangement}"`,
-            {
-              code: RetikzPlotErrorCode.ProviderUnknown,
-              details: { providerKey: placement.slot },
-            },
-          );
-        }
-        registerScope({
-          id: view.id,
-          coordinate: view.coordinate,
-          placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
-          scaffold: scaffold.id,
-          track: track.id,
-        });
-      } else {
-        registerScope({
-          id: view.id,
-          coordinate: view.coordinate,
-          ...(placement !== undefined ? { placement } : {}),
-        });
-      }
+      registerScope({
+        id: view.id,
+        coordinate: view.coordinate,
+      });
     }
 
     for (const facet of facets) {
@@ -133,7 +108,6 @@ const resolveCoordinateScopeRegistry = (
         registerScope({
           id: formatTrackViewId(scaffold, track),
           coordinate: track.coordinate ?? scaffold.coordinate,
-          placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
           scaffold: scaffold.id,
           track: track.id,
         });
@@ -153,8 +127,8 @@ const resolveCoordinateScopeRegistry = (
 };
 
 /** 返回图元或 guide 应路由到的坐标视图 id */
-export const coordinateScopeIdOf = (operation: { coordinateView?: string }, defaultScope: string): string =>
-  operation.coordinateView ?? defaultScope;
+export const coordinateScopeIdOf = (operation: { viewId?: string }, defaultScope: string): string =>
+  operation.viewId ?? defaultScope;
 
 /** 解析 plot view 的有效 arrangement、scope 与策略上下文 */
 export const resolveView = (node: IRPlot): ViewResolution => {
@@ -183,7 +157,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
         code: RetikzPlotErrorCode.LayoutInvalid,
       });
     }
-    if (node.marks.some(mark => mark.coordinateView !== undefined && mark.coordinateView !== facetViewId)) {
+    if (node.marks.some(mark => mark.viewId !== undefined && mark.viewId !== facetViewId)) {
       throw new RetikzPlotError(`plot: facet plot marks must target facet view "${facetViewId}"`, {
         code: RetikzPlotErrorCode.LayoutInvalid,
         details: { expected: facetViewId },
@@ -191,7 +165,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
     }
     if (
       (node.guides ?? []).some(
-        guide => isAxisGuide(guide) && guide.coordinateView !== undefined && guide.coordinateView !== facetViewId,
+        guide => isAxisGuide(guide) && guide.viewId !== undefined && guide.viewId !== facetViewId,
       )
     ) {
       throw new RetikzPlotError(`plot: facet plot axis guides must target facet view "${facetViewId}"`, {
@@ -207,7 +181,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
 
   return {
     coordinateScopes,
-    ...(node.view?.spacing !== undefined ? { spacing: node.view.spacing } : {}),
+    ...(node.view?.gap !== undefined ? { gap: node.view.gap } : {}),
     ...(node.view?.policy !== undefined ? { policy: node.view.policy } : {}),
     arrangements,
     facets,
@@ -225,7 +199,7 @@ export const isLegendGuide = (guide: IRPlotGuide): guide is Extract<IRPlotGuide,
 
 /** 返回 axis guide 绑定的 coordinate scope */
 export const axisGuideScopeIdOf = (guide: IRPlotAxisGuide, defaultScope: string): string =>
-  guide.coordinateView ?? defaultScope;
+  guide.viewId ?? defaultScope;
 
 /** 解析多视图 axis 的默认与显式输出策略 */
 export const resolveViewAxisPolicy = (
@@ -264,16 +238,11 @@ const mergeViewPolicyRecord = <T extends string>(
   return { ...base, ...override };
 };
 
-/** 合并根 view 与指定 arrangement 的间距配置 */
-export const mergeArrangementSpacing = (
-  base: ViewSpacing | undefined,
-  arrangement: CoordinateArrangement | undefined,
-): ViewSpacing | undefined => {
-  const override = arrangement?.spacing;
-  if (override === undefined) return base;
-  if (base === undefined) return { ...override };
-  return { ...base, ...override };
-};
+/** 解析排列生效的子视图间距（排列局部 `gap` 覆盖根 `view.gap`，缺省为 `0`） */
+export const resolveArrangementGap = (
+  viewGap: number | undefined,
+  arrangement: Readonly<{ gap?: number }> | undefined,
+): number => arrangement?.gap ?? viewGap ?? 0;
 
 /** 合并根 view 与指定 arrangement 的策略 */
 export const mergeArrangementPolicy = (
@@ -309,8 +278,8 @@ export const axisGridSelectorOf = (guide: IRPlotAxisGuide): GridTargetSelector |
   typeof guide.grid === 'object' && 'select' in guide.grid ? guide.grid.select : undefined;
 
 /** 判断图元或引导层是否路由到指定分面排列 */
-export const doesItemMatchFacet = (item: { coordinateView?: string }, facet: FacetGrid): boolean =>
-  item.coordinateView === undefined || item.coordinateView === formatFacetViewId(facet);
+export const doesItemMatchFacet = (item: { viewId?: string }, facet: FacetGrid): boolean =>
+  item.viewId === undefined || item.viewId === formatFacetViewId(facet);
 
 /** 判断 facet panel value 是否命中 selector value（数组按有序元组整项匹配，标量按成员匹配） */
 export const doesFacetValueMatch = (value: unknown, expected: FacetPanelValue): boolean => {
@@ -325,10 +294,8 @@ export const doesFacetValueMatch = (value: unknown, expected: FacetPanelValue): 
 
 const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
   const placement = guide.placement;
-  if (placement === undefined || placement.kind === 'auto') return null;
+  if (placement === undefined) return null;
   switch (placement.kind) {
-    case 'side':
-      return `side:${placement.side}`;
     case 'origin':
       return `${guide.dimension}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (guide.dimension === 'x' ? 'bottom' : 'left')}`;
     default:
@@ -336,75 +303,79 @@ const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
   }
 };
 
-/** 为同侧或同 edge 的多根 axis 累加 view axis gap */
-export const withAxisGapOffsets = (
-  guides: ReadonlyArray<IRPlotGuide>,
+/** 为同位置（同 edge 或同 origin）的多根 axis 累加 Plot 根级 axisGap 偏移 */
+export const withAxisGapOffsets = <TGuides extends ReadonlyArray<IRPlotGuide>>(
+  guides: TGuides,
   axisGap: number | undefined,
-): Array<IRPlotGuide> => {
-  if (axisGap === undefined || axisGap === 0) return [...guides];
+): TGuides | Array<IRPlotGuide> => {
+  if (axisGap === undefined || axisGap === 0 || guides.length < 2) return guides;
 
   const counts = new Map<string, number>();
 
   return guides.map(guide => {
     if (!isAxisGuide(guide)) return guide;
 
+    const placement = guide.placement;
+    if (placement === undefined) return guide;
+
     const key = axisGapKeyOf(guide);
     if (key === null) return guide;
 
     const index = counts.get(key) ?? 0;
     counts.set(key, index + 1);
-    if (
-      index === 0 &&
-      (guide.placement?.kind === 'side' || guide.placement?.kind === 'edge' || guide.placement?.kind === 'origin')
-    )
-      return guide;
+    if (index === 0) return guide;
 
-    if (guide.placement?.kind === 'side' || guide.placement?.kind === 'edge' || guide.placement?.kind === 'origin') {
-      return {
-        ...guide,
-        placement: {
-          ...guide.placement,
-          offset: (guide.placement.offset ?? 0) + index * axisGap,
-        },
-      };
-    }
-
-    return guide;
+    return {
+      ...guide,
+      placement: {
+        ...placement,
+        offset: (placement.offset ?? 0) + index * axisGap,
+      },
+    };
   });
 };
 
 const resolvePaddingScalar = (
   value: IRSpacingScalar | undefined,
   tokens: CanonicalThemeTokens,
-  side: string,
-): number | undefined =>
-  value === undefined ? undefined : resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding', side]);
+  key: string,
+): number | undefined => {
+  if (value === undefined) return undefined;
+  if (typeof value === 'number') return value;
+  return resolveSpacingToken(value, tokens.spacing, ['padding', key]);
+};
 
 const resolvePartialBoxSpacing = (
-  value: NonNullable<ViewSpacing['padding']>,
+  value: NonNullable<IRPlot['padding']>,
   tokens: CanonicalThemeTokens = DEFAULT_CANONICAL_THEME.tokens,
 ): Partial<BoundsInsets> => {
-  if (typeof value === 'number' || typeof value === 'string') {
-    const resolved = resolveSpacingToken(value, tokens.spacing, ['view', 'spacing', 'padding']);
+  if (typeof value === 'number') {
+    return { top: value, right: value, bottom: value, left: value };
+  }
+  if (typeof value === 'string') {
+    const resolved = resolveSpacingToken(value, tokens.spacing, ['padding']);
     return { top: resolved, right: resolved, bottom: resolved, left: resolved };
   }
 
-  const top = resolvePaddingScalar(value.top ?? value.y ?? value.default, tokens, 'top');
-  const right = resolvePaddingScalar(value.right ?? value.x ?? value.default, tokens, 'right');
-  const bottom = resolvePaddingScalar(value.bottom ?? value.y ?? value.default, tokens, 'bottom');
-  const left = resolvePaddingScalar(value.left ?? value.x ?? value.default, tokens, 'left');
+  const base = resolvePaddingScalar(value.default, tokens, 'default');
+  const x = resolvePaddingScalar(value.x, tokens, 'x');
+  const y = resolvePaddingScalar(value.y, tokens, 'y');
+  const top = resolvePaddingScalar(value.top, tokens, 'top') ?? y ?? base;
+  const right = resolvePaddingScalar(value.right, tokens, 'right') ?? x ?? base;
+  const bottom = resolvePaddingScalar(value.bottom, tokens, 'bottom') ?? y ?? base;
+  const left = resolvePaddingScalar(value.left, tokens, 'left') ?? x ?? base;
 
-  return {
-    ...(top !== undefined ? { top } : {}),
-    ...(right !== undefined ? { right } : {}),
-    ...(bottom !== undefined ? { bottom } : {}),
-    ...(left !== undefined ? { left } : {}),
-  };
+  const result: Partial<BoundsInsets> = {};
+  if (top !== undefined) result.top = top;
+  if (right !== undefined) result.right = right;
+  if (bottom !== undefined) result.bottom = bottom;
+  if (left !== undefined) result.left = left;
+  return result;
 };
 
-/** 把 view padding 按 BoxSpacing 优先级展开为逐边默认 margin，并让 runtime margin 逐边覆盖 */
-export const mergeViewMargin = (
-  padding: ViewSpacing['padding'] | undefined,
+/** 把 Plot 根级 `padding` 按 BoxSpacing 优先级展开为逐边默认 margin，并让 runtime margin 逐边覆盖 */
+export const mergePlotMargin = (
+  padding: IRPlot['padding'] | undefined,
   margin: Partial<BoundsInsets> | undefined,
   tokens?: CanonicalThemeTokens,
 ): Partial<BoundsInsets> | undefined => {
@@ -417,12 +388,12 @@ export const mergeViewMargin = (
   const bottom = margin.bottom ?? resolvedPadding.bottom;
   const left = margin.left ?? resolvedPadding.left;
 
-  return {
-    ...(top !== undefined ? { top } : {}),
-    ...(right !== undefined ? { right } : {}),
-    ...(bottom !== undefined ? { bottom } : {}),
-    ...(left !== undefined ? { left } : {}),
-  };
+  const result: Partial<BoundsInsets> = {};
+  if (top !== undefined) result.top = top;
+  if (right !== undefined) result.right = right;
+  if (bottom !== undefined) result.bottom = bottom;
+  if (left !== undefined) result.left = left;
+  return result;
 };
 
 /** 判断显式网格选择是否命中当前 view 或 track */
@@ -435,16 +406,15 @@ export const doesCoordinateScopeMatchSelector = (
     if (views.includes(scope.id)) return true;
   }
 
-  if (selector.track !== undefined && scope.placement?.kind === 'track') {
-    const scaffoldMatches =
-      selector.track.arrangement === undefined || selector.track.arrangement === scope.placement.scaffold;
+  if (selector.track !== undefined && scope.scaffold !== undefined && scope.track !== undefined) {
+    const scaffoldMatches = selector.track.arrangement === undefined || selector.track.arrangement === scope.scaffold;
     const trackIds =
       selector.track.id === undefined
         ? undefined
         : Array.isArray(selector.track.id)
           ? selector.track.id
           : [selector.track.id];
-    const trackMatches = trackIds === undefined || trackIds.includes(scope.placement.track);
+    const trackMatches = trackIds === undefined || trackIds.includes(scope.track);
 
     return scaffoldMatches && trackMatches;
   }

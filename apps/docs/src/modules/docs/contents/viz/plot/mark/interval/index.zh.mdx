@@ -251,12 +251,12 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 单值 `encodings.position` 默认按各轴比例尺自动推导区间：离散比例尺取分类带宽，连续比例尺从基线 0 延伸至数据值。只有需要超出默认单值定位时，才在 `encodings.bounds` 中按角色二选一声明：
 
-| 形式           | 含义     | 说明                                                                                      |
-| -------------- | -------- | ----------------------------------------------------------------------------------------- |
-| `{ from, to }` | 显式起止 | 支持字段、常量或 `edge`（用 `{ from: { edge: 'start' }, to: { edge: 'end' } }` 铺满整轴） |
-| `{ group }`    | 分组子带 | 配合分类位置字段，将类别带宽等分为并排子带                                                |
+| 形式           | 含义     | 说明                                                                                                  |
+| -------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| `{ from, to }` | 显式起止 | 支持字段、常量或 `fraction`（如 `{ from: { fraction: 'start' }, to: { fraction: 'end' } }` 铺满整轴） |
+| `{ group }`    | 分组子带 | 配合分类位置字段，将类别带宽等分为并排子带                                                            |
 
-热图只需为 `x`、`y` 绑定分类字段并配置双 `band` 比例尺（或在 `model` 中声明为 `categorical`），即可构成二维分类网格。示例将第二维改为 `encodings.bounds.y: { from: { edge: 'start' }, to: { edge: 'end' } }` 后，每个区间占满另一维；多行具有相同第一维时，这些区域会重叠。切换极坐标，可观察矩形网格变成环形网格。
+热图只需为 `x`、`y` 绑定分类字段并配置双 `band` 比例尺（或在 `model` 中声明为 `categorical`），即可构成二维分类网格。示例将第二维改为 `encodings.bounds.y: { from: { fraction: 'start' }, to: { fraction: 'end' } }` 后，每个区间占满另一维；多行具有相同第一维时，这些区域会重叠。切换极坐标，可观察矩形网格变成环形网格。
 
 | 属性               | 含义         | 说明                                               |
 | ------------------ | ------------ | -------------------------------------------------- |
@@ -309,7 +309,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 <ComponentPreview files="interval-resolution-flow" hideCode type="flow" size="md" />
 
-便捷输入先归一化：普通柱与热力图只需位置通道，渲染期按各轴比例尺连续性自动推导为分类带宽或基线跨度；`x0` / `x1` 展开为 `encodings.bounds.x` 的 `{ from, to }`；`width` 与 `angle` 展开为单链 `stack` 变换加显式端点（`angle` 另一维用 `edge: 'start' -> 'end'` 铺满径向）。系列排列会准备分组子带或堆叠变换。随后按比例尺把每行各维的边界组成 Cell，即“每个位置角色对应一对起止值”的逻辑区域。
+便捷输入先归一化：普通柱与热力图只需位置通道，渲染期按各轴比例尺连续性自动推导为分类带宽或基线跨度；`x0` / `x1` 展开为 `encodings.bounds.x` 的 `{ from, to }`；`width` 与 `angle` 展开为单链 `stack` 变换加显式端点（`angle` 另一维用 `fraction: 'start' -> 'end'` 铺满径向）。系列排列会准备分组子带或堆叠变换。随后按比例尺把每行各维的边界组成 Cell，即“每个位置角色对应一对起止值”的逻辑区域。
 
 坐标帧的 `projectCell` 接收 Cell，返回矩形、扇区或轮廓几何。IntervalMark 再把几何装配成 Node，附加样式、数据标签和可引用锚点，交给后续编译与渲染。
 

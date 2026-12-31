@@ -3,7 +3,6 @@ export * from './channel';
 export * from './coordinate';
 export * from './field-availability';
 export * from './guide';
-export * from './legend';
 export * from './lineage';
 export * from './mark';
 export * from './scale';

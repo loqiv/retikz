@@ -17,7 +17,6 @@ import type {
   AxisGeometry,
   AxisPointFrame,
   AxisTextLayout,
-  AxisTickLabelLayoutDescriptor,
   AxisTickLabelPlacement,
   AxisTickLabelPlacementContext,
   AxisTickShapePlacement,
@@ -76,6 +75,15 @@ const CORE_SCENE_TREE_SYMBOLS = new Set([
 
 const LINEAGE_ALLOWED_SCENE_SYMBOLS = new Set(['IRChild']);
 
+const SHARED_PARSE_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set([
+  'CssColorSchema',
+  'FontWeightKeyword',
+  'NodeLabelPlacement',
+  'NodeLabelPosition',
+  'PathLabelPosition',
+  'ShapeValueSchema',
+  'Side',
+]);
 const GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['commandArcPointAt', 'commandArcSweep']);
 const PROVIDERS_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['pathLabelPositionRatioOf']);
 
@@ -479,6 +487,8 @@ describe('@retikz/plot 公开接口', () => {
     'PATH_HOST_PROPERTY_KEYS',
     'PATH_STYLE_KEYS',
     'PATH_STATIC_STYLE_KEYS',
+    'isValidCssColor',
+    'isValidShapeValue',
     'parsePlotFontWeight',
     'parsePlotContextualColor',
     'createMarkValueResolver',
@@ -493,7 +503,7 @@ describe('@retikz/plot 公开接口', () => {
     'DefinePositionAdjustment',
     'JitterSpanKind',
     'PlotRandomDistributionKind',
-    'MarkOrientationAlign',
+    'PointOrientationAlign',
     'PointAutoPaddingKind',
     'LegendSymbolKind',
     'ChannelTarget',
@@ -528,6 +538,14 @@ describe('@retikz/plot 公开接口', () => {
       name: 'glow',
       params: { scale: 0.9 },
     });
+    expect(plot.PositionFractionKeyword).toEqual({ Start: 'start', Center: 'center', End: 'end' });
+    expect(plot.PositionFractionSchema.parse('center')).toBe('center');
+    expect(plot.PositionFractionSchema.parse(0.25)).toBe(0.25);
+    expect('PositionEdge' in plot).toBe(false);
+    expect(plot.PathBaselineEncodingSchema.parse({ y: { fraction: 'start' } })).toEqual({ y: { fraction: 'start' } });
+    expect('PathClosureKind' in plot).toBe(false);
+    expect('PathClosureSchema' in plot).toBe(false);
+    expect('ViewSpacingSchema' in plot).toBe(false);
 
     // 编译期正向与负向契约断言
     type NoFrameProject = AssertEqual<'project' extends keyof CoordinateFrame ? true : false, false>;
@@ -864,15 +882,24 @@ describe('@retikz/plot 公开接口', () => {
     const textLayout: AxisTextLayout = { text: '0', position: [0, 10], size: { width: 8, height: 11 } };
     const axisLayout: CoordinateAxisLayout = { baseline, tickShapes: [tickShape], tickLabels: [textLayout] };
     const sample = (x: number): AxisPointFrame => ({ point: [x, 0], tangent: [1, 0], normal: [0, 1] });
-    const descriptor: AxisTickLabelLayoutDescriptor = { mode: 'generic', axis: 'both' };
     const geometry: AxisGeometry = {
       baseline: commands,
+      straight: true,
+      endpoints: [
+        [0, 0],
+        [10, 0],
+      ],
       sampleAt: sample,
       sampleAtRatio: ratio => sample(ratio * 10),
-      tickLabelDescriptor: descriptor,
       placeTickLabel: (context: AxisTickLabelPlacementContext): AxisTickLabelPlacement => ({
         position: context.frame.point,
       }),
+    };
+    const closedGeometry: AxisGeometry = {
+      closed: true,
+      baseline: commands,
+      sampleAt: sample,
+      sampleAtRatio: ratio => sample(ratio * 10),
     };
     const capability: CoordinateGuideCapability = {
       projectAxis: (_ctx: CoordinateAxisProjectionContext) => geometry,
@@ -886,7 +913,7 @@ describe('@retikz/plot 公开接口', () => {
       true;
     const labelPlacementKeys: AssertEqual<
       keyof AxisTickLabelPlacementContext,
-      'frame' | 'size' | 'tickLength' | 'tickLabelGap'
+      'frame' | 'size' | 'rotate' | 'tickLength' | 'tickLabelGap'
     > = true;
     const guideKeys: AssertEqual<keyof CoordinateGuideDefinition, 'projectAxis' | 'projectGridLine'> = true;
     const capabilityKeys: AssertEqual<keyof CoordinateGuideCapability, keyof CoordinateGuideDefinition> = true;
@@ -896,6 +923,11 @@ describe('@retikz/plot 公开接口', () => {
       visibleTicks: { values: [], labels: [] },
     };
     expect([projectionKeys, labelPlacementKeys, guideKeys, capabilityKeys]).toEqual([true, true, true, true]);
+    expect(closedGeometry.closed).toBe(true);
+    expect('AxisTickLabelAutoRotateSchema' in plot).toBe(false);
+    expect('AxisTickLabelAutoHideSchema' in plot).toBe(false);
+    expect(plot.AxisTickLabelAvoidKind.Stagger).toBe('stagger');
+    expect(plot.AxisTickLabelAvoidStrategySchema).toBeDefined();
     expect(capability.projectAxis?.({ axis, logicalRanges: { x: [0, 10] } })?.baseline).toEqual(
       axisLayout.baseline?.commands,
     );
@@ -1098,8 +1130,13 @@ describe('@retikz/plot 公开接口', () => {
         }
       }
 
-      // 2. geometry/ 仅允许 Core 纯值弧几何原语，providers/ 仅允许纯值原语 pathLabelPositionRatioOf；其余零 Core 运行时区域禁止直接 Core 运行时导入
-      if (topLayer === 'geometry') {
+      // 2. shared/parse.ts 仅允许 Core 纯值枚举与叶子 Schema，geometry/ 仅允许 Core 纯值弧几何原语，providers/ 仅允许纯值原语 pathLabelPositionRatioOf；其余零 Core 运行时区域禁止直接 Core 运行时导入
+      if (rel === 'shared/parse.ts') {
+        const disallowed = coreRuntimeImports.filter(symbol => !SHARED_PARSE_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
+        if (disallowed.length > 0) {
+          coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);
+        }
+      } else if (topLayer === 'geometry') {
         const disallowed = coreRuntimeImports.filter(symbol => !GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
         if (disallowed.length > 0) {
           coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);

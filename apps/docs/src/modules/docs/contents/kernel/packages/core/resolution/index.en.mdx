@@ -73,7 +73,7 @@ After sparse merging, declaration resolution finalizes themes, numeric colors, v
 
 ### Global Theme resolution
 
-Theme configuration lives exclusively at the scene root `IRScene.theme` (`IRScope` does not carry `theme`). Starting from <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={47}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>, <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={190}>`resolveTheme`</ApiSourceLink> cascades abstract tokens (`builtin[mode]` → external `tokens`/`dark` → inline `tokens`/`dark`), scene-wide defaults (`BUILTIN_DEFAULTS` → external `defaults` → inline `defaults`), and named style classes (external `classes` → inline `classes`), then expands color aliases and freezes the global `CanonicalTheme`. When defaults or classes declare opt-in `"namespace:type"` composite channels, `resolveTheme` also validates each layer against the supplied `composites` registry's `defaultsSchema`. Each Scope then layers on top of `theme.defaults` in `reset → Scope.class → Scope.defaults` order, followed by element `class` entries (left to right) before explicit element props.
+Theme configuration lives exclusively at the scene root `IRScene.theme` (`IRScope` does not carry `theme`). Starting from <ApiSourceLink label="DEFAULT_CANONICAL_THEME" path="packages/kernel/core/src/resolve/theme.ts" startLine={49}>`DEFAULT_CANONICAL_THEME`</ApiSourceLink>, <ApiSourceLink label="resolveTheme" path="packages/kernel/core/src/resolve/theme.ts" startLine={192}>`resolveTheme`</ApiSourceLink> cascades abstract tokens (`builtin[mode]` → external `tokens`/`dark` → inline `tokens`/`dark`), scene-wide defaults (`BUILTIN_DEFAULTS` → external `defaults` → inline `defaults`), and named style classes (external `classes` → inline `classes`), then expands color aliases and freezes the global `CanonicalTheme`. When defaults or classes declare opt-in `"namespace:type"` composite channels, `resolveTheme` also validates each layer against the supplied `composites` registry's `defaultsSchema`. Each Scope then layers on top of `theme.defaults` in `reset → Scope.class → Scope.defaults` order, followed by element `class` entries (left to right) before explicit element props.
 
 ```ts
 // Omitted theme: reuses frozen light default (with token-driven built-in defaults and empty classes)
@@ -90,7 +90,7 @@ resolveTheme({
 
 ### Numeric color compositing
 
-When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={31}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against the active theme's `tokens.color.background.base` (default `#ffffff` in light mode, `#09090b` in dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
+When `fill` or `stroke` is a number in `[0, 1]`, <ApiSourceLink label="resolveContextualColor" path="packages/kernel/core/src/resolve/style/contextual-color.ts" startLine={32}>`resolveContextualColor`</ApiSourceLink> treats it as an opacity factor over `masterColor` and statically composites an opaque CSS color against the active theme's `tokens.color.background.base` (default `#ffffff` in light mode, `#09090b` in dark mode). A missing or invalid master color throws `RetikzCoreErrorCode.Color`.
 
 ```ts
 // masterColor = '#2563eb', fill = 0.12

@@ -60,7 +60,7 @@ export const LogScaleSchema = strictObject({
     message: 'log scale domain must be strictly positive',
   })
   .describe(
-    'Log scale: continuous logarithmic mapping; valid only on open point / path / link marks (interval / closed baseline includes 0)',
+    'Log scale: continuous logarithmic mapping; disallowed on value axes with data-space baselines (interval or path encodings.baseline { value }/{ field }); allowed on open marks, closed polygons, and { fraction } baselines',
   );
 
 /** 连续幂比例尺 */
@@ -80,7 +80,9 @@ export const PowScaleSchema = strictObject({
       message: 'pow scale with non-integer exponent requires a non-negative domain',
     },
   )
-  .describe('Pow scale: continuous power mapping y = m·x^exponent + b; valid only on open point / path / link marks');
+  .describe(
+    'Pow scale: continuous power mapping y = m·x^exponent + b; disallowed on value axes with data-space baselines (interval or path encodings.baseline { value }/{ field }); allowed on open marks, closed polygons, and { fraction } baselines',
+  );
 
 /** 连续平方根比例尺 */
 export const SqrtScaleSchema = strictObject({
@@ -94,7 +96,7 @@ export const SqrtScaleSchema = strictObject({
     message: 'sqrt scale domain must be non-negative',
   })
   .describe(
-    'Sqrt scale: continuous square-root mapping (area-perceptual); valid only on open point / path / link marks; also the default derivation target for the size channel',
+    'Sqrt scale: continuous square-root mapping (area-perceptual); disallowed on value axes with data-space baselines (interval or path encodings.baseline { value }/{ field }); allowed on open marks, closed polygons, and { fraction } baselines; also the default derivation target for the size channel',
   );
 
 /** 连续对称对数比例尺（支持零与负值） */
@@ -107,7 +109,7 @@ export const SymlogScaleSchema = strictObject({
     'Width of the linear region around zero (the symlog constant); larger flattens more of the center toward linear; default 1',
   ),
 }).describe(
-  'Symlog scale: continuous bi-symmetric-log mapping, linear near zero and logarithmic in the tails, so it handles wide-range data that crosses or includes zero (unlike log); valid only on open point / path / link marks',
+  'Symlog scale: continuous bi-symmetric-log mapping, linear near zero and logarithmic in the tails, so it handles wide-range data that crosses or includes zero (unlike log); disallowed on value axes with data-space baselines (interval or path encodings.baseline { value }/{ field }); allowed on open marks, closed polygons, and { fraction } baselines',
 );
 
 /** 面积感知径向比例尺 */

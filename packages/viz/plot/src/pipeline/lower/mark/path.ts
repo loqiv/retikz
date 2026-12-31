@@ -38,8 +38,11 @@ export const compiledPathCurveToSteps = (curve: CompiledPathCurve): Array<IRStep
       );
     case 'smooth':
       return smoothCurveToSteps(curve);
-    case 'smoothClosure': {
+    case 'smoothBaseline': {
       const topSteps = smoothCurveToSteps(curve.top);
+      if (Array.isArray(curve.bottom)) {
+        return [...topSteps, { type: 'step', kind: 'line', to: curve.bottom }, { type: 'step', kind: 'cycle' }];
+      }
       const bottomSteps = smoothCurveToSteps(curve.bottom);
       return appendReturnPathSteps(topSteps, bottomSteps);
     }
@@ -81,7 +84,9 @@ export const pathMarkLowerDefinition: ReplaceMarkLowerDefinition<typeof PlotMark
 
     const assertConnectNullsUnfilled = (fill: IRPaintValue | undefined): void => {
       if (hasConnectNullsStyle && fill !== undefined && fill !== 'none') {
-        throw new RetikzPlotError('plot: connectNulls stroke configuration requires an open unfilled path');
+        throw new RetikzPlotError(
+          'plot: connectNulls stroke configuration requires an open unfilled path (not closed, encodings.baseline, or filled); use boolean connectNulls instead',
+        );
       }
     };
 

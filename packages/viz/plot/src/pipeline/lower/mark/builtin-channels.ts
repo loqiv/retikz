@@ -13,12 +13,8 @@ import type { JsonValue } from '@retikz/foundation';
 
 import { RetikzPlotError } from '../../../error';
 import { getMarkChannelEncoding } from '../../../resolve';
-import type {
-  IRPlotMark,
-  PlotNodeLabelPositionValue,
-  PlotNodeLabelRotateValue,
-  PlotPathLabelPositionValue,
-} from '../../../schemas';
+import type { IRPlotMark } from '../../../schemas';
+import type { PlotNodeLabelPositionValue, PlotNodeLabelRotateValue, PlotPathLabelPositionValue } from '../../../shared';
 import type { MarkLowerContext } from './contract';
 
 type MergeGraphicStyle = (base: IRGraphicStyle | undefined, patch: IRGraphicStyle) => IRGraphicStyle;

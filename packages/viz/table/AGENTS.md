@@ -12,6 +12,17 @@
 
 新增或迁移能力前，先按 [`table-visualization-complete.md`](../_notes/architecture/table-visualization-complete.md) 判断领域归属，并以 [`table-design.md`](../_notes/architecture/table-design.md) 作为总体设计坐标。具体 IR、Definition 和算法必须由后续 ADR 冻结，不能仅凭本文件直接实现。
 
+## 领域术语与包级命名
+
+| 术语                                                                 | 含义与包内命名约束                                                                                                                                    |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `structure`（`detail` / `manual` / `custom`）                        | 表格结构生成操作：`detail` 绑定外部数据按列展开行，`manual` 为显式非空矩形 `rows` 矩阵，`custom` 经注册表解析（`pivot` / `matrix` / `custom` 为保留） |
+| `SemanticTableModel` / `FormattedTableModel` / `PresentedTableModel` | 编译管线三段规范模型，依次承载结构语义、格式化结果与最终 Core 子节点内容                                                                              |
+| `location` / `role` / `rowKind` 与 `payload`（`value` / `content`）  | `location` / `rowKind` 区分 `columnHeader` / `body`，`role` 区分 `columnHeader` / `data`，载荷判别为标量 `value` 或直接 Core `content`                |
+| `track` / `span` / `fit` / `overflow`                                | 网格行/列轨道称 `track`（`fixed` / `auto` / `fraction` / `minmax`），跨行列用 `span`，内容缩放与裁剪用 `fit` 与 `overflow`                            |
+| `selector` / `rule`                                                  | `selector` 基于单元格元数据与原始标量谓词匹配，`rule` 按声明顺序覆写命中格的格式化与局部表现配置                                                      |
+| `TableLayoutManifest` / `Border Graph`                               | 单次编译产出的只读几何与溯源清单，包含轨道、单元格、边框原子及合并后的边框定位项                                                                      |
+
 ## 计划分层
 
 ```text

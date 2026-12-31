@@ -22,7 +22,7 @@ keywords: TokenRef、ColorTokenRef、SpacingTokenRef、RadiusTokenRef、StrokeTo
 ## 决策：采用按域隔离的 `$` 点分路径引用，按值类型原语接入并实施 TS / Schema / 诊断三层兜底
 
 1. **统一 `$` 点分路径引用，禁止算术表达式微语法**：
-   - IR 中引用 Token 统一采用 `$` 前缀 + 与 `ResolvedThemeTokens` 结构一致的点分路径（如 `"$color.foreground.primary"`、`"$palette.categorical.0"`、`"$spacing.md"`、`"$radius.md"`、`"$stroke.normal"`、`"$font.mono"`、`"$shadow.md"`）。
+   - IR 中引用 Token 统一采用 `$` 前缀 + 与 `CanonicalThemeTokens` 结构一致的点分路径（如 `"$color.foreground.primary"`、`"$palette.categorical.0"`、`"$spacing.md"`、`"$radius.md"`、`"$stroke.normal"`、`"$font.mono"`、`"$shadow.md"`）。
    - 不采用 CSS `var(--xxx)` 语法（避免点号/连字符转换与浏览器原生 CSS 变量语义混淆），也不引入 `"$spacing*3"`、`"$radius-2"` 或 `"$color/20"` 等算术/混合表达式；标量统一消费 ADR-005 派生出的闭合档位，颜色派生继续由既有 `opacity`、上下文色权重 `[0, 1]` 与 `textColor: 'contrast'` 正交承担，字号与缺省行高继续由既有 `WebFontSizePreset` / `rem` 挂接 `tokens.font.size` 与 `tokens.font.lineHeight` 完成。
 
 2. **按「值类型原语」接入整棵 IR 树，消除同义双轨**：
@@ -73,13 +73,13 @@ export type PaletteColorTokenRef =
 /** 颜色域完整 Token 引用联合 */
 export type ColorTokenRef = BuiltinColorTokenRef | CustomColorTokenRef | PaletteColorTokenRef;
 
-/** 间距封装档位引用（对应 ResolvedSpacingScale） */
+/** 间距封装档位引用（对应 CanonicalSpacingScale） */
 export type SpacingTokenRef = `$spacing.${'xs' | 'sm' | 'md' | 'lg' | 'xl'}`;
 
-/** 圆角封装档位引用（对应 ResolvedRadiusScale） */
+/** 圆角封装档位引用（对应 CanonicalRadiusScale） */
 export type RadiusTokenRef = `$radius.${'none' | 'sm' | 'md' | 'lg' | 'full'}`;
 
-/** 线宽封装档位引用（对应 ResolvedStrokeScale） */
+/** 线宽封装档位引用（对应 CanonicalStrokeScale） */
 export type StrokeTokenRef = `$stroke.${'thin' | 'normal' | 'thick'}`;
 
 /** 字体族引用（对应 IRThemeFontTokens 字体族键） */
@@ -91,16 +91,16 @@ export type ShadowTokenRef = `$shadow.${'sm' | 'md' | 'lg' | 'xl' | '2xl'}`;
 
 ### 2. 受影响的值原语契约前后差异
 
-| 原语 / 字段                                                                | 变更前（v0.5）                                            | 变更后（v0.6）                                                                                                                                                                             |
-| :------------------------------------------------------------------------- | :-------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 颜色值（`CssColorValue` / `CssColorSchema`）                               | 任意非空 `string`                                         | `PlainCssColorValue \| ColorTokenRef`；Schema 中普通颜色分支使用 `/^\s*[^$\s]/` 禁止空串与 `$` 开头，所有 `$` 开头串强制走 `ColorTokenRef` 校验（内置精确 `enum` + 自定义色/色板索引格式） |
-| Node 文字色（`TextVisualSchema.textColor`）                                | `ContextualColorSchema`（`'contrast'` 依赖开放 `string`） | `union([ContextualColorSchema, literal(NodeTextColor.Contrast)])`（显式声明 `'contrast'`，同步暴露至 JSON Schema）                                                                         |
-| 盒间距单边值（`BoxSpacingValueSchema` 及其四边字段）                       | `NonNegativeNumber`                                       | `NonNegativeNumber \| SpacingTokenRef`                                                                                                                                                     |
-| 圆角半径（矩形 / 菱形 / 多边形形状、边界引用、`Path` 与 `rectangle` 步骤） | `NonNegativeNumber`                                       | `NonNegativeNumber \| RadiusTokenRef`（统一抽取为原子 `CornerRadiusSchema`）                                                                                                               |
-| 描边线宽（`StrokeWidthSchema`）                                            | `NonNegativeNumber`                                       | `NonNegativeNumber \| StrokeTokenRef`                                                                                                                                                      |
-| 字体族（`FontFamilySchema`）                                               | 任意 `string`                                             | `FontFamilyTokenRef \| PlainFontFamilyValue`；Schema 中普通字体分支使用 `/^\s*[^$\s]/` 禁止 `$` 开头，所有 `$` 开头串强制命中 `FontFamilyTokenRef` 精确 `enum`                             |
-| 投影（`GraphicEffectsSchema.shadow` 与 `PresetDropShadowSchema.preset`）   | `ShadowPreset ('none' \| 'sm'..'2xl') \| IRDropShadow`    | `'none' \| ShadowTokenRef \| IRDropShadow`；`PresetDropShadowSchema.preset` 同步改为 `ShadowTokenRef`；移除裸 `'sm'`–`'2xl'` 字符串简写                                                    |
-| 字号与缺省行高（`FontSizeSchema` / 缺省 `lineHeight`）                     | 相对硬编码根字号 `16` 与倍率 `1.2`                        | `WebFontSizePreset` 与 `rem` 相对 `CompileOptions.fontSize ?? CanonicalTheme.tokens.font.size` 解析；缺省 `lineHeight` 按 `font.size × CanonicalTheme.tokens.font.lineHeight` 解析         |
+| 原语 / 字段                                                                | 变更前（v0.5）                                            | 变更后（v0.6）                                                                                                                                                                                  |
+| :------------------------------------------------------------------------- | :-------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 颜色值（`CssColorValue` / `CssColorSchema`）                               | 任意非空 `string`                                         | `PlainCssColorValue \| ColorTokenRef`；Schema 中普通颜色分支使用 `/^\s*[^$\s]/` 禁止空串与 `$` 开头，所有 `$` 开头串强制走 `ColorTokenRef` 校验（内置精确 `enum` + 自定义色/色板索引格式）      |
+| Node 文字色（`TextVisualSchema.textColor`）                                | `ContextualColorSchema`（`'contrast'` 依赖开放 `string`） | `union([ContextualColorSchema, literal(NodeTextColor.Contrast)])`（显式声明 `'contrast'`，同步暴露至 JSON Schema）                                                                              |
+| 盒间距单边值（`BoxSpacingValueSchema` 及其四边字段）                       | `NonNegativeNumber`                                       | `NonNegativeNumber \| SpacingTokenRef`                                                                                                                                                          |
+| 圆角半径（矩形 / 菱形 / 多边形形状、边界引用、`Path` 与 `rectangle` 步骤） | `NonNegativeNumber`                                       | `NonNegativeNumber \| RadiusTokenRef`（统一抽取为原子 `CornerRadiusSchema`）                                                                                                                    |
+| 描边线宽（`StrokeWidthSchema`）                                            | `NonNegativeNumber`                                       | `NonNegativeNumber \| StrokeTokenRef`                                                                                                                                                           |
+| 字体族（`FontFamilySchema`）                                               | 任意 `string`                                             | `FontFamilyTokenRef \| PlainFontFamilyValue`；Schema 中普通字体分支使用 `/^\s*[^$\s]/` 禁止 `$` 开头，所有 `$` 开头串强制命中 `FontFamilyTokenRef` 精确 `enum`                                  |
+| 投影（`GraphicEffectsSchema.shadow`）                                      | `ShadowPreset ('none' \| 'sm'..'2xl') \| IRDropShadow`    | `'none' \| ShadowTokenRef \| IRDropShadow`；移除裸 `'sm'`–`'2xl'` 字符串简写及独立预设对象 `PresetDropShadowSchema`                                                                             |
+| 字号与缺省行高（`FontSizeSchema` / 缺省 `lineHeight`）                     | 相对硬编码根字号 `16` 与倍率 `1.2`                        | `WebFontSizePreset` 与 `rem` 相对 `CanonicalTheme.tokens.font.size` 解析；缺省 `lineHeight` 按 `font.size × CanonicalTheme.tokens.font.lineHeight` 解析（已移除遗留 `CompileOptions.fontSize`） |
 
 > `IRThemeTokens` 内部（`tokens` / `dark`）定义颜色时，额外允许引用同域 `ColorTokenRef` 作为别名（不允许引用色板之外的其他域，循环引用在解析期报错）。
 

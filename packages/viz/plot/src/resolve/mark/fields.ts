@@ -101,6 +101,10 @@ export const collectMarkPositionInputs = (
       }
       return positions;
     }
+    case PlotMark.Path:
+      return mark.encodings.baseline === undefined
+        ? [mark.encodings.position]
+        : [mark.encodings.position, mark.encodings.baseline];
     default:
       return mark.encodings.position === undefined ? [] : [mark.encodings.position];
   }
@@ -180,7 +184,7 @@ export const collectMarkFields = (mark: IRPlotMark, fields: PlotFieldCollector):
       fields.addChannel(mark.encodings.text);
       return;
     case PlotMark.Path:
-      fields.addFields(mark.encodings.order, mark.encodings.series, mark.encodings.closure?.baseline);
+      fields.addFields(mark.encodings.order, mark.encodings.series);
       return;
     case PlotMark.Link:
       forEachLinkMarkTarget(mark, (_role, target) => {

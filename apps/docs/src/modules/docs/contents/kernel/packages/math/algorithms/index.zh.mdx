@@ -86,15 +86,15 @@ $$
 
 ## 曲线切片
 
-要沿一条非直线路径在 40% 处放标签、按已走距离定位动画对象，或截取中间一段高亮重绘，先要把不同曲线统一成同一套数学描述。<ApiSourceLink label="CurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={103}>`CurveSegment`</ApiSourceLink> 是由五种具名纯数据段组成的闭合联合类型：
+要沿一条非直线路径在 40% 处放标签、按已走距离定位动画对象，或截取中间一段高亮重绘，先要把不同曲线统一成同一套数学描述。<ApiSourceLink label="CurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={113}>`CurveSegment`</ApiSourceLink> 是由五种具名纯数据段组成的闭合联合类型：
 
-- **直线段**（<ApiSourceLink label="LineCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={18}>`LineCurveSegment`</ApiSourceLink>，`kind: 'line'`）
-- **二次贝塞尔段**（<ApiSourceLink label="QuadraticBezierCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={28}>`QuadraticBezierCurveSegment`</ApiSourceLink>，`kind: 'quadraticBezier'`）
-- **三次贝塞尔段**（<ApiSourceLink label="CubicBezierCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={40}>`CubicBezierCurveSegment`</ApiSourceLink>，`kind: 'cubicBezier'`）
-- **圆弧段**（<ApiSourceLink label="CircularArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={64}>`CircularArcCurveSegment`</ApiSourceLink>，`kind: 'arc'`）
-- **椭圆弧段**（<ApiSourceLink label="EllipseArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={80}>`EllipseArcCurveSegment`</ApiSourceLink>，`kind: 'ellipseArc'`）
+- **直线段**（<ApiSourceLink label="LineCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={28}>`LineCurveSegment`</ApiSourceLink>，`kind: 'line'`）
+- **二次贝塞尔段**（<ApiSourceLink label="QuadraticBezierCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={38}>`QuadraticBezierCurveSegment`</ApiSourceLink>，`kind: 'quadraticBezier'`）
+- **三次贝塞尔段**（<ApiSourceLink label="CubicBezierCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={50}>`CubicBezierCurveSegment`</ApiSourceLink>，`kind: 'cubicBezier'`）
+- **圆弧段**（<ApiSourceLink label="CircularArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={74}>`CircularArcCurveSegment`</ApiSourceLink>，`kind: 'arc'`）
+- **椭圆弧段**（<ApiSourceLink label="EllipseArcCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={90}>`EllipseArcCurveSegment`</ApiSourceLink>，`kind: 'ellipseArc'`）
 
-命名空间 <ApiSourceLink label="curve" path="packages/kernel/math/src/algorithms/curve.ts" startLine={149}>`curve`</ApiSourceLink> 针对这五种曲线段提供统一接口（采样结果为 <ApiSourceLink label="CurveSegmentSample" path="packages/kernel/math/src/algorithms/curve.ts" startLine={111}>`CurveSegmentSample`</ApiSourceLink> = `{ point, tangent }`，近似选项为 <ApiSourceLink label="CurveApproximationOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={119}>`CurveApproximationOptions`</ApiSourceLink> 与 <ApiSourceLink label="CurveParameterAtDistanceOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={128}>`CurveParameterAtDistanceOptions`</ApiSourceLink>）：
+命名空间 <ApiSourceLink label="curve" path="packages/kernel/math/src/algorithms/curve.ts" startLine={160}>`curve`</ApiSourceLink> 针对这五种曲线段提供统一接口（采样结果为 <ApiSourceLink label="CurveSegmentSample" path="packages/kernel/math/src/algorithms/curve.ts" startLine={121}>`CurveSegmentSample`</ApiSourceLink> = `{ point, tangent }`，近似选项为 <ApiSourceLink label="CurveApproximationOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={129}>`CurveApproximationOptions`</ApiSourceLink> 与 <ApiSourceLink label="CurveParameterAtDistanceOptions" path="packages/kernel/math/src/algorithms/curve.ts" startLine={138}>`CurveParameterAtDistanceOptions`</ApiSourceLink>）：
 
 | 方法                        | 复杂度   | 作用                                                                                                                                  |
 | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -180,7 +180,7 @@ $$
 
 ## 过点平滑曲线
 
-需要画一条**严格穿过给定一系列点**（knots）的平滑曲线时（这也是 `<Step kind="smooth">` 的底层实现），调用 `curve.catmullRomToCubic(knots, tension?)`，它会在 $O(n)$ 时间内把至少 2 个 knot 转换为 `knots.length - 1` 段连续的 <ApiSourceLink label="CubicSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={54}>`CubicSegment`</ApiSourceLink>（每段含两个控制点和终点）。
+需要画一条**严格穿过给定一系列点**（knots）的平滑曲线时（这也是 `<Step kind="smooth">` 的底层实现），调用 `curve.catmullRomToCubic(knots, tension?)`，它会在 $O(n)$ 时间内把至少 2 个 knot 转换为 `knots.length - 1` 段连续的 <ApiSourceLink label="CubicSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={64}>`CubicSegment`</ApiSourceLink>（每段含两个控制点和终点）。
 
 算法内部采用 **centripetal Catmull–Rom**（$\alpha = 0.5$）：参数间隔随相邻点距自适应，点距差异悬殊时能大幅减少尖点和回环；`tension` 只缩放控制柄长度，曲线依然严格经过每一个 knot。
 
@@ -197,7 +197,7 @@ $$
 
 多边形、星形、扇形等形状需要给每个拐角倒出指定半径的相切圆角，而且外部连线还要能准确命中倒角后的轮廓边缘。模块 <ApiSourceLink label="contour.ts" path="packages/kernel/math/src/algorithms/contour.ts" startLine={1}>`contour.ts`</ApiSourceLink> 把这套几何计算拆成四步：
 
-- **数据结构**：轮廓由有序的 <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={32}>`ContourSegment`</ApiSourceLink>（<ApiSourceLink label="LineCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={18}>`LineCurveSegment`</ApiSourceLink> 或 <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={16}>`ArcSegment`</ApiSourceLink>）构成；若是纯多边形顶点，先用 <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={117}>`verticesToSegments(vertices)`</ApiSourceLink> 转为闭合直线段环。
+- **数据结构**：轮廓由有序的 <ApiSourceLink label="ContourSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={32}>`ContourSegment`</ApiSourceLink>（<ApiSourceLink label="LineCurveSegment" path="packages/kernel/math/src/algorithms/curve.ts" startLine={28}>`LineCurveSegment`</ApiSourceLink> 或 <ApiSourceLink label="ArcSegment" path="packages/kernel/math/src/algorithms/contour.ts" startLine={16}>`ArcSegment`</ApiSourceLink>）构成；若是纯多边形顶点，先用 <ApiSourceLink label="verticesToSegments" path="packages/kernel/math/src/algorithms/contour.ts" startLine={117}>`verticesToSegments(vertices)`</ApiSourceLink> 转为闭合直线段环。
 - **求解圆角**：调用 <ApiSourceLink label="solveContourFillets" path="packages/kernel/math/src/algorithms/contour.ts" startLine={136}>`solveContourFillets(segments, radius, closed?)`</ApiSourceLink> 计算每个接缝的 <ApiSourceLink label="FilletSolution" path="packages/kernel/math/src/algorithms/contour.ts" startLine={68}>`FilletSolution`</ApiSourceLink>（含裁短后的前后切点、圆角圆心、半径与起止角；半径自动按相邻段可用长度夹紧，夹紧至 `0` 时 `clampedToZero: true` 保持原尖角）。
 - **生成中立命令**：调用 <ApiSourceLink label="buildContourCommands" path="packages/kernel/math/src/algorithms/contour.ts" startLine={172}>`buildContourCommands(segments, fillets, closed?)`</ApiSourceLink> 将轮廓与圆角解合并为中立的 <ApiSourceLink label="ContourCommand" path="packages/kernel/math/src/algorithms/contour.ts" startLine={35}>`ContourCommand`</ApiSourceLink> 序列（`move` / `line` / `arc` / `close`）。
 - **倒角感知的射线求交**：调用 <ApiSourceLink label="intersectContourRay" path="packages/kernel/math/src/algorithms/contour.ts" startLine={227}>`intersectContourRay(segments, rayOrigin, toward, fillets?)`</ApiSourceLink> 求从 `rayOrigin` 朝 `toward` 的射线与轮廓（含已倒角圆弧）的最近正向交点，返回 `Position | undefined`（无命中或 `toward` 与 `rayOrigin` 重合时返回 `undefined`）。

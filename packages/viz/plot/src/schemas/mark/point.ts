@@ -7,9 +7,12 @@ import type { infer as ZodInfer, input as ZodInput } from 'zod';
 import { MarkPlacementSchema } from '../adjustment';
 import { ChannelSchema, NodeEncodingSchema, PositionEncodingSchema } from '../channel';
 import { ProjectionMode } from '../coordinate';
-import { markBase, MarkNodeLabelListSchema, PlotMark } from './_shared';
+import { markBase, MarkNodeLabelListSchema, NodeSharedHostPropertiesSchema, PlotMark } from './_shared';
 
-/** 点图元自动留白策略常量 */
+/**
+ * 点图元自动留白策略常量
+ * @todo 统一图元自动留白协议: 将 Point 专属的 `PointAutoPaddingKind` / `autoPadding` 泛化为跨 Mark（含 `interval` / `path` / `link` 及自定义 `mark.lower`）统一的自动留白契约，评估基于非对称局部 extent 或 Core 节点/路径/Scope 包络测量支持文本、标签、描边与复合图元的自动留白，保持与 `compile -> lower` 分层及 `Scale.domainPadding` 的边界一致，并同步更新 Chart 与文档
+ */
 export const PointAutoPaddingKind = {
   /** 按最大点半径预留统一留白 */
   MaxRadius: 'max-radius',
@@ -21,7 +24,7 @@ export const PointAutoPaddingKind = {
 export type PointAutoPaddingKind = ValueOf<typeof PointAutoPaddingKind>;
 
 /** 点图元坐标朝向对齐基准常量 */
-export const MarkOrientationAlign = {
+export const PointOrientationAlign = {
   /** 局部正向 x 对齐曲线切向 */
   Tangent: 'tangent',
   /** 局部正向 x 对齐曲线正向法向 */
@@ -29,33 +32,17 @@ export const MarkOrientationAlign = {
 } as const;
 
 /** 点图元坐标朝向对齐基准取值 */
-export type MarkOrientationAlign = ValueOf<typeof MarkOrientationAlign>;
+export type PointOrientationAlign = ValueOf<typeof PointOrientationAlign>;
 
-const {
-  shape: nodeShape,
-  boundary,
-  animations,
-  rotate,
-  text,
-  scale,
-  zIndex,
-  paintOnly,
-  pointerEvents,
-} = NodeSchema.shape;
+const { shape: nodeShape, text } = NodeSchema.shape;
 
 /** 点图元透传的 Core 节点外观与实例属性 */
 const PointHostPropertiesSchema = strictObject({
-  ...NodeStyleSchema.shape,
-  ...NodeLayoutSchema.shape,
+  ...NodeSharedHostPropertiesSchema.shape,
+  ...NodeStyleSchema.pick({ textColor: true, font: true }).shape,
+  ...NodeLayoutSchema.omit({ padding: true, margin: true }).shape,
   shape: nodeShape.describe("Constant core Node shape name for glyph points. Defaults to 'circle'."),
-  boundary,
-  animations,
-  rotate,
   text,
-  scale,
-  zIndex,
-  paintOnly,
-  pointerEvents,
 });
 
 const AutoPaddingKindSchema = zodEnum(PointAutoPaddingKind);
@@ -71,17 +58,17 @@ export const PointAutoPaddingSchema = union([
 ]).describe('Automatic point padding strategy; false disables implicit contributions from this mark');
 
 /** 点图元朝向参考（屏幕绝对方向或沿坐标角色切法向对齐） */
-export const MarkOrientationSchema = union([
+export const PointOrientationSchema = union([
   literal(ProjectionMode.Screen).describe('Screen-space orientation without coordinate rotation'),
   strictObject({
     role: NonBlankStringSchema.describe('Coordinate role whose mapped parameter defines the local curve'),
-    align: zodEnum(MarkOrientationAlign).describe('Align local positive x with the tangent or its positive normal'),
+    align: zodEnum(PointOrientationAlign).describe('Align local positive x with the tangent or its positive normal'),
   }).describe('Coordinate-aligned orientation along a role tangent or positive normal'),
 ]).describe('Node orientation reference; omitted or "screen" uses screen orientation');
 
 /** 点图元特有的尺寸、朝向、排布与标签属性 */
 const PointPlotPropertiesSchema = strictObject({
-  orientation: MarkOrientationSchema.optional(),
+  orientation: PointOrientationSchema.optional(),
   autoPadding: PointAutoPaddingSchema.default(PointAutoPaddingKind.MaxRadius),
   size: NonNegativeNumberSchema.optional().describe(
     'Constant final glyph radius in drawing units; overrides minimumSize for glyph points',
@@ -135,8 +122,8 @@ export const PointMarkSchema = strictObject({
 /** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
 export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
 
-/** 节点相对屏幕或坐标角色的方向对齐配置 */
-export type IRPlotMarkOrientation = ZodInfer<typeof MarkOrientationSchema>;
+/** 点图元相对屏幕或坐标角色的方向对齐配置 */
+export type IRPlotPointOrientation = ZodInfer<typeof PointOrientationSchema>;
 
 /** 点图元的位置、文本与节点外观字段编码 */
 export type IRPlotPointMarkEncoding = ZodInfer<typeof PointMarkEncodingSchema>;
