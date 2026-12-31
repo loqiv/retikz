@@ -253,6 +253,53 @@ describe('normalizePlot', () => {
       { type: 'interval', properties: { projectionOptions: { interpolation: 'chord' } } },
       { type: 'link', properties: { projectionOptions: { interpolation: 'chord' } } },
     ]);
+
+    const polar1DSpec = normalizePlot({
+      data: { reference: 'polar1d' },
+      scales: [{ type: 'point', name: 'day' }],
+      coordinate: {
+        type: 'polar1D',
+        x: 'day',
+        radius: 0.8,
+        startAngle: -90,
+        endAngle: 270,
+        interpolation: 'polar',
+      },
+      marks: [],
+    });
+    expect(polar1DSpec.coordinate).toMatchObject({
+      type: 'polar1D',
+      x: 'day',
+      radius: 0.8,
+      startAngle: -90,
+      endAngle: 270,
+      interpolation: 'polar',
+    });
+
+    const polar1DRoot = normalizePlotDeclarations(
+      { declarations: [], runtimeSources: [] },
+      {
+        data: { reference: 'polar1d' },
+        mode: 'plot-root',
+        coordinate: {
+          path: [],
+          value: {
+            type: 'polar1D',
+            radius: 0.8,
+            startAngle: -90,
+            endAngle: 270,
+            interpolation: 'polar',
+          },
+        },
+      },
+    );
+    expect(polar1DRoot.fragment.coordinate).toMatchObject({
+      type: 'polar1D',
+      radius: 0.8,
+      startAngle: -90,
+      endAngle: 270,
+      interpolation: 'polar',
+    });
   });
 
   it('保留 Point placement 并让 plain 与 declaration authoring 形成同形 IR', () => {

@@ -67,6 +67,7 @@ export type InputPlotCoordinate =
       radius?: number;
       startAngle?: number;
       endAngle?: number;
+      interpolation?: PolarInterpolation;
     }
   | ({
       type: string;
@@ -76,7 +77,7 @@ export type InputPlotCoordinate =
     };
 ```
 
-#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={56}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={30}>PlotCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={54}>IRPlotCoordinate</ApiSourceLink> / <ApiSourceLink label={"PlotCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={28}>PlotCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -96,13 +97,13 @@ export type IRPlotCoordinate = ZodInput<typeof PlotCoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={62}>IRPlotCoordinateOperation</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCoordinateOperation"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={60}>IRPlotCoordinateOperation</ApiSourceLink>
 
 ```ts
 export type IRPlotCoordinateOperation = IRPlotCoordinate | IRPlotCustomCoordinate;
 ```
 
-#### <ApiSourceLink label={"IRPlotCartesian1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-1d.ts"} startLine={66}>IRPlotCartesian1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Cartesian1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-1d.ts"} startLine={20}>Cartesian1DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCartesian1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/cartesian.ts"} startLine={56}>IRPlotCartesian1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Cartesian1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/cartesian.ts"} startLine={20}>Cartesian1DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -122,7 +123,7 @@ export type IRPlotCartesian1DCoordinate = ZodInput<typeof Cartesian1DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-1d.ts"} startLine={69}>IRPlotPolar1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-1d.ts"} startLine={40}>Polar1DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar1DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={99}>IRPlotPolar1DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar1DSchema"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={20}>Polar1DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -142,7 +143,7 @@ export type IRPlotPolar1DCoordinate = ZodInput<typeof Polar1DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={84}>IRPlotPolar2DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={33}>Polar2DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={102}>IRPlotPolar2DCoordinate</ApiSourceLink> / <ApiSourceLink label={"Polar2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={48}>Polar2DSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -162,7 +163,7 @@ export type IRPlotPolar2DCoordinate = ZodInput<typeof Polar2DSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={87}>IRPlotPolar2DCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={64}>Polar2DCellProjectionOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={105}>IRPlotPolar2DCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={79}>Polar2DCellProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -182,7 +183,7 @@ export type IRPlotPolar2DCellProjectionOptions = ZodInfer<typeof Polar2DCellProj
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotPolar2DSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={90}>IRPlotPolar2DSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={77}>Polar2DSegmentProjectionOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotPolar2DSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={108}>IRPlotPolar2DSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"Polar2DSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/polar.ts"} startLine={92}>Polar2DSegmentProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -202,7 +203,7 @@ export type IRPlotPolar2DSegmentProjectionOptions = ZodInfer<typeof Polar2DSegme
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={65}>IRPlotCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={43}>PlotCellProjectionOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCellProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={63}>IRPlotCellProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotCellProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={41}>PlotCellProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -222,7 +223,7 @@ export type IRPlotCellProjectionOptions = ZodInput<typeof PlotCellProjectionOpti
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={68}>IRPlotSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={48}>PlotSegmentProjectionOptionsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotSegmentProjectionOptions"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={66}>IRPlotSegmentProjectionOptions</ApiSourceLink> / <ApiSourceLink label={"PlotSegmentProjectionOptionsSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={46}>PlotSegmentProjectionOptionsSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -242,7 +243,7 @@ export type IRPlotSegmentProjectionOptions = ZodInput<typeof PlotSegmentProjecti
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={59}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={17}>CustomCoordinateSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotCustomCoordinate"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={57}>IRPlotCustomCoordinate</ApiSourceLink> / <ApiSourceLink label={"CustomCoordinateSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={15}>CustomCoordinateSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -274,11 +275,11 @@ export type IRPlotCustomCoordinate = ZodInfer<typeof CustomCoordinateSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"PlotCoordinateOperationSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={38}>PlotCoordinateOperationSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotCoordinateOperationSchema"} path={"packages/viz/plot/src/schemas/coordinate/schema.ts"} startLine={36}>PlotCoordinateOperationSchema</ApiSourceLink>
 
 <ZodSchema name="PlotCoordinateOperationSchema" />
 
-#### <ApiSourceLink label={"Cartesian2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/coordinate-2d.ts"} startLine={20}>Cartesian2DSchema</ApiSourceLink>
+#### <ApiSourceLink label={"Cartesian2DSchema"} path={"packages/viz/plot/src/schemas/coordinate/cartesian.ts"} startLine={40}>Cartesian2DSchema</ApiSourceLink>
 
 <ZodSchema name="Cartesian2DSchema" />
 

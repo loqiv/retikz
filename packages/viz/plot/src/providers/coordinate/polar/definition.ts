@@ -143,7 +143,7 @@ const polar1DGuideFrameOf = (
     outerRadius: polar1DFrame.radius,
     startAngle: guideStartAngle,
     endAngle: guideEndAngle,
-    interpolation: polar1DFrame.continuousAngle ? PolarInterpolation.Polar : PolarInterpolation.Chord,
+    interpolation: polar1DFrame.interpolation,
     angularSkeleton: angularSkeleton(angleScale, skeletonTicks),
     primary: guideAngleScale,
     secondary: guideAngleScale,
@@ -384,6 +384,9 @@ const polar1DCoordinateDefinition = defineCoordinate({
   initialRanges: coordinate => ({
     x: [coordinate.startAngle, coordinate.endAngle],
   }),
+  projection: {
+    segment: Polar2DSegmentProjectionOptionsSchema,
+  },
   domainPadding: {
     roles: ['x'],
     measure: ({ frame, role, mappedValues, extent, clearance }) => {
@@ -397,8 +400,8 @@ const polar1DCoordinateDefinition = defineCoordinate({
     },
   },
   layout: (coordinate, ctx): Polar1DLayout => {
-    const { startAngle, endAngle, radius } = coordinate;
-    const layout = layoutPolarFromContext({ startAngle, endAngle, axisRadiusScale: radius }, ctx);
+    const { startAngle, endAngle, radius, interpolation } = coordinate;
+    const layout = layoutPolarFromContext({ startAngle, endAngle, interpolation, axisRadiusScale: radius }, ctx);
     const primaryAngularTicks = ctx.axes.find(axis => axis.guide.dimension === 'x')?.candidateTicks;
     return {
       plotArea: layout.plotArea,
@@ -411,14 +414,25 @@ const polar1DCoordinateDefinition = defineCoordinate({
   createFrame: (coordinate, layout, ctx) => {
     const { radius: radiusFraction, startAngle, endAngle } = coordinate;
     const radius = radiusFraction * layout.outerRadius;
-    const continuousAngle = ctx.scales.x!.continuity === PositionScaleContinuity.Continuous;
+    const angleScale = ctx.scales.x!;
+    const primaryAngularTicks =
+      ctx.axes.find(axis => axis.guide.dimension === 'x')?.candidateTicks ??
+      ctx.collectedAxisTicksByRole.x ??
+      angleScale.ticks();
+    const interpolation =
+      coordinate.interpolation ??
+      (angleScale.continuity === PositionScaleContinuity.Continuous
+        ? PolarInterpolation.Polar
+        : PolarInterpolation.Chord);
+    const skeletonAngles = angularSkeleton(angleScale, primaryAngularTicks);
     return createPolar1DCoordinate({
       center: layout.center,
       radius,
       startAngle,
       endAngle,
-      continuousAngle,
-      primary: ctx.scales.x!,
+      interpolation,
+      angularSkeleton: skeletonAngles,
+      primary: angleScale,
     });
   },
   guides: {

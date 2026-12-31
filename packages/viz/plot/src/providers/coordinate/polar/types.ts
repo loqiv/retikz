@@ -63,7 +63,8 @@ export type Polar1DCoordinateFrame = CoordinateFrame & {
   radius: number;
   startAngle: number;
   endAngle: number;
-  continuousAngle: boolean;
+  interpolation: PolarInterpolation;
+  angularSkeleton: ReadonlyArray<number>;
   projectPolar: (thetaDeg: number, radius: number) => Position | null;
   projectSegment: NonNullable<CoordinateFrame['projectSegment']>;
 };

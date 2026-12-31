@@ -835,6 +835,106 @@ describe('polar1D 圆周坐标系 (contract)', () => {
     expect((fullCircleScope.children[0] as IRScope).children).toHaveLength(2);
   });
 
+  it('polar1D 支持显式 interpolation（轴基线、link 线段投影、局部覆写与离散中间点投影）', () => {
+    const hasCurvedStep = (path: IRPath): boolean =>
+      path.children.some(step => step.kind === 'arc' || step.kind === 'circlePath');
+    const provOpts: PlotLowerOptions = { ...opts, provenance: true };
+    const markPathsOf = (root: IRScope): Array<IRPath> =>
+      root.children.flatMap(child => (isScope(child) && child.meta?.layer !== 'axis' ? pathsOf(child) : []));
+
+    const discreteSpec = (
+      interpolation?: 'polar' | 'chord',
+      linkProjectionOptions?: { interpolation: 'polar' | 'chord' },
+    ): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'point', name: 'day', domain: ['Mon', 'Tue', 'Wed', 'Thu'] }],
+        coordinate: {
+          type: 'polar1D',
+          x: 'day',
+          ...(interpolation === undefined ? {} : { interpolation }),
+        },
+        marks: [
+          {
+            type: 'link',
+            encodings: { from: { x: { field: 'src' } }, to: { x: { field: 'dst' } } },
+            ...(linkProjectionOptions === undefined
+              ? {}
+              : { properties: { projectionOptions: linkProjectionOptions } }),
+          },
+        ],
+        guides: [{ type: 'axis', dimension: 'x' }],
+      });
+    const discreteRows = { d: [{ src: 'Mon', dst: 'Wed' }] };
+
+    // 1. 离散比例尺省略 interpolation 默认走 chord：轴基线与 link 均为直弦折线
+    const defaultDiscrete = expandOf(discreteSpec(), discreteRows, provOpts);
+    expect(pathsOf(axisLayersOf(defaultDiscrete)[0]).some(hasCurvedStep)).toBe(false);
+    expect(markPathsOf(defaultDiscrete).length).toBeGreaterThan(0);
+    expect(markPathsOf(defaultDiscrete).some(hasCurvedStep)).toBe(false);
+
+    // 2. 离散比例尺显式 interpolation: 'polar'：轴基线（整圆 circlePath）与 link（圆弧 arc）均切回曲线
+    const explicitPolar = expandOf(discreteSpec('polar'), discreteRows, provOpts);
+    expect(pathsOf(axisLayersOf(explicitPolar)[0]).some(hasCurvedStep)).toBe(true);
+    expect(markPathsOf(explicitPolar).some(hasCurvedStep)).toBe(true);
+
+    // 3. link 局部 projectionOptions.interpolation 仅覆写自身线段，不改变轴基线
+    const overriddenLink = expandOf(discreteSpec('chord', { interpolation: 'polar' }), discreteRows, provOpts);
+    expect(pathsOf(axisLayersOf(overriddenLink)[0]).some(hasCurvedStep)).toBe(false);
+    expect(markPathsOf(overriddenLink).some(hasCurvedStep)).toBe(true);
+
+    // 4. 连续比例尺显式 interpolation: 'chord'：轴基线与 link 走多边形弦折线
+    const continuousChord = expandOf(
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'linear', name: 'deg', domain: [0, 360] }],
+        coordinate: { type: 'polar1D', x: 'deg', interpolation: 'chord' },
+        marks: [{ type: 'link', encodings: { from: { x: { field: 'a' } }, to: { x: { field: 'b' } } } }],
+        guides: [{ type: 'axis', dimension: 'x' }],
+      }),
+      { d: [{ a: 0, b: 180 }] },
+      provOpts,
+    );
+    expect(pathsOf(axisLayersOf(continuousChord)[0]).some(hasCurvedStep)).toBe(false);
+    expect(markPathsOf(continuousChord).length).toBeGreaterThan(0);
+    expect(markPathsOf(continuousChord).some(hasCurvedStep)).toBe(false);
+
+    // 5. 离散角轴带 jitter 落在类别之间时：chord 落到弦边（到圆心距离 < 半径），polar 留在圆周（到圆心距离 == 半径）
+    const makeJitterSpec = (interpolation: 'polar' | 'chord'): IRPlot =>
+      PlotSchema.parse({
+        namespace: 'plot',
+        type: 'plot',
+        data: { reference: 'd' },
+        scales: [{ type: 'point', name: 'q', domain: ['A', 'B', 'C', 'D'] }],
+        coordinate: { type: 'polar1D', x: 'q', radius: 1, interpolation },
+        marks: [
+          {
+            type: 'point',
+            properties: {
+              autoPadding: false,
+              placement: {
+                adjustments: [{ kind: 'jitter', role: 'x', span: { kind: 'ratio', value: 0.8 }, seed: 42 }],
+              },
+            },
+            encodings: { position: { x: { field: 'q' } } },
+          },
+        ],
+      });
+    const jitterData = {
+      d: [{ q: 'A' }, { q: 'A' }, { q: 'B' }, { q: 'C' }, { q: 'D' }],
+    };
+    const squareOpts: PlotLowerOptions = { layout: { width: 200, height: 200 } };
+    const center: [number, number] = [100, 100];
+    const polarPts = positionsOf(firstLayer(makeJitterSpec('polar'), jitterData, squareOpts));
+    const chordPts = positionsOf(firstLayer(makeJitterSpec('chord'), jitterData, squareOpts));
+    expect(polarPts.every(p => Math.abs(dist(p, center) - 100) < 1e-3)).toBe(true);
+    expect(chordPts.some(p => dist(p, center) < 99)).toBe(true);
+  });
+
   it('T05/T10/T12: 斜角 30° 1D 轴支持 bounds: flush 切向内推、水平 1D 自动获得默认旋转，且首段消费 roleRanges.x', () => {
     // 1. 水平 1D 轴（|u.x| > |u.y|）省略 avoid 时默认走 [rotate, hide]
     const horizAutoSpec = PlotSchema.parse({

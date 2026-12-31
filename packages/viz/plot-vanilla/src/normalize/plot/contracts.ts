@@ -68,6 +68,8 @@ export type InputPlotCoordinate =
        * @default 360
        */
       endAngle?: number;
+      /** 固定半径边界与线段投影的连接空间；省略时按角向比例尺连续性推断 */
+      interpolation?: PolarInterpolation;
     }
   | ({
       /** 匹配坐标系定义的注册类型 */
