@@ -1309,11 +1309,17 @@ const toSymbol = (
 const escapeTableCell = (value: string): string =>
   value.replaceAll('\\', '\\\\').replaceAll('|', '\\|').replaceAll('\n', '<br />');
 
-/** 每行独立保留代码语义，换行标签放在代码片段之外 */
+/** 每行独立保留代码语义，换行标签放在代码片段之外；内容含反引号时自动升阶围栏 */
 const renderTableCode = (value: string): string =>
   value
     .split(/\r?\n/)
-    .map(line => `\`${escapeTableCell(line.trim())}\``)
+    .map(line => {
+      const escaped = escapeTableCell(line.trim());
+      const maxRun = Math.max(0, ...[...escaped.matchAll(/`+/g)].map(match => match[0].length));
+      const fence = '`'.repeat(maxRun + 1);
+      const pad = escaped.startsWith('`') || escaped.endsWith('`') ? ' ' : '';
+      return `${fence}${pad}${escaped}${pad}${fence}`;
+    })
     .join('<br />');
 
 /** 转义正文中的 MDX 语法字符，保留 Markdown 代码片段 */
