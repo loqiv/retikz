@@ -28,7 +28,7 @@ export type IRPlotLinkMark = ZodInput<typeof LinkMarkSchema>;
   descriptions={{
     type: '链接图元的类型标识。',
     id: '供图层引用的图元标识。',
-    coordinateView: '用于投影的坐标视图，省略时采用组合的默认视图。',
+    viewId: '用于投影的坐标视图，省略时采用组合的默认视图。',
     zIndex: '调整整个图元图层的绘制顺序。',
     defaultColorGroup: '同组图元共享默认颜色。',
     defaultColorIndex: '没有显式颜色或字段映射时使用的色板索引。',

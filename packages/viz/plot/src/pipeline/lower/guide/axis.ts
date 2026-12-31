@@ -189,7 +189,7 @@ export const buildGuideScopeProps = (
     guideId: guide.id,
     layer,
     dimension: guide.dimension,
-    coordinateView: guide.coordinateView,
+    viewId: guide.viewId,
   });
 
   return { ...(id !== undefined ? { id } : {}), meta: buildGuideLayerMeta(layer, guide.dimension), zIndex };

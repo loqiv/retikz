@@ -58,12 +58,12 @@ const translations: Partial<Record<string, string>> = {
   '只作用于当前 mark 数据视图的变换链': 'Transform pipeline applied only to this mark data view',
   '绑 x 位置通道的字段路径（polar 下坐标系重解释为角向值）':
     'Field path for x, interpreted as angle in polar coordinates',
-  '适配器专用糖：把图元绑定到命名 x 轴；输出 IRPlot 前会展开为 `coordinateView`':
-    'Adapter shorthand binding the mark to a named x axis; expanded to `coordinateView` before producing IRPlot',
+  '适配器专用糖：把图元绑定到命名 x 轴；输出 IRPlot 前会展开为 `viewId`':
+    'Adapter shorthand binding the mark to a named x axis; expanded to `viewId` before producing IRPlot',
   '绑 y 位置通道的字段路径（polar 下坐标系重解释为径向值）':
     'Field path for y, interpreted as radius in polar coordinates',
-  '适配器专用糖：把图元绑定到命名 y 轴；输出 IRPlot 前会展开为 `coordinateView`':
-    'Adapter shorthand binding the mark to a named y axis; expanded to `coordinateView` before producing IRPlot',
+  '适配器专用糖：把图元绑定到命名 y 轴；输出 IRPlot 前会展开为 `viewId`':
+    'Adapter shorthand binding the mark to a named y axis; expanded to `viewId` before producing IRPlot',
   路径绘制顺序提示: 'Path drawing order hint',
   'path mark（折线 / 轮廓）': 'Path mark for lines and outlines',
 };

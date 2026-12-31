@@ -518,7 +518,7 @@ const compileFacetPanel = (
   const facetContext: JsonObject = { id: panel.facet.id };
   if (panel.row !== undefined) facetContext.row = panel.row;
   if (panel.column !== undefined) facetContext.column = panel.column;
-  const panelContext: JsonObject = { coordinateView: panel.id, facet: facetContext };
+  const panelContext: JsonObject = { viewId: panel.id, facet: facetContext };
 
   const translateX = facetArea.x + rowLabelWidth + panel.columnIndex * panelStrideX;
   const translateY = facetArea.y + panel.rowIndex * panelStrideY;

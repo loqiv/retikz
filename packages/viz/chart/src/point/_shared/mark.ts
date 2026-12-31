@@ -69,14 +69,14 @@ export const pointPropertySlotsWithoutSize = pointPropertySlots.filter(slot => s
 export const resolvePointMark = (
   encodings: JsonObject,
   properties: JsonObject,
-  options: Readonly<{ coordinateView?: string }> = {},
+  options: Readonly<{ viewId?: string }> = {},
 ): IRPlotPointMark => {
   const x = requireChartField(encodings, 'x', ['recipe', 'encodings', 'x']);
   const y = requireChartField(encodings, 'y', ['recipe', 'encodings', 'y']);
   const bindings: IRPlotPointMark['encodings'] = { position: { x: { field: x }, y: { field: y } } };
   const fixed: JsonObject = {};
   const mark: IRPlotPointMark = { type: PlotMark.Point, encodings: bindings, properties: fixed };
-  if (options.coordinateView !== undefined) mark.coordinateView = options.coordinateView;
+  if (options.viewId !== undefined) mark.viewId = options.viewId;
   for (const name of pointVisualSlots) {
     if (name === 'opacity') continue;
     const binding = markEncodingOf(encodings, name);

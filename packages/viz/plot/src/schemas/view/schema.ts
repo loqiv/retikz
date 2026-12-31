@@ -302,7 +302,7 @@ export const CoordinateArrangementSchema = discriminatedUnion('kind', [
 
 /** Plot 多视图与坐标排列根配置 */
 export const PlotViewSchema = strictObject({
-  defaultView: NonBlankStringSchema.describe('Coordinate view id used when a mark or axis guide omits coordinateView'),
+  defaultView: NonBlankStringSchema.describe('Coordinate view id used when a mark or axis guide omits viewId'),
   views: array(CoordinateViewSchema)
     .optional()
     .describe('Explicit coordinate views registered by this IRPlot; ids must be unique'),

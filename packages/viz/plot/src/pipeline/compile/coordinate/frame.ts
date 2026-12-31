@@ -111,7 +111,7 @@ type TrackScopeOverrides = Readonly<{
 const buildScopeContext = (hasView: boolean, scope: CoordinateScopeRegistryEntry): JsonObject => {
   if (!hasView) return {};
 
-  const scopeMeta: JsonObject = { coordinateView: scope.id };
+  const scopeMeta: JsonObject = { viewId: scope.id };
   if (scope.placement?.kind === 'track') {
     scopeMeta.arrangement = scope.placement.scaffold;
     scopeMeta.track = scope.placement.track;
@@ -478,7 +478,7 @@ const selectScopedAxisGuides = (
         sourceScope?.placement?.kind === 'track' && sourceScope.placement.scaffold === scaffold.id;
       if (policy === 'outerShared' && scaffold.sharedRoles.includes(guide.dimension) && sourceInScaffold) {
         if (!isOuterTrackForGuide(spacing, scaffold, track, guide, scaffoldFrame.frame)) return false;
-        if (sourceScopeId === scope.id || guide.coordinateView === undefined) return true;
+        if (sourceScopeId === scope.id || guide.viewId === undefined) return true;
 
         const sourcePlacement = sourceScope.placement;
         const sourceTrack =
@@ -601,10 +601,10 @@ const getOrCreateScopedFrame = (
   const provenanceNeedsGridViewId = provenance !== undefined && node.id !== undefined;
   const { gridGuides: scopedGridGuides, explicitDispatchedGridGuides } = collectDispatchedGridGuides(allGuides, {
     targets: guide => doesAxisGridTargetScope(runtime, guide, scope),
-    coordinateViewFor: guide => {
+    viewIdFor: guide => {
       const needsScopeViewId =
         !rawScopedGuideSet.has(guide) ||
-        (provenanceNeedsGridViewId && guide.id === undefined && guide.coordinateView !== scope.id);
+        (provenanceNeedsGridViewId && guide.id === undefined && guide.viewId !== scope.id);
       return needsScopeViewId ? scope.id : undefined;
     },
     isExplicit: guide => explicitGridGuides.has(guide),

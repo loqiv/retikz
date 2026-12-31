@@ -7,7 +7,7 @@ description: 校验 Plot 根配置，给同一张图绑定行数据、异步执�
 
 ## 校验配置并绑定数据
 
-从外部读取的 JSON 用 `PlotSchema.parse` 校验一次。`data.reference` 指定数据集名称，行数据留在应用中。`coordinate` 与 `view` 必须二选一，前者定义单个坐标系，后者让图元通过 `coordinateView` 选择视图。
+从外部读取的 JSON 用 `PlotSchema.parse` 校验一次。`data.reference` 指定数据集名称，行数据留在应用中。`coordinate` 与 `view` 必须二选一，前者定义单个坐标系，后者让图元通过 `viewId` 选择视图。
 
 ```ts
 import { PlotSchema, createPlotLocator, preparePlotData } from '@retikz/plot';

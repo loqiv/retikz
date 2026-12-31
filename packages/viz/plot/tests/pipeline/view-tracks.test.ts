@@ -39,21 +39,21 @@ const cartesianTrackSpec = {
     {
       contributeToDomain: true,
       type: 'point',
-      coordinateView: 'events',
+      viewId: 'events',
       encodings: { position: { x: { field: 'eventX' }, y: { field: 'eventY' } } },
       properties: { autoPadding: 'max-radius' },
     },
     {
       contributeToDomain: true,
       type: 'point',
-      coordinateView: 'volume',
+      viewId: 'volume',
       encodings: { position: { x: { field: 'volumeX' }, y: { field: 'volumeY' } } },
       properties: { autoPadding: 'max-radius' },
     },
   ],
   guides: [
-    { type: 'axis', dimension: 'x', coordinateView: 'events' },
-    { type: 'axis', dimension: 'y', coordinateView: 'volume', placement: { kind: 'edge', edge: 'right' } },
+    { type: 'axis', dimension: 'x', viewId: 'events' },
+    { type: 'axis', dimension: 'y', viewId: 'volume', placement: { kind: 'edge', edge: 'right' } },
   ],
 };
 
@@ -85,14 +85,14 @@ const polarTrackSpec = {
     {
       contributeToDomain: true,
       type: 'point',
-      coordinateView: 'inner',
+      viewId: 'inner',
       encodings: { position: { x: { field: 'angleA' }, y: { field: 'radiusA' } } },
       properties: { autoPadding: 'max-radius' },
     },
     {
       contributeToDomain: true,
       type: 'point',
-      coordinateView: 'outer',
+      viewId: 'outer',
       encodings: { position: { x: { field: 'angleB' }, y: { field: 'radiusB' } } },
       properties: { autoPadding: 'max-radius' },
     },
@@ -146,7 +146,7 @@ describe('轨道视图下沉与投影', () => {
         ...spec.view,
         views: [{ id: 'placed', coordinate, placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' } }],
       },
-      marks: [{ ...spec.marks[0], coordinateView: 'placed' }, spec.marks[1]],
+      marks: [{ ...spec.marks[0], viewId: 'placed' }, spec.marks[1]],
     };
     expect(yValuesOf(markLayersOf(expandOf(slotted, true))[0])).toEqual(
       yValuesOf(markLayersOf(expandOf(spec, true))[0]),
@@ -294,12 +294,12 @@ describe('轨道策略路由与比例尺冲突校验', () => {
           ],
         },
         marks: [
-          { type: 'point', coordinateView: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y1' } } } },
-          { type: 'point', coordinateView: 't2', encodings: { position: { x: { field: 'x' }, y: { field: 'y2' } } } },
+          { type: 'point', viewId: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y1' } } } },
+          { type: 'point', viewId: 't2', encodings: { position: { x: { field: 'x' }, y: { field: 'y2' } } } },
         ],
         guides: [
-          { type: 'axis', dimension: 'x', coordinateView: 't1' },
-          { type: 'axis', dimension: 'x', coordinateView: 't2' },
+          { type: 'axis', dimension: 'x', viewId: 't1' },
+          { type: 'axis', dimension: 'x', viewId: 't2' },
         ],
       });
     const sampleRows = [
@@ -361,18 +361,16 @@ describe('轨道策略路由与比例尺冲突校验', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'bottomTrack',
+          viewId: 'bottomTrack',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
         {
           type: 'point',
-          coordinateView: 'topTrack',
+          viewId: 'topTrack',
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
       ],
-      guides: [
-        { type: 'axis', coordinateView: 'bottomTrack', dimension: 'x', placement: { kind: 'edge', edge: 'top' } },
-      ],
+      guides: [{ type: 'axis', viewId: 'bottomTrack', dimension: 'x', placement: { kind: 'edge', edge: 'top' } }],
     });
     const topLowered = lowerPlotCandidate(
       topAxisSpec,
@@ -420,10 +418,10 @@ describe('轨道策略路由与比例尺冲突校验', () => {
           ],
         },
         marks: [
-          { type: 'point', coordinateView: 'first', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } },
+          { type: 'point', viewId: 'first', encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } } },
           {
             type: 'point',
-            coordinateView: 'second',
+            viewId: 'second',
             encodings: { position: { x: { field: 'a' }, y: { field: 'r' } } },
           },
         ],
@@ -489,8 +487,8 @@ describe('轨道策略路由与比例尺冲突校验', () => {
         ],
       },
       marks: [
-        { type: 'point', coordinateView: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
-        { type: 'point', coordinateView: 't2', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', viewId: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', viewId: 't2', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
       ],
     });
     expect(() =>
@@ -519,9 +517,7 @@ describe('轨道策略路由与比例尺冲突校验', () => {
           },
         ],
       },
-      marks: [
-        { type: 'point', coordinateView: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
-      ],
+      marks: [{ type: 'point', viewId: 't1', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
     });
     expect(() =>
       lowerPlotCandidate(

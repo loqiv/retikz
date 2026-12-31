@@ -153,13 +153,13 @@ describe('PlotSchema 契约', () => {
       marks: [
         {
           type: 'path',
-          coordinateView: 'polar',
+          viewId: 'polar',
           encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
           properties: { projectionOptions: { interpolation: 'chord' } },
         },
         {
           type: 'path',
-          coordinateView: 'cart',
+          viewId: 'cart',
           encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
           properties: { projectionOptions: { interpolation: 'chord' } },
         },

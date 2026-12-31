@@ -35,39 +35,39 @@ const refinePlotScaleNames = (scales: ReadonlyArray<{ name: string }>, ctx: Refi
   });
 };
 
-/** 校验图元和坐标轴引用的 coordinateView 已注册 */
+/** 校验图元和坐标轴引用的 viewId 已注册 */
 const refinePlotCoordinateViews = (
   spec: {
     view?: ZodInfer<typeof PlotViewSchema>;
-    marks: ReadonlyArray<{ coordinateView?: string }>;
-    guides?: ReadonlyArray<{ type: string; coordinateView?: string }>;
+    marks: ReadonlyArray<{ viewId?: string }>;
+    guides?: ReadonlyArray<{ type: string; viewId?: string }>;
   },
   ctx: RefinementCtx,
 ): void => {
   let viewIds: Set<string> | undefined;
-  const isRegisteredView = (coordinateView: string): boolean => {
-    if (spec.view === undefined) return coordinateView === 'default';
+  const isRegisteredView = (viewId: string): boolean => {
+    if (spec.view === undefined) return viewId === 'default';
     viewIds ??= collectPlotViewIds(spec.view);
-    return viewIds.has(coordinateView);
+    return viewIds.has(viewId);
   };
 
   spec.marks.forEach((mark, index) => {
-    if (mark.coordinateView !== undefined && !isRegisteredView(mark.coordinateView)) {
+    if (mark.viewId !== undefined && !isRegisteredView(mark.viewId)) {
       ctx.addIssue({
         code: 'custom',
-        path: ['marks', index, 'coordinateView'],
-        message: `coordinateView "${mark.coordinateView}" does not reference a registered coordinate view`,
+        path: ['marks', index, 'viewId'],
+        message: `viewId "${mark.viewId}" does not reference a registered coordinate view`,
       });
     }
   });
 
   spec.guides?.forEach((guide, index) => {
     if (guide.type !== PlotGuide.Axis) return;
-    if (guide.coordinateView !== undefined && !isRegisteredView(guide.coordinateView)) {
+    if (guide.viewId !== undefined && !isRegisteredView(guide.viewId)) {
       ctx.addIssue({
         code: 'custom',
-        path: ['guides', index, 'coordinateView'],
-        message: `coordinateView "${guide.coordinateView}" does not reference a registered coordinate view`,
+        path: ['guides', index, 'viewId'],
+        message: `viewId "${guide.viewId}" does not reference a registered coordinate view`,
       });
     }
   });
@@ -83,15 +83,15 @@ const refinePlotProjectionOptions = (
   ctx: RefinementCtx,
 ): void => {
   let viewCoordinateMap: Map<string, IRPlotCoordinateOperation> | undefined;
-  const findBoundCoordinate = (coordinateView: string | undefined): IRPlotCoordinateOperation | undefined => {
+  const findBoundCoordinate = (viewId: string | undefined): IRPlotCoordinateOperation | undefined => {
     if (spec.coordinate !== undefined) {
-      return coordinateView === undefined || coordinateView === 'default' ? spec.coordinate : undefined;
+      return viewId === undefined || viewId === 'default' ? spec.coordinate : undefined;
     }
     if (spec.view === undefined) return undefined;
     if (viewCoordinateMap === undefined) {
       viewCoordinateMap = new Map(collectPlotViewEntries(spec.view).map(entry => [entry.id, entry.coordinate]));
     }
-    return viewCoordinateMap.get(coordinateView ?? spec.view.defaultView);
+    return viewCoordinateMap.get(viewId ?? spec.view.defaultView);
   };
 
   spec.marks.forEach((mark, index) => {
@@ -99,7 +99,7 @@ const refinePlotProjectionOptions = (
     const projectionOptions = mark.properties?.projectionOptions;
     if (projectionOptions === undefined) return;
 
-    const coordinate = findBoundCoordinate(mark.coordinateView);
+    const coordinate = findBoundCoordinate(mark.viewId);
     if (coordinate === undefined) return;
 
     const target = mark.type === PlotMark.Interval ? 'cell' : 'segment';

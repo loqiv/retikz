@@ -81,7 +81,7 @@ export const applyDeclaration = (
       ticks,
       tickLabels,
       grid,
-      coordinateView,
+      viewId,
       facetId,
       scaffoldId,
       trackId,
@@ -103,12 +103,12 @@ export const applyDeclaration = (
     const effectiveFacetId = facetId ?? context.facetId;
     const effectiveScaffoldId = scaffoldId ?? context.scaffoldId;
     const effectiveTrackId = trackId ?? context.trackId;
-    const scopes = [coordinateView, effectiveFacetId, effectiveScaffoldId, effectiveTrackId];
+    const scopes = [viewId, effectiveFacetId, effectiveScaffoldId, effectiveTrackId];
     if (scopes.filter(scope => scope !== undefined).length > 1)
       throw new RetikzPlotVanillaError('plot authoring: axis scope conflicts with inherited binding');
     const binding =
-      coordinateView !== undefined
-        ? { coordinateView }
+      viewId !== undefined
+        ? { viewId }
         : effectiveFacetId !== undefined
           ? { facetId: effectiveFacetId }
           : effectiveScaffoldId !== undefined

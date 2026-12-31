@@ -152,7 +152,7 @@ export const decodeFacetAddressValue = (segment: string): PlotFacetLocatorOption
 };
 
 const hasContextOptions = (opts: PlotLocatorOptions | undefined): boolean =>
-  opts?.coordinateView !== undefined || opts?.facet !== undefined || opts?.track !== undefined;
+  opts?.viewId !== undefined || opts?.facet !== undefined || opts?.track !== undefined;
 
 const doesFacetMatch = (meta: JsonObject, facet: PlotFacetLocatorOptions | undefined): boolean => {
   if (facet === undefined) return true;
@@ -170,7 +170,7 @@ const doesFacetMatch = (meta: JsonObject, facet: PlotFacetLocatorOptions | undef
 };
 
 const doesContextMatch = (meta: JsonObject, options: PlotLocatorOptions | undefined): boolean => {
-  if (options?.coordinateView !== undefined && meta.coordinateView !== options.coordinateView) return false;
+  if (options?.viewId !== undefined && meta.viewId !== options.viewId) return false;
   if (options?.track !== undefined && meta.track !== options.track) return false;
   return doesFacetMatch(meta, options?.facet);
 };
@@ -184,7 +184,7 @@ const isRenderedSeriesHit = (renderedSeries: ReadonlySet<string | number> | unde
 
 const contextKeyOf = (meta: JsonObject | undefined): string =>
   JSON.stringify({
-    coordinateView: meta?.coordinateView,
+    viewId: meta?.viewId,
     arrangement: meta?.arrangement,
     track: meta?.track,
     facet: meta?.facet,
@@ -402,7 +402,7 @@ export const createPlotLocatorFromCandidate = (
     if (rest.at(-2) === 'datum' && rest.at(-1)?.trim() === '') return null;
 
     if (rest[0] === 'view' && rest.length === 4 && rest[2] === 'datum') {
-      return lookupIndexedDatum(rest[3], { coordinateView: rest[1] });
+      return lookupIndexedDatum(rest[3], { viewId: rest[1] });
     }
     if (rest[0] === 'track' && rest.length === 4 && rest[2] === 'datum') {
       return lookupIndexedDatum(rest[3], { track: rest[1] });

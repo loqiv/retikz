@@ -101,7 +101,7 @@ const overlaySpec = {
     {
       contributeToDomain: true,
       type: 'interval',
-      coordinateView: 'rain',
+      viewId: 'rain',
       encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
     },
   ],
@@ -109,14 +109,14 @@ const overlaySpec = {
     {
       type: 'axis',
       dimension: 'y',
-      coordinateView: 'temp',
+      viewId: 'temp',
       placement: { kind: 'edge', edge: 'left' },
       title: 'Temperature',
     },
     {
       type: 'axis',
       dimension: 'y',
-      coordinateView: 'rain',
+      viewId: 'rain',
       placement: { kind: 'edge', edge: 'left' },
       title: 'Rainfall',
     },
@@ -153,17 +153,17 @@ const lanesSpec = {
     {
       contributeToDomain: true,
       type: 'point',
-      coordinateView: 'events',
+      viewId: 'events',
       encodings: { position: { x: { field: 'eventX' }, y: { field: 'eventY' } } },
     },
     {
       contributeToDomain: true,
       type: 'point',
-      coordinateView: 'volume',
+      viewId: 'volume',
       encodings: { position: { x: { field: 'volumeX' }, y: { field: 'volumeY' } } },
     },
   ],
-  guides: [{ type: 'axis', dimension: 'x', coordinateView: 'events', grid: true }],
+  guides: [{ type: 'axis', dimension: 'x', viewId: 'events', grid: true }],
 };
 
 const expandOf = (spec: IRPlot, datasets: Record<string, Array<Record<string, unknown>>>): IRScope =>
@@ -309,7 +309,7 @@ describe('组合引导布局下沉', () => {
         {
           type: 'axis',
           dimension: 'y',
-          coordinateView: 'temp',
+          viewId: 'temp',
           placement: { kind: 'edge', edge: 'left' },
           title: longTitle,
         },
@@ -554,7 +554,7 @@ describe('组合引导布局下沉', () => {
         {
           type: 'axis',
           dimension: 'y',
-          coordinateView: 'volume',
+          viewId: 'volume',
           grid: {
             applyTo: AxisGridApplyTo.Selected,
             select: { track: { arrangement: 'tracks', id: ['volume'] } },
@@ -572,7 +572,7 @@ describe('组合引导布局下沉', () => {
         {
           type: 'axis',
           dimension: 'x',
-          coordinateView: 'events',
+          viewId: 'events',
           grid: {
             applyTo: AxisGridApplyTo.Selected,
             select: { track: { arrangement: 'tracks', id: ['missing'] } },

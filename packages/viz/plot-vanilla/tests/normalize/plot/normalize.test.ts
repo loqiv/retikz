@@ -407,8 +407,8 @@ describe('normalizePlot', () => {
         },
       ],
     });
-    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'sales' });
-    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'sales' });
+    expect(spec.marks[0]).toMatchObject({ type: 'path', viewId: 'sales' });
+    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', viewId: 'sales' });
     expect(JSON.stringify(spec)).not.toContain('facetId');
     expect(input).toEqual(snapshot);
   });
@@ -513,7 +513,7 @@ describe('normalizePlot', () => {
         },
       ],
     });
-    expect(spec.marks[0]).toMatchObject({ coordinateView: 'channelTemplate' });
+    expect(spec.marks[0]).toMatchObject({ viewId: 'channelTemplate' });
   });
 
   it('显式分面 view 自动补齐声明式位置尺度绑定', () => {

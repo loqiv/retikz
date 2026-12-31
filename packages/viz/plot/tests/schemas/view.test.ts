@@ -21,7 +21,7 @@ const baseSpec = {
       encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
     },
   ],
-  guides: [{ type: 'axis', dimension: 'y', coordinateView: 'main', grid: true }],
+  guides: [{ type: 'axis', dimension: 'y', viewId: 'main', grid: true }],
 };
 
 describe('PlotViewSchema 组合结构契约', () => {
@@ -48,7 +48,7 @@ describe('PlotViewSchema 组合结构契约', () => {
     expect(PlotSchema.parse(JSON.parse(JSON.stringify(spec)))).toEqual(spec);
   });
 
-  it('拒绝坐标与组合共存、重复视图 ID、缺失 defaultView 与非法 coordinateView 引用', () => {
+  it('拒绝坐标与组合共存、重复视图 ID、缺失 defaultView 与非法 viewId 引用', () => {
     expect(() =>
       PlotSchema.parse({ ...baseSpec, coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } }),
     ).toThrow(/view/);
@@ -76,16 +76,16 @@ describe('PlotViewSchema 组合结构契约', () => {
     expect(() =>
       PlotSchema.parse({
         ...baseSpec,
-        marks: [{ ...baseSpec.marks[0], coordinateView: 'missing' }],
+        marks: [{ ...baseSpec.marks[0], viewId: 'missing' }],
       }),
-    ).toThrow(/coordinateView/);
+    ).toThrow(/viewId/);
 
     expect(() =>
       PlotSchema.parse({
         ...baseSpec,
-        guides: [{ type: 'axis', dimension: 'x', coordinateView: 'missing' }],
+        guides: [{ type: 'axis', dimension: 'x', viewId: 'missing' }],
       }),
-    ).toThrow(/coordinateView/);
+    ).toThrow(/viewId/);
 
     const shorthandSpec = {
       namespace: 'plot',
@@ -100,14 +100,28 @@ describe('PlotViewSchema 组合结构契约', () => {
     expect(() =>
       PlotSchema.parse({
         ...shorthandSpec,
-        marks: [{ ...baseSpec.marks[0], coordinateView: 'missing' }],
+        marks: [{ ...baseSpec.marks[0], viewId: 'missing' }],
+      }),
+    ).toThrow(/viewId/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...shorthandSpec,
+        guides: [{ type: 'axis', dimension: 'x', viewId: 'missing' }],
+      }),
+    ).toThrow(/viewId/);
+
+    expect(() =>
+      PlotSchema.parse({
+        ...baseSpec,
+        marks: [{ ...baseSpec.marks[0], coordinateView: 'main' }],
       }),
     ).toThrow(/coordinateView/);
 
     expect(() =>
       PlotSchema.parse({
-        ...shorthandSpec,
-        guides: [{ type: 'axis', dimension: 'x', coordinateView: 'missing' }],
+        ...baseSpec,
+        guides: [{ type: 'axis', dimension: 'x', coordinateView: 'main' }],
       }),
     ).toThrow(/coordinateView/);
   });
@@ -164,7 +178,7 @@ describe('PlotViewSchema 组合结构契约', () => {
             },
           ],
         },
-        marks: [{ ...baseSpec.marks[0], coordinateView: 'a' }],
+        marks: [{ ...baseSpec.marks[0], viewId: 'a' }],
         guides: [],
       }),
     ).toThrow(/cycle|overlay/i);
@@ -324,11 +338,11 @@ describe('PlotViewSchema 组合结构契约', () => {
         {
           contributeToDomain: true,
           type: 'point',
-          coordinateView: 'salesByRegion',
+          viewId: 'salesByRegion',
           encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
         },
       ],
-      guides: [{ type: 'axis', dimension: 'y', coordinateView: 'salesByRegion' }],
+      guides: [{ type: 'axis', dimension: 'y', viewId: 'salesByRegion' }],
     };
 
     expect(PlotSchema.parse(omittedViewSpec)).toEqual(omittedViewSpec);
@@ -381,7 +395,7 @@ describe('PlotViewSchema 组合结构契约', () => {
           },
         ],
       },
-      marks: [{ ...baseSpec.marks[0], coordinateView: 'overlayOnTrack' }],
+      marks: [{ ...baseSpec.marks[0], viewId: 'overlayOnTrack' }],
       guides: [],
     };
     expect(PlotSchema.parse(overlayTrackSpec)).toEqual(overlayTrackSpec);

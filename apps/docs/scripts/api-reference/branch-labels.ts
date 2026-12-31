@@ -7,8 +7,8 @@ const nodeContentBranches = [
 /** 区间与点标记共享同一组可选、互斥的视图绑定 */
 const markViewBranches = [
   {
-    value: 'coordinateView',
-    field: 'coordinateView',
+    value: 'viewId',
+    field: 'viewId',
     type: 'string',
     label: { zh: '坐标视图', en: 'Coordinate view' },
   },
@@ -56,8 +56,8 @@ export const apiReferenceBranchLabels: Readonly<
   '@retikz/plot-react#PointMarkProps': markViewBranches,
   '@retikz/plot-react#PlotAxisProps': [
     {
-      value: 'coordinateView',
-      field: 'coordinateView',
+      value: 'viewId',
+      field: 'viewId',
       type: 'string',
       label: { zh: '坐标视图', en: 'Coordinate view' },
     },

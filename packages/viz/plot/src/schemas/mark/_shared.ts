@@ -84,7 +84,7 @@ export const markBase = {
   zIndex: DrawableInstanceSchema.shape.zIndex.describe(
     'Core zIndex override applied to the outer mark scope; mark datum zIndex remains a separate style channel',
   ),
-  coordinateView: NonBlankStringSchema.optional().describe(
+  viewId: NonBlankStringSchema.optional().describe(
     'Coordinate view id this mark is projected through; omit to use the plot composition default view',
   ),
   lower: MarkLowerReferenceSchema.optional().describe(

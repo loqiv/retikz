@@ -842,13 +842,13 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         ],
       },
       marks: [
-        { type: 'point', coordinateView: 'viewA', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
-        { type: 'point', coordinateView: 'viewB', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', viewId: 'viewA', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', viewId: 'viewB', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
       ],
       guides: [
         {
           type: 'axis',
-          coordinateView: 'viewA',
+          viewId: 'viewA',
           dimension: 'x',
           grid: { applyTo: 'selected', select: { view: 'viewB' } },
         },
@@ -885,13 +885,13 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         ],
       },
       marks: [
-        { type: 'point', coordinateView: 'main2d', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
-        { type: 'point', coordinateView: 'line1d', encodings: { position: { x: { field: 'x' } } } },
+        { type: 'point', viewId: 'main2d', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+        { type: 'point', viewId: 'line1d', encodings: { position: { x: { field: 'x' } } } },
       ],
       guides: [
         {
           type: 'axis',
-          coordinateView: 'main2d',
+          viewId: 'main2d',
           dimension: 'y',
           grid: { applyTo: 'selected', select: { view: 'line1d' } },
         },
@@ -1158,16 +1158,16 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           marks: [
             {
               type: 'point',
-              coordinateView: 'main',
+              viewId: 'main',
               encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
             },
-            { type: 'point', coordinateView: 'aux', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
+            { type: 'point', viewId: 'aux', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } },
           ],
           guides: [
-            { type: 'axis', coordinateView: 'main', dimension: 'x', grid: { applyTo: 'local' } },
+            { type: 'axis', viewId: 'main', dimension: 'x', grid: { applyTo: 'local' } },
             {
               type: 'axis',
-              coordinateView: 'aux',
+              viewId: 'aux',
               dimension: 'x',
               grid: { applyTo: 'selected', select: { view: 'main' } },
             },
@@ -1214,7 +1214,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'top',
+          viewId: 'top',
           properties: {
             autoPadding: false,
             size: 12,
@@ -1224,7 +1224,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         },
         {
           type: 'point',
-          coordinateView: 'bottom',
+          viewId: 'bottom',
           properties: { autoPadding: false },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
@@ -1232,7 +1232,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       guides: [
         {
           type: 'axis',
-          coordinateView: 'top',
+          viewId: 'top',
           dimension: 'x',
           ticks: { values: [5] },
           grid: { includeDomain: true },
@@ -1269,7 +1269,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         !('namespace' in child) &&
         child.type === 'scope' &&
         child.meta?.layer === 'grid' &&
-        child.meta.coordinateView === 'top',
+        child.meta.viewId === 'top',
     );
     expect(topGridScope).toBeDefined();
     const gridSteps = (topGridScope!.children[0] as { children: Array<{ to?: [number, number] }> }).children;
@@ -1299,7 +1299,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         !('namespace' in child) &&
         child.type === 'scope' &&
         child.meta?.layer === 'axis' &&
-        child.meta.coordinateView === 'top',
+        child.meta.viewId === 'top',
     );
     expect(topAxisScope).toBeDefined();
     const axisPaths = topAxisScope!.children.filter(
@@ -1404,7 +1404,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'top',
+          viewId: 'top',
           properties: {
             autoPadding: false,
             size: 12,
@@ -1414,12 +1414,12 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         },
         {
           type: 'point',
-          coordinateView: 'bottom',
+          viewId: 'bottom',
           properties: { autoPadding: false },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
       ],
-      guides: [{ type: 'axis', coordinateView: 'top', dimension: 'x', ticks: { values: [0, 5, 10] }, grid: true }],
+      guides: [{ type: 'axis', viewId: 'top', dimension: 'x', ticks: { values: [0, 5, 10] }, grid: true }],
     });
 
     const lowered = lowerPlotCandidate(
@@ -1451,7 +1451,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         !('namespace' in child) &&
         child.type === 'scope' &&
         child.meta?.layer === 'axis' &&
-        child.meta.coordinateView === 'top',
+        child.meta.viewId === 'top',
     )!;
     const axisPaths = topAxis.children.filter(
       (child): child is IRPath => !('namespace' in child) && child.type === 'path',
@@ -2741,13 +2741,13 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'top',
+          viewId: 'top',
           properties: { autoPadding: false },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },
         {
           type: 'point',
-          coordinateView: 'bottom',
+          viewId: 'bottom',
           properties: { autoPadding: false },
           encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
         },

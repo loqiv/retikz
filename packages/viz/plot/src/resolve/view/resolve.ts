@@ -153,8 +153,8 @@ const resolveCoordinateScopeRegistry = (
 };
 
 /** 返回图元或 guide 应路由到的坐标视图 id */
-export const coordinateScopeIdOf = (operation: { coordinateView?: string }, defaultScope: string): string =>
-  operation.coordinateView ?? defaultScope;
+export const coordinateScopeIdOf = (operation: { viewId?: string }, defaultScope: string): string =>
+  operation.viewId ?? defaultScope;
 
 /** 解析 plot view 的有效 arrangement、scope 与策略上下文 */
 export const resolveView = (node: IRPlot): ViewResolution => {
@@ -183,7 +183,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
         code: RetikzPlotErrorCode.LayoutInvalid,
       });
     }
-    if (node.marks.some(mark => mark.coordinateView !== undefined && mark.coordinateView !== facetViewId)) {
+    if (node.marks.some(mark => mark.viewId !== undefined && mark.viewId !== facetViewId)) {
       throw new RetikzPlotError(`plot: facet plot marks must target facet view "${facetViewId}"`, {
         code: RetikzPlotErrorCode.LayoutInvalid,
         details: { expected: facetViewId },
@@ -191,7 +191,7 @@ export const resolveView = (node: IRPlot): ViewResolution => {
     }
     if (
       (node.guides ?? []).some(
-        guide => isAxisGuide(guide) && guide.coordinateView !== undefined && guide.coordinateView !== facetViewId,
+        guide => isAxisGuide(guide) && guide.viewId !== undefined && guide.viewId !== facetViewId,
       )
     ) {
       throw new RetikzPlotError(`plot: facet plot axis guides must target facet view "${facetViewId}"`, {
@@ -225,7 +225,7 @@ export const isLegendGuide = (guide: IRPlotGuide): guide is Extract<IRPlotGuide,
 
 /** 返回 axis guide 绑定的 coordinate scope */
 export const axisGuideScopeIdOf = (guide: IRPlotAxisGuide, defaultScope: string): string =>
-  guide.coordinateView ?? defaultScope;
+  guide.viewId ?? defaultScope;
 
 /** 解析多视图 axis 的默认与显式输出策略 */
 export const resolveViewAxisPolicy = (
@@ -309,8 +309,8 @@ export const axisGridSelectorOf = (guide: IRPlotAxisGuide): GridTargetSelector |
   typeof guide.grid === 'object' && 'select' in guide.grid ? guide.grid.select : undefined;
 
 /** 判断图元或引导层是否路由到指定分面排列 */
-export const doesItemMatchFacet = (item: { coordinateView?: string }, facet: FacetGrid): boolean =>
-  item.coordinateView === undefined || item.coordinateView === formatFacetViewId(facet);
+export const doesItemMatchFacet = (item: { viewId?: string }, facet: FacetGrid): boolean =>
+  item.viewId === undefined || item.viewId === formatFacetViewId(facet);
 
 /** 判断 facet panel value 是否命中 selector value（数组按有序元组整项匹配，标量按成员匹配） */
 export const doesFacetValueMatch = (value: unknown, expected: FacetPanelValue): boolean => {

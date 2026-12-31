@@ -172,7 +172,7 @@ describe('Chart 解析', () => {
   it('分别定位追加 mark 的问题，保留原始 Plot issue 路径', () => {
     const mark = (view: string) => ({
       type: 'point',
-      coordinateView: view,
+      viewId: view,
       encodings: { position: { x: { value: 1 } } },
     });
     const invalid = sourceSchema.parse({ ...source, plotExtension: { marks: [mark('missing-a'), mark('missing-b')] } });
@@ -180,14 +180,14 @@ describe('Chart 解析', () => {
       expect.objectContaining({
         details: expect.objectContaining({
           paths: [
-            ['plotExtension', 'marks', 0, 'coordinateView'],
-            ['plotExtension', 'marks', 1, 'coordinateView'],
+            ['plotExtension', 'marks', 0, 'viewId'],
+            ['plotExtension', 'marks', 1, 'viewId'],
           ],
         }),
         cause: expect.objectContaining({
           issues: [
-            expect.objectContaining({ path: ['marks', 1, 'coordinateView'] }),
-            expect.objectContaining({ path: ['marks', 2, 'coordinateView'] }),
+            expect.objectContaining({ path: ['marks', 1, 'viewId'] }),
+            expect.objectContaining({ path: ['marks', 2, 'viewId'] }),
           ],
         }),
       }),
@@ -201,7 +201,7 @@ describe('Chart 解析', () => {
   });
 
   it('T02/T13/T14: 合法 Source 经 resolveChartPlot 复校验映射 plotExtension.guides、prepareChartData 诊断、不可替换轴拒绝与三层结合律预合并', async () => {
-    // 1. 合法 Source 带新策略链轴并引用未注册 coordinateView -> 抵达 resolveChartPlot 复校验并映射路径与原始 ZodError
+    // 1. 合法 Source 带新策略链轴并引用未注册 viewId -> 抵达 resolveChartPlot 复校验并映射路径与原始 ZodError
     const validSourceBadView = sourceSchema.parse({
       ...source,
       plotExtension: {
@@ -209,7 +209,7 @@ describe('Chart 解析', () => {
           {
             type: 'axis',
             dimension: 'x',
-            coordinateView: 'missing-view',
+            viewId: 'missing-view',
             tickLabels: { layout: { avoid: [{ kind: 'stagger', rows: 2 }], bounds: { overflow: 'flush' } } },
           },
         ],
@@ -223,13 +223,13 @@ describe('Chart 解析', () => {
     }
     expect(resolveErr).toMatchObject({
       code: RetikzChartErrorCode.ResolvePlotInvalid,
-      details: expect.objectContaining({ path: ['plotExtension', 'guides', 0, 'coordinateView'] }),
+      details: expect.objectContaining({ path: ['plotExtension', 'guides', 0, 'viewId'] }),
     });
     const resolveCause = (resolveErr as { cause?: { name?: string; issues?: ReadonlyArray<{ path?: unknown }> } })
       .cause;
     expect(resolveCause?.name).toBe('ZodError');
     expect(resolveCause?.issues).toEqual(
-      expect.arrayContaining([expect.objectContaining({ path: ['guides', 0, 'coordinateView'] })]),
+      expect.arrayContaining([expect.objectContaining({ path: ['guides', 0, 'viewId'] })]),
     );
 
     // 2. prepareChartData 校验非法旧键时抛出 ResolveInputInvalid 并带精确有序首条原始 issue 路径

@@ -186,13 +186,13 @@ describe('Plot 成员提取表征', () => {
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'temperature' },
-      { type: 'point', coordinateView: 'rainfall' },
+      { type: 'path', viewId: 'temperature' },
+      { type: 'point', viewId: 'rainfall' },
     ]);
     expect(spec.guides).toMatchObject([
       { type: 'axis', dimension: 'x' },
-      { type: 'axis', id: 'temperature', dimension: 'y', coordinateView: 'temperature' },
-      { type: 'axis', id: 'rainfall', dimension: 'y', grid: true, coordinateView: 'rainfall' },
+      { type: 'axis', id: 'temperature', dimension: 'y', viewId: 'temperature' },
+      { type: 'axis', id: 'rainfall', dimension: 'y', grid: true, viewId: 'rainfall' },
     ]);
   });
 

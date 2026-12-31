@@ -23,12 +23,11 @@ export type PlotViewBinding<TKey extends string> = Partial<RequireExactlyOne<Rec
 
 /** Plot 图元的编写输入 */
 export type InputPlotMark =
-  | (Exclude<IRPlotMark, IRPlotLinkMark> &
-      PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>)
+  | (Exclude<IRPlotMark, IRPlotLinkMark> & PlotViewBinding<'viewId' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>)
   | (InputPlotLinkMarkBase & { type: 'link' });
 
 /** Plot 引导元素的编写输入 */
-export type InputPlotGuide = IRPlotGuide & PlotViewBinding<'coordinateView' | 'facetId' | 'scaffoldId' | 'trackId'>;
+export type InputPlotGuide = IRPlotGuide & PlotViewBinding<'viewId' | 'facetId' | 'scaffoldId' | 'trackId'>;
 
 /** 分面组合布局的编写输入 */
 export type InputPlotFacet = Omit<IRPlotFacetConfiguration, 'row' | 'column'> & {

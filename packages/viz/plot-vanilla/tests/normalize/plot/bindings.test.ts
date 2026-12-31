@@ -51,8 +51,8 @@ describe('normalizePlotBindings', () => {
       { type: 'linear', name: '__y.rainfall' },
     ]);
     expect(normalized.marks).toMatchObject([
-      { type: 'path', coordinateView: 'temperature' },
-      { type: 'path', coordinateView: 'rainfall' },
+      { type: 'path', viewId: 'temperature' },
+      { type: 'path', viewId: 'rainfall' },
     ]);
     expect(JSON.stringify(normalized)).not.toContain('yAxisId');
   });
@@ -105,8 +105,8 @@ describe('normalizePlotBindings', () => {
       { type: 'linear', name: '__y' },
     ]);
     expect(normalized.marks).toMatchObject([
-      { type: 'path', coordinateView: 'elapsed' },
-      { type: 'point', coordinateView: 'date' },
+      { type: 'path', viewId: 'elapsed' },
+      { type: 'point', viewId: 'date' },
     ]);
   });
 
@@ -234,9 +234,9 @@ describe('normalizePlotBindings', () => {
     });
 
     expect(normalized.marks).toMatchObject([
-      { type: 'path', coordinateView: 'default' },
-      { type: 'point', coordinateView: 'default' },
-      { type: 'path', coordinateView: 'rainfall' },
+      { type: 'path', viewId: 'default' },
+      { type: 'point', viewId: 'default' },
+      { type: 'path', viewId: 'rainfall' },
     ]);
   });
 
@@ -289,18 +289,18 @@ describe('normalizePlotBindings', () => {
       ],
     });
     expect(normalized.guides).toMatchObject([
-      { type: 'axis', coordinateView: 'incidents' },
-      { type: 'axis', coordinateView: 'load' },
+      { type: 'axis', viewId: 'incidents' },
+      { type: 'axis', viewId: 'load' },
     ]);
     expect(normalized.marks).toEqual([
       {
         type: 'path',
-        coordinateView: 'incidents',
+        viewId: 'incidents',
         encodings: { position: { x: { field: 'week' }, y: { field: 'incidents' } } },
       },
       {
         type: 'path',
-        coordinateView: 'load',
+        viewId: 'load',
         encodings: { position: { x: { field: 'week' }, y: { field: 'load' } } },
       },
     ]);
@@ -352,10 +352,10 @@ describe('normalizePlotBindings', () => {
         },
       ],
     });
-    expect(normalized.marks).toMatchObject([{ type: 'path', coordinateView: 'ops.panel.load' }]);
+    expect(normalized.marks).toMatchObject([{ type: 'path', viewId: 'ops.panel.load' }]);
     expect(normalized.guides).toMatchObject([
-      { type: 'axis', coordinateView: 'manual.incidents' },
-      { type: 'axis', coordinateView: 'ops.panel.load' },
+      { type: 'axis', viewId: 'manual.incidents' },
+      { type: 'axis', viewId: 'ops.panel.load' },
     ]);
   });
 

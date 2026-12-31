@@ -649,8 +649,8 @@ describe('分面网格数据路由下沉', () => {
           },
         ],
       },
-      marks: [{ type: 'point', coordinateView: 'panel', encodings: { position: { x: { field: 'cat' } } } }],
-      guides: [{ type: 'axis', coordinateView: 'panel', dimension: 'x', grid: { applyTo: 'all' } }],
+      marks: [{ type: 'point', viewId: 'panel', encodings: { position: { x: { field: 'cat' } } } }],
+      guides: [{ type: 'axis', viewId: 'panel', dimension: 'x', grid: { applyTo: 'all' } }],
     });
     const loweredBand = lowerPlotCandidate(
       polarBandSpec,

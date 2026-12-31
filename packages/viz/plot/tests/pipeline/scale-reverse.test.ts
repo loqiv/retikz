@@ -798,12 +798,12 @@ describe('Plot 比例尺方向反转行为契约', () => {
         marks: [
           {
             type: 'point',
-            coordinateView: 't1',
+            viewId: 't1',
             encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
           },
           {
             type: 'point',
-            coordinateView: 't2',
+            viewId: 't2',
             encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } },
           },
         ],

@@ -24,6 +24,7 @@
 | `placement`（`edge` / `origin`） | 坐标轴定位模式；坐标系原生边统一用 `edge`（不用笛卡尔限定词 `side`），穿越交叉值用 `origin`，省略即自动推断                                                                      |
 | `gap` / `padding`                | 相邻元素间距与避让最小清距统一用 `gap`（不用 `separation`）；外围或标签带到标题的留白用 `padding`                                                                                |
 | `projection` / `interpolation`   | `projection` 区分坐标空间投影（`coordinate`）与屏幕直连（`screen`）；`interpolation` 控制极坐标等插值形态（`polar` 圆弧 vs `chord` 直弦）                                        |
+| `viewId`                         | 多视图、分面或轨道组合中图元、坐标轴与定位器绑定目标坐标视图的统一标识（对应 `view.views[].id` 与 `view.defaultView`）                                                           |
 
 ## 分层
 

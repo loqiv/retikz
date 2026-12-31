@@ -7,7 +7,7 @@ After the line chart in [Getting started](/viz/plot/get-start), try two points. 
 
 ## Validate the spec and bind rows
 
-Validate external JSON once with `PlotSchema.parse`. `data.reference` names a dataset. Keep its rows in your application. Choose exactly one of `coordinate` for a single coordinate system or `view` for views that marks can select with `coordinateView`.
+Validate external JSON once with `PlotSchema.parse`. `data.reference` names a dataset. Keep its rows in your application. Choose exactly one of `coordinate` for a single coordinate system or `view` for views that marks can select with `viewId`.
 
 ```ts
 import { PlotSchema, createPlotLocator, preparePlotData } from '@retikz/plot';

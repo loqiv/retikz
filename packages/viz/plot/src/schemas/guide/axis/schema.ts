@@ -102,7 +102,7 @@ export const AxisGuideSchema = strictObject({
     'Coordinate position role this axis visualizes; resolved against the active CoordinateDefinition.roles at lowering time, not a fixed screen orientation',
   ),
   id: NonBlankStringSchema.optional().describe('Optional guide handle used as the axis scope id and anchor target'),
-  coordinateView: NonBlankStringSchema.optional().describe(
+  viewId: NonBlankStringSchema.optional().describe(
     'Coordinate view id this axis is bound to; omit to use the plot view default view',
   ),
   zIndex: DrawableInstanceSchema.shape.zIndex.describe(

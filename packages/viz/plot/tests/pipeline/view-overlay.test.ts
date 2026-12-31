@@ -47,14 +47,14 @@ const dualAxisSpec = {
     {
       contributeToDomain: true,
       type: 'interval',
-      coordinateView: 'rain',
+      viewId: 'rain',
       encodings: { position: { x: { field: 'day' }, y: { field: 'rainfall' } } },
     },
   ],
   guides: [
-    { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'edge', edge: 'left' } },
-    { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'edge', edge: 'right' } },
-    { type: 'axis', dimension: 'x', coordinateView: 'temp', placement: { kind: 'edge', edge: 'bottom' } },
+    { type: 'axis', dimension: 'y', viewId: 'temp', placement: { kind: 'edge', edge: 'left' } },
+    { type: 'axis', dimension: 'y', viewId: 'rain', placement: { kind: 'edge', edge: 'right' } },
+    { type: 'axis', dimension: 'x', viewId: 'temp', placement: { kind: 'edge', edge: 'bottom' } },
   ],
 };
 
@@ -91,7 +91,7 @@ const sharedYOverlaySpec = {
     {
       contributeToDomain: true,
       type: 'path',
-      coordinateView: 'calendar',
+      viewId: 'calendar',
       encodings: { order: 'rainfall', position: { x: { field: 'rainfall' }, y: { field: 'rainfall' } } },
     },
   ],
@@ -167,8 +167,8 @@ describe('同面板多轴叠加下沉', () => {
     const spec = {
       ...dualAxisSpec,
       guides: [
-        { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'edge', edge: 'left' } },
-        { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'edge', edge: 'left' } },
+        { type: 'axis', dimension: 'y', viewId: 'temp', placement: { kind: 'edge', edge: 'left' } },
+        { type: 'axis', dimension: 'y', viewId: 'temp', placement: { kind: 'edge', edge: 'left' } },
       ],
     };
 
@@ -287,13 +287,13 @@ describe('同面板多轴叠加下沉', () => {
         {
           contributeToDomain: true,
           type: 'point',
-          coordinateView: 'plane',
+          viewId: 'plane',
           encodings: { position: { x: { field: 'day' }, y: { field: 'temperature' } } },
         },
       ],
       guides: [
         { type: 'axis', dimension: 'x' },
-        { type: 'axis', dimension: 'y', coordinateView: 'plane' },
+        { type: 'axis', dimension: 'y', viewId: 'plane' },
       ],
     });
 
@@ -301,8 +301,8 @@ describe('同面板多轴叠加下沉', () => {
     const marks = markLayersOf(outer);
     const axes = axisLayersOf(outer);
 
-    expect(marks.map(mark => mark.meta?.coordinateView)).toEqual(['line', 'plane']);
-    expect(axes.map(axis => [axis.meta?.coordinateView, axis.meta?.dimension])).toEqual([
+    expect(marks.map(mark => mark.meta?.viewId)).toEqual(['line', 'plane']);
+    expect(axes.map(axis => [axis.meta?.viewId, axis.meta?.dimension])).toEqual([
       ['line', 'x'],
       ['plane', 'y'],
     ]);
@@ -328,7 +328,7 @@ describe('同面板多轴叠加下沉', () => {
     });
 
     const marks = markLayersOf(expandOf(spec));
-    expect(marks.map(mark => mark.meta?.coordinateView)).toEqual(['rain', 'temp']);
+    expect(marks.map(mark => mark.meta?.viewId)).toEqual(['rain', 'temp']);
     expect(marks.map(mark => mark.zIndex)).toEqual([1, 99]);
   });
 });

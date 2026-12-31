@@ -96,11 +96,11 @@ export const collectDispatchedGridGuides = (
   guides: ReadonlyArray<IRPlotGuide>,
   {
     targets,
-    coordinateViewFor,
+    viewIdFor,
     isExplicit,
   }: Readonly<{
     targets: (guide: IRPlotAxisGuide) => boolean;
-    coordinateViewFor?: (guide: IRPlotAxisGuide) => string | undefined;
+    viewIdFor?: (guide: IRPlotAxisGuide) => string | undefined;
     isExplicit?: (guide: IRPlotAxisGuide) => boolean;
   }>,
 ): Readonly<{
@@ -111,10 +111,10 @@ export const collectDispatchedGridGuides = (
   const explicitDispatchedGridGuides = new Set<IRPlotAxisGuide>();
   for (const guide of guides) {
     if (!isAxisGuide(guide) || !targets(guide)) continue;
-    const coordinateView = coordinateViewFor?.(guide);
+    const viewId = viewIdFor?.(guide);
     const dispatched: IRPlotAxisGuide = {
       ...guide,
-      ...(coordinateView !== undefined ? { coordinateView } : {}),
+      ...(viewId !== undefined ? { viewId } : {}),
       grid: guide.grid === undefined || guide.grid === false ? true : guide.grid,
     };
     gridGuides.push(dispatched);

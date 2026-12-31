@@ -20,10 +20,10 @@ const translations: Partial<Record<string, string>> = {
     'Facet declaration ID, expanded into a coordinate view when building IRPlot',
   '共享轨道 id；构建 IRPlot 时展开为对应坐标视图':
     'Shared track ID, expanded into a coordinate view when building IRPlot',
-  '适配器专用糖：把图元绑定到命名 x 轴；输出 IRPlot 前会展开为 `coordinateView`':
-    'Adapter shorthand binding the mark to a named x axis; expanded to `coordinateView` before producing IRPlot',
-  '适配器专用糖：把图元绑定到命名 y 轴；输出 IRPlot 前会展开为 `coordinateView`':
-    'Adapter shorthand binding the mark to a named y axis; expanded to `coordinateView` before producing IRPlot',
+  '适配器专用糖：把图元绑定到命名 x 轴；输出 IRPlot 前会展开为 `viewId`':
+    'Adapter shorthand binding the mark to a named x axis; expanded to `viewId` before producing IRPlot',
+  '适配器专用糖：把图元绑定到命名 y 轴；输出 IRPlot 前会展开为 `viewId`':
+    'Adapter shorthand binding the mark to a named y axis; expanded to `viewId` before producing IRPlot',
   '按有效数据行生成标签文字的运行时回调，需配合 mark id 使用':
     'Runtime callback generating label text from valid data rows; requires a mark ID',
   使用简洁连线序列构造每行链接步骤的语法糖: 'Shorthand sequence constructing per-row link steps',

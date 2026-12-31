@@ -196,8 +196,7 @@ export type PlotAuthoringBindings = {
 };
 
 /** 绑定 view 作用域的 mark */
-export type AxisBoundMark = IRPlotMark &
-  PlotViewBinding<'coordinateView' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
+export type AxisBoundMark = IRPlotMark & PlotViewBinding<'viewId' | 'facetId' | 'trackId' | 'xAxisId' | 'yAxisId'>;
 
 /** 绘图多视图的排列方式 */
 export type Arrangement = NonNullable<PlotView['arrangements']>[number];

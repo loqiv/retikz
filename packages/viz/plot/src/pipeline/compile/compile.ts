@@ -500,7 +500,7 @@ export const compilePlotCandidate = (
     const coordinateScopeId = coordinateScopeIdOf(mark, coordinateScopes.defaultScope);
     const scopeFrame = scopedFrameById.get(coordinateScopeId);
     if (scopeFrame === undefined) {
-      throw new RetikzPlotError(`plot: coordinateView "${coordinateScopeId}" is not registered`);
+      throw new RetikzPlotError(`plot: viewId "${coordinateScopeId}" is not registered`);
     }
 
     const scope = scopeById.get(coordinateScopeId);

@@ -18,16 +18,16 @@ describe('情节', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'main',
+          viewId: 'main',
           encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
         },
       ],
-      guides: [{ type: 'axis', dimension: 'y', coordinateView: 'main', title: 'Revenue' }],
+      guides: [{ type: 'axis', dimension: 'y', viewId: 'main', title: 'Revenue' }],
     });
 
     expect(spec.coordinate).toBeUndefined();
-    expect(spec.marks[0]).toMatchObject({ type: 'point', coordinateView: 'main' });
-    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'main', title: 'Revenue' });
+    expect(spec.marks[0]).toMatchObject({ type: 'point', viewId: 'main' });
+    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', viewId: 'main', title: 'Revenue' });
     expect('build' in spec).toBe(false);
     expect('mark' in spec).toBe(false);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
@@ -47,7 +47,7 @@ describe('情节', () => {
       marks: [
         {
           type: 'point',
-          coordinateView: 'main',
+          viewId: 'main',
           encodings: { position: { x: { field: 'month' }, y: { field: 'revenue' } } },
         },
       ],
@@ -55,7 +55,7 @@ describe('情节', () => {
         {
           type: 'axis',
           dimension: 'y',
-          coordinateView: 'main',
+          viewId: 'main',
           grid: { applyTo: AxisGridApplyTo.Selected, select: { view: ['main'] } },
         },
       ],
@@ -219,8 +219,8 @@ describe('情节', () => {
       { type: 'linear', name: '__y.rainfall' },
     ]);
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'temperature' },
-      { type: 'path', coordinateView: 'rainfall' },
+      { type: 'path', viewId: 'temperature' },
+      { type: 'path', viewId: 'rainfall' },
     ]);
     expect(JSON.stringify(spec)).not.toContain('yAxisId');
     expect(() => PlotSchema.parse(spec)).not.toThrow();
@@ -273,8 +273,8 @@ describe('情节', () => {
       { type: 'linear', name: '__y' },
     ]);
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'elapsed' },
-      { type: 'point', coordinateView: 'date' },
+      { type: 'path', viewId: 'elapsed' },
+      { type: 'point', viewId: 'date' },
     ]);
     expect(JSON.stringify(spec)).not.toContain('xAxisId');
     expect(() => PlotSchema.parse(spec)).not.toThrow();
@@ -308,9 +308,9 @@ describe('情节', () => {
       ],
     });
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'default' },
-      { type: 'point', coordinateView: 'default' },
-      { type: 'path', coordinateView: 'rainfall' },
+      { type: 'path', viewId: 'default' },
+      { type: 'point', viewId: 'default' },
+      { type: 'path', viewId: 'rainfall' },
     ]);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
@@ -368,8 +368,8 @@ describe('情节', () => {
       ],
     });
 
-    expect(PlotSchema.parse(spec).marks.map(mark => mark.coordinateView)).toEqual(['a.{track}', 'a.u']);
-    expect(spec.guides).toMatchObject([{ coordinateView: 'a.{track}' }, { coordinateView: 'a.u' }]);
+    expect(PlotSchema.parse(spec).marks.map(mark => mark.viewId)).toEqual(['a.{track}', 'a.u']);
+    expect(spec.guides).toMatchObject([{ viewId: 'a.{track}' }, { viewId: 'a.u' }]);
   });
 
   it('展开 track binding sugar 为 shared scaffold composition', () => {
@@ -424,12 +424,12 @@ describe('情节', () => {
       { type: 'linear', name: '__y' },
     ]);
     expect(spec.marks).toMatchObject([
-      { type: 'path', coordinateView: 'incidents' },
-      { type: 'path', coordinateView: 'load' },
+      { type: 'path', viewId: 'incidents' },
+      { type: 'path', viewId: 'load' },
     ]);
     expect(spec.guides).toMatchObject([
-      { type: 'axis', coordinateView: 'incidents' },
-      { type: 'axis', coordinateView: 'load' },
+      { type: 'axis', viewId: 'incidents' },
+      { type: 'axis', viewId: 'load' },
     ]);
     expect(JSON.stringify(spec)).not.toMatch(/trackId|scaffoldId/);
     expect(() => PlotSchema.parse(spec)).not.toThrow();
@@ -471,8 +471,8 @@ describe('情节', () => {
       ],
     });
     expect(spec.scales).toEqual([]);
-    expect(spec.marks[0]).toMatchObject({ type: 'path', coordinateView: 'sales' });
-    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', coordinateView: 'sales', grid: true });
+    expect(spec.marks[0]).toMatchObject({ type: 'path', viewId: 'sales' });
+    expect(spec.guides?.[0]).toMatchObject({ type: 'axis', viewId: 'sales', grid: true });
     expect(JSON.stringify(spec)).not.toContain('facetId');
     expect(() => PlotSchema.parse(spec)).not.toThrow();
   });
