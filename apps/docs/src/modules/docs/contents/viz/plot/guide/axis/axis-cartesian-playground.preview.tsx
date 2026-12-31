@@ -20,7 +20,6 @@ export type AxisCartesianPlaygroundValues = {
   crossingLabel: 'hide' | 'corner' | 'show';
   corner: 'bottom-left' | 'top-left' | 'top-right' | 'bottom-right';
   showArrow: boolean;
-  endpointDistance: number;
 };
 
 /** 构造连续轴共用的刻度配置 */
@@ -118,7 +117,6 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
 
   if (values.scene === 'continuous-origin') {
     const arrow = values.showArrow ? { positive: { shape: 'stealth' as const, length: 7 } } : undefined;
-    const endpoint = values.showArrow ? { distance: values.endpointDistance } : false;
     const crossing = {
       value: 0,
       tick: 'hide' as const,
@@ -138,7 +136,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
           dimension="x"
           placement={{ kind: 'origin', origin: 0, tickSide: 'bottom' }}
           line={arrow ? { arrow } : undefined}
-          ticks={{ ...ticks, endpoint }}
+          ticks={ticks}
           crossing={crossing}
           grid={grid}
           title={{ text: 'x', placement: 'at-end' }}
@@ -147,7 +145,7 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
           dimension="y"
           placement={{ kind: 'origin', origin: 0, tickSide: 'left' }}
           line={arrow ? { arrow } : undefined}
-          ticks={{ values: [0, 10, 20, 30], endpoint }}
+          ticks={{ values: [0, 10, 20, 30] }}
           crossing={{ value: 0, tick: 'hide', label: 'hide' }}
           title={{ text: 'y', placement: 'at-end', orientation: 'horizontal' }}
         />

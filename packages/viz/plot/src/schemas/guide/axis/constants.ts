@@ -4,9 +4,7 @@ import type { ValueOf } from '@retikz/foundation';
 export const AxisPlacementKind = {
   /** 由坐标系和绑定维度自动推断 */
   Auto: 'auto',
-  /** 放置在绘图区的四个方位边之一 */
-  Side: 'side',
-  /** 放置在坐标系原生边上，适用于自定义坐标系 */
+  /** 放置在坐标系原生边上（如笛卡尔的 `top`/`right`/`bottom`/`left`、极坐标的 `outer`/`inner`/`start`/`end`、一维直线的 `positive`/`negative`） */
   Edge: 'edge',
   /** 穿过另一维度的指定数据值，仅笛卡尔坐标轴支持 */
   Origin: 'origin',
@@ -54,17 +52,6 @@ export const AxisTickMarkKind = {
 
 /** 刻度标记形态取值 */
 export type AxisTickMarkKind = ValueOf<typeof AxisTickMarkKind>;
-
-/** 刻度端点避让影响范围常量 */
-export const AxisTickEndpointAffect = {
-  /** 只隐藏刻度标记，保留刻度标签与网格 */
-  Mark: 'mark',
-  /** 同时隐藏刻度标记与刻度标签，网格仍使用原刻度来源 */
-  MarkAndLabel: 'mark-and-label',
-} as const;
-
-/** 刻度端点避让影响范围取值 */
-export type AxisTickEndpointAffect = ValueOf<typeof AxisTickEndpointAffect>;
 
 /** 形状刻度标记方向策略常量 */
 export const AxisTickShapeOrientation = {

@@ -36,8 +36,8 @@ const translations: Partial<Record<string, string>> = {
   'PlotLegend 组件的 React 作者属性': 'React props for PlotLegend',
   '坐标轴引导组件 IR，包含轴线、刻度、标签与可选网格':
     'Axis guide IR with a line, ticks, labels and optional grid lines',
-  '图例引导组件 IR，具体展现形式由颜色比例尺或通道定义决定':
-    'Legend guide IR whose form comes from the color scale or channel definition',
+  '图例引导组件 IR，具体展现形式由颜色比例尺或通道比例尺描述符的 `legendForm` 决定':
+    'Legend guide IR whose form comes from the color scale or channel scale descriptor `legendForm`',
 };
 const missing = new Set<string>();
 /** 翻译公开声明 */

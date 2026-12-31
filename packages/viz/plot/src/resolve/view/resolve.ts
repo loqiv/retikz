@@ -327,8 +327,6 @@ const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
   const placement = guide.placement;
   if (placement === undefined || placement.kind === 'auto') return null;
   switch (placement.kind) {
-    case 'side':
-      return `side:${placement.side}`;
     case 'origin':
       return `${guide.dimension}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (guide.dimension === 'x' ? 'bottom' : 'left')}`;
     default:
@@ -353,13 +351,9 @@ export const withAxisGapOffsets = (
 
     const index = counts.get(key) ?? 0;
     counts.set(key, index + 1);
-    if (
-      index === 0 &&
-      (guide.placement?.kind === 'side' || guide.placement?.kind === 'edge' || guide.placement?.kind === 'origin')
-    )
-      return guide;
+    if (index === 0 && (guide.placement?.kind === 'edge' || guide.placement?.kind === 'origin')) return guide;
 
-    if (guide.placement?.kind === 'side' || guide.placement?.kind === 'edge' || guide.placement?.kind === 'origin') {
+    if (guide.placement?.kind === 'edge' || guide.placement?.kind === 'origin') {
       return {
         ...guide,
         placement: {

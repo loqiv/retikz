@@ -10,8 +10,8 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
     const spec = buildPlotIR(
       <>
         <PlotAxis dimension="x" title="day" />
-        <PlotAxis id="temperature" dimension="y" placement={{ kind: 'side', side: 'left' }} title="Temperature" />
-        <PlotAxis id="rainfall" dimension="y" placement={{ kind: 'side', side: 'right' }} title="Rainfall" grid />
+        <PlotAxis id="temperature" dimension="y" placement={{ kind: 'edge', edge: 'left' }} title="Temperature" />
+        <PlotAxis id="rainfall" dimension="y" placement={{ kind: 'edge', edge: 'right' }} title="Rainfall" grid />
         <PathMark
           yAxisId="temperature"
           encodings={{ position: { x: { field: 'day' }, y: { field: 'temperature' } } }}
@@ -85,8 +85,8 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
   it('React x 轴绑定生成叠加组合', () => {
     const spec = buildPlotIR(
       <>
-        <PlotAxis id="elapsed" dimension="x" placement={{ kind: 'side', side: 'bottom' }} title="elapsed day" />
-        <PlotAxis id="date" dimension="x" placement={{ kind: 'side', side: 'top' }} title="date" />
+        <PlotAxis id="elapsed" dimension="x" placement={{ kind: 'edge', edge: 'bottom' }} title="elapsed day" />
+        <PlotAxis id="date" dimension="x" placement={{ kind: 'edge', edge: 'top' }} title="date" />
         <PlotAxis dimension="y" title="revenue" />
         <PathMark xAxisId="elapsed" encodings={{ position: { x: { field: 'elapsedDay' }, y: { field: 'revenue' } } }} />
         <PointMark xAxisId="date" encodings={{ position: { x: { field: 'dateIndex' }, y: { field: 'revenue' } } }} />

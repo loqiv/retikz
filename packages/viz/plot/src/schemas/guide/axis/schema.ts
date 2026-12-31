@@ -29,19 +29,11 @@ const AxisAutoPlacementSchema = strictObject({
   ),
 }).describe('Automatic axis placement');
 
-const AxisSidePlacementSchema = strictObject({
-  kind: literal(AxisPlacementKind.Side).describe(
-    'Placement discriminator: place the axis on a cardinal side of the plot area',
-  ),
-  side: zodEnum(Side).describe('Cardinal side of the plot area: top, right, bottom, or left'),
-  offset: NonNegativeNumberSchema.optional().describe(
-    'Additional outward offset in user units for axes sharing the same placement key; omit = 0',
-  ),
-}).describe('Cardinal-side axis placement');
-
 const AxisEdgePlacementSchema = strictObject({
   kind: literal(AxisPlacementKind.Edge).describe('Placement discriminator: place the axis on a coordinate-native edge'),
-  edge: NonBlankStringSchema.describe('Coordinate-native edge id; interpreted by the active coordinate definition'),
+  edge: NonBlankStringSchema.describe(
+    'Coordinate-native edge id (e.g. top/right/bottom/left for cartesian2D, outer/inner/start/end for polar, positive/negative for cartesian1D)',
+  ),
   offset: NonNegativeNumberSchema.optional().describe(
     'Additional outward offset in user units for axes sharing the same native edge; omit = 0',
   ),
@@ -66,12 +58,9 @@ const AxisOriginPlacementSchema = strictObject({
 /** 坐标轴放置模式配置 */
 export const AxisPlacementSchema = discriminatedUnion('kind', [
   AxisAutoPlacementSchema,
-  AxisSidePlacementSchema,
   AxisEdgePlacementSchema,
   AxisOriginPlacementSchema,
-]).describe(
-  'Axis placement mode: automatic coordinate default, cardinal plot-area side, coordinate-native edge, or cartesian origin',
-);
+]).describe('Axis placement mode: automatic coordinate default, coordinate-native edge, or cartesian origin');
 
 const AxisArrowEndSchema = union([boolean(), ArrowStyleSchema]).describe('Axis arrow endpoint switch or visual detail');
 

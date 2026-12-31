@@ -624,13 +624,7 @@ describe('离散角向的径向轴投影与原生 edge/offset 放置', () => {
     expect(() => run([{ type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bogus' } }])).toThrow(
       /unsupported polar angular axis edge/i,
     );
-    expect(() => run([{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } }])).toThrow(
-      /side axis placement/i,
-    );
     expect(() => run([{ type: 'axis', dimension: 'x', crossing: { value: 0, tick: 'hide' } }])).toThrow(/crossing/i);
-    expect(() => run([{ type: 'axis', dimension: 'x', ticks: { endpoint: { distance: 10 } } }])).toThrow(
-      /ticks\.endpoint/i,
-    );
   });
 });
 
@@ -642,7 +636,7 @@ describe('lowerGuide 极坐标单元测试', () => {
       {
         type: 'axis',
         dimension: 'x',
-        ticks: { length: 4 },
+        ticks: { mark: { kind: 'line', length: 4 } },
         tickLabels: { gap: 3, layout: false },
         title: { text: 'Theta', placement: 0.5, padding: 2 },
       },

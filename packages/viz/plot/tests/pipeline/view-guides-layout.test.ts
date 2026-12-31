@@ -65,8 +65,8 @@ const facetSpec = {
     },
   ],
   guides: [
-    { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, grid: true, title: 'Month' },
-    { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, grid: true, title: 'Revenue' },
+    { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, grid: true, title: 'Month' },
+    { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, grid: true, title: 'Revenue' },
   ],
 };
 
@@ -110,14 +110,14 @@ const overlaySpec = {
       type: 'axis',
       dimension: 'y',
       coordinateView: 'temp',
-      placement: { kind: 'side', side: 'left' },
+      placement: { kind: 'edge', edge: 'left' },
       title: 'Temperature',
     },
     {
       type: 'axis',
       dimension: 'y',
       coordinateView: 'rain',
-      placement: { kind: 'side', side: 'left' },
+      placement: { kind: 'edge', edge: 'left' },
       title: 'Rainfall',
     },
   ],
@@ -246,8 +246,8 @@ describe('组合引导布局下沉', () => {
         policy: undefined,
       },
       guides: [
-        { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, title: 'Month' },
-        { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, title: 'Revenue' },
+        { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, title: 'Month' },
+        { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, title: 'Revenue' },
       ],
     };
 
@@ -310,7 +310,7 @@ describe('组合引导布局下沉', () => {
           type: 'axis',
           dimension: 'y',
           coordinateView: 'temp',
-          placement: { kind: 'side', side: 'left' },
+          placement: { kind: 'edge', edge: 'left' },
           title: longTitle,
         },
       ],

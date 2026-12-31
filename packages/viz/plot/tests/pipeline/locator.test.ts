@@ -708,8 +708,8 @@ describe('多视图定位器上下文消歧', () => {
       },
     ],
     guides: [
-      { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
-      { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'side', side: 'right' } },
+      { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'edge', edge: 'left' } },
+      { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'edge', edge: 'right' } },
     ],
   });
 

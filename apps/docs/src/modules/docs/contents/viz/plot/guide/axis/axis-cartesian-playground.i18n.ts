@@ -46,7 +46,6 @@ export const controlLabels = {
     bottomLeft: '左下',
     bottomRight: '右下',
     showPositiveArrow: '显示正向箭头',
-    tickAvoidanceDistance: '刻度避让距离',
     categoricalHorizontal: '分类轴 · 水平标签',
   },
   en: {
@@ -95,7 +94,6 @@ export const controlLabels = {
     bottomLeft: 'Bottom left',
     bottomRight: 'Bottom right',
     showPositiveArrow: 'Show positive arrow',
-    tickAvoidanceDistance: 'Tick avoidance distance',
     categoricalHorizontal: 'Categorical · horizontal labels',
   },
 } as const;

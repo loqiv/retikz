@@ -25,8 +25,6 @@ const formatAxisPlacementKey = (guide: IRPlotAxisGuide): string => {
   const placement = guide.placement;
   if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
   switch (placement.kind) {
-    case AxisPlacementKind.Side:
-      return `${role}:side:${placement.side}`;
     case AxisPlacementKind.Origin:
       return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (role === 'x' ? 'bottom' : 'left')}`;
     default:

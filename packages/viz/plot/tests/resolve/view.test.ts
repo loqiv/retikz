@@ -120,8 +120,8 @@ describe('view 布局间距与轴间隙偏移解析', () => {
       { type: 'axis', dimension: 'x', placement: { kind: 'origin', origin: 0 } },
       { type: 'axis', dimension: 'y', placement: { kind: 'origin', origin: 0 } },
       { type: 'axis', dimension: 'x', placement: { kind: 'origin', origin: 0, tickSide: 'bottom', offset: 3 } },
-      { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
-      { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left', offset: 2 } },
+      { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' } },
+      { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left', offset: 2 } },
     ];
 
     expect(withAxisGapOffsets(guides, 0)).toEqual(guides);
@@ -132,6 +132,6 @@ describe('view 布局间距与轴间隙偏移解析', () => {
     expect(shifted[1]).toEqual(guides[1]);
     expect(shifted[2]).toMatchObject({ placement: { kind: 'origin', origin: 0, tickSide: 'bottom', offset: 15 } });
     expect(shifted[3]).toEqual(guides[3]);
-    expect(shifted[4]).toMatchObject({ placement: { kind: 'side', side: 'left', offset: 14 } });
+    expect(shifted[4]).toMatchObject({ placement: { kind: 'edge', edge: 'left', offset: 14 } });
   });
 });

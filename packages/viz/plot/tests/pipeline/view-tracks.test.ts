@@ -53,7 +53,7 @@ const cartesianTrackSpec = {
   ],
   guides: [
     { type: 'axis', dimension: 'x', coordinateView: 'events' },
-    { type: 'axis', dimension: 'y', coordinateView: 'volume', placement: { kind: 'side', side: 'right' } },
+    { type: 'axis', dimension: 'y', coordinateView: 'volume', placement: { kind: 'edge', edge: 'right' } },
   ],
 };
 
@@ -371,7 +371,7 @@ describe('轨道策略路由与比例尺冲突校验', () => {
         },
       ],
       guides: [
-        { type: 'axis', coordinateView: 'bottomTrack', dimension: 'x', placement: { kind: 'side', side: 'top' } },
+        { type: 'axis', coordinateView: 'bottomTrack', dimension: 'x', placement: { kind: 'edge', edge: 'top' } },
       ],
     });
     const topLowered = lowerPlotCandidate(

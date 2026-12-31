@@ -31,7 +31,7 @@ describe('buildPlotIR 组成适配器表面', () => {
           coordinateView="rain"
           encodings={{ position: { x: { field: 'day' }, y: { field: 'rainfall' } } }}
         />
-        <PlotAxis coordinateView="rain" dimension="y" placement={{ kind: 'side', side: 'right' }} title="Rainfall" />
+        <PlotAxis coordinateView="rain" dimension="y" placement={{ kind: 'edge', edge: 'right' }} title="Rainfall" />
       </>,
       'weather',
       { view },
@@ -44,7 +44,7 @@ describe('buildPlotIR 组成适配器表面', () => {
     expect(spec.guides?.[0]).toMatchObject({
       type: 'axis',
       coordinateView: 'rain',
-      placement: { kind: 'side', side: 'right' },
+      placement: { kind: 'edge', edge: 'right' },
       title: 'Rainfall',
     });
     expect(() => PlotSchema.parse(spec)).not.toThrow();

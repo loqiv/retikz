@@ -2746,11 +2746,6 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'AxisTitle',
     url: '/viz/plot/guide/axis#axistitleschema',
   },
-  AxisGridSchema: {
-    schema: IRPlot.AxisGridSchema,
-    label: 'AxisGrid',
-    url: '/viz/plot/guide/axis#axisgridschema',
-  },
   AxisGridComponentSchema: {
     schema: IRPlot.AxisGridComponentSchema,
     label: 'AxisGridComponent',

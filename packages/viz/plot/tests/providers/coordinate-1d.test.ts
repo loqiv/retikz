@@ -347,9 +347,6 @@ describe('cartesian1D 直线坐标系 (contract)', () => {
         guides: [{ type: 'axis', dimension: 'x', placement }],
       });
 
-    expect(() => expandOf(makeSpec({ kind: 'side', side: 'bottom' }), { d: [{ v: 5 }] }, opts)).toThrow(
-      /cartesian1D.*auto.*positive.*negative/i,
-    );
     expect(() => expandOf(makeSpec({ kind: 'origin', origin: 0 }), { d: [{ v: 5 }] }, opts)).toThrow(
       /cartesian1D.*origin|auto.*positive.*negative/i,
     );

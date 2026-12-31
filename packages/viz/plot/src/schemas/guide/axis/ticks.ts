@@ -12,7 +12,6 @@ import {
 } from '../_shared';
 import {
   AxisTickDensityKind,
-  AxisTickEndpointAffect,
   AxisTickLabelAvoidKind,
   AxisTickLabelHideStrategy,
   AxisTickLabelOrientation,
@@ -21,24 +20,10 @@ import {
   AxisTickShapeOrientation,
 } from './constants';
 
-const AxisTickEndpointSchema = strictObject({
-  hideWhenArrow: boolean().optional().describe('Hide endpoint ticks near axis arrows; omit = true'),
-  distance: NonNegativeNumberSchema.optional().describe(
-    'Endpoint distance threshold in user units; omit = derived from arrow and tick size',
-  ),
-  affect: zodEnum(AxisTickEndpointAffect).optional().describe('Which tick artifacts are hidden; omit = mark'),
-});
-
-const AxisTickEndpointPolicySchema = union([literal(false), AxisTickEndpointSchema]).describe(
-  'Endpoint tick hiding policy near axis arrow endpoints',
-);
-
 const AxisTickLineMarkSchema = strictObject({
   kind: literal(AxisTickMarkKind.Line).describe('Line tick mark'),
   length: NonNegativeNumberSchema.optional().describe('Line tick length in user units'),
-  line: union([literal(false), GuideLineStyleSchema])
-    .optional()
-    .describe('Line tick style; false hides line marks'),
+  line: GuideLineStyleSchema.optional().describe('Line tick style'),
 }).describe('Line tick mark configuration');
 
 const AxisTickShapeMarkSchema = strictObject({
@@ -78,26 +63,12 @@ export const AxisTickMarkSchema = union([literal(false), AxisTickLineMarkSchema,
   'Axis tick mark switch and line or shape configuration',
 );
 
-const axisTicksCommonShape = {
+/** 坐标轴刻度配置 */
+export const AxisTicksSchema = strictObject({
   ...GuideTickSourceSchema.shape,
   density: AxisTickDensitySchema.optional().describe('Visible tick density strategy; omit = all candidate ticks'),
-  endpoint: AxisTickEndpointPolicySchema.optional().describe('Endpoint tick hiding policy near axis arrows'),
-} as const;
-
-/** 坐标轴刻度配置 */
-export const AxisTicksSchema = union([
-  strictObject({
-    ...axisTicksCommonShape,
-    length: NonNegativeNumberSchema.optional().describe('Tick mark length in user units'),
-    line: union([literal(false), GuideLineStyleSchema])
-      .optional()
-      .describe('Tick line style; false hides tick marks but leaves labels available'),
-  }).describe('Axis tick source with optional line-tick shorthand (length / line)'),
-  strictObject({
-    ...axisTicksCommonShape,
-    mark: AxisTickMarkSchema.describe('Unified tick mark slot (false, line mark, or shape mark)'),
-  }).describe('Axis tick source with explicit unified mark configuration'),
-]).describe('Axis tick source and tick mark style');
+  mark: AxisTickMarkSchema.optional().describe('Unified tick mark slot (false, line mark, or shape mark)'),
+}).describe('Axis tick source and tick mark style');
 
 /** 刻度标签自动旋转避让策略 */
 export const AxisTickLabelRotateStrategySchema = strictObject({
@@ -209,9 +180,6 @@ export const AxisTickLabelsSchema = strictObject({
     'Adaptive tick label avoidance strategy chain and axis-span boundary handling',
   ),
 }).describe('Axis tick label style. Text content comes from the resolved tick set');
-
-/** 启用状态下的坐标轴箭头端点刻度隐藏策略 IR */
-export type IRPlotAxisTickEndpoint = ZodInfer<typeof AxisTickEndpointSchema>;
 
 /** 启用状态下的形状刻度标记配置 IR */
 export type IRPlotAxisTickShapeMark = ZodInfer<typeof AxisTickShapeMarkSchema>;

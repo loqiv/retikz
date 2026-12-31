@@ -52,9 +52,9 @@ const dualAxisSpec = {
     },
   ],
   guides: [
-    { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
-    { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'side', side: 'right' } },
-    { type: 'axis', dimension: 'x', coordinateView: 'temp', placement: { kind: 'side', side: 'bottom' } },
+    { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'edge', edge: 'left' } },
+    { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'edge', edge: 'right' } },
+    { type: 'axis', dimension: 'x', coordinateView: 'temp', placement: { kind: 'edge', edge: 'bottom' } },
   ],
 };
 
@@ -167,8 +167,8 @@ describe('同面板多轴叠加下沉', () => {
     const spec = {
       ...dualAxisSpec,
       guides: [
-        { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
-        { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
+        { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'edge', edge: 'left' } },
+        { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'edge', edge: 'left' } },
       ],
     };
 
@@ -180,7 +180,7 @@ describe('同面板多轴叠加下沉', () => {
       expandOf(
         parsePlotIR({
           ...dualAxisSpec,
-          guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'right' } }],
+          guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'right' } }],
         }),
       ),
     ).toThrow(/cartesian x axis.*top or bottom/i);

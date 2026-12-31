@@ -179,7 +179,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
         type: 'axis',
         dimension: 'x',
         crossing: { value: 0, label: 'corner', corner: 'bottom-right' },
-        ticks: { length: 4 },
+        ticks: { mark: { kind: 'line', length: 4 } },
         tickLabels: { gap: 3 },
         title: { text: 'Title', padding: 2 },
       },
@@ -215,7 +215,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
     expect((leftTitle.position as [number, number])[1]).toBe(135);
 
     const rightTitle = nodeByText(
-      lowerGuide({ type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'right' }, title: 'Revenue' }, ctx)
+      lowerGuide({ type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'right' }, title: 'Revenue' }, ctx)
         .axisLayer,
       'Revenue',
     );
@@ -531,7 +531,7 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
         type: 'axis',
         dimension: 'x',
         line: { dashPattern: [4, 2], dashOffset: 1.5 },
-        ticks: { line: { dashPattern: [2, 2], dashOffset: -1 } },
+        ticks: { mark: { kind: 'line', line: { dashPattern: [2, 2], dashOffset: -1 } } },
         grid: { dashPattern: [1, 3], dashOffset: 3 },
       },
       ctx,
@@ -797,23 +797,20 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
     expect((xOriginLabel.position as [number, number])[1]).toBeGreaterThan(260);
 
     const endpointCtx: CartesianGuideContext = { ...ctx, xTicks: { values: [0, 5, 10], labels: ['0', '5', '10'] } };
-    for (const ticks of [{ endpoint: { distance: 12 } }, undefined] as const) {
-      const { axisLayer, gridLayer } = lowerGuide(
-        {
-          type: 'axis',
-          dimension: 'x',
-          line: { arrow: { positive: { length: 8 } } },
-          ...(ticks ? { ticks } : {}),
-          grid: true,
-        },
-        endpointCtx,
-      );
-      const tickPath = axisLayer.children[1] as IRPath;
-      expect(tickPath.children).toHaveLength(4);
-      expect(tickPath.children).not.toContainEqual({ type: 'step', kind: 'move', to: [440, 260] });
-      expect(nodeChildren(axisLayer).map(label => label.text)).toContain('10');
-      expect((gridLayer.children[0] as IRPath).children).toHaveLength(6);
-    }
+    const { axisLayer, gridLayer } = lowerGuide(
+      {
+        type: 'axis',
+        dimension: 'x',
+        line: { arrow: { positive: { length: 8 } } },
+        grid: true,
+      },
+      endpointCtx,
+    );
+    const tickPath = axisLayer.children[1] as IRPath;
+    expect(tickPath.children).toHaveLength(4);
+    expect(tickPath.children).not.toContainEqual({ type: 'step', kind: 'move', to: [440, 260] });
+    expect(nodeChildren(axisLayer).map(label => label.text)).toContain('10');
+    expect((gridLayer.children[0] as IRPath).children).toHaveLength(6);
 
     const originTop = lowerGuide(
       { type: 'axis', dimension: 'x', placement: { kind: 'origin', origin: 9, tickSide: 'top', offset: 2 } },
@@ -1110,7 +1107,7 @@ describe('管线导轨编排与自定义坐标轴', () => {
       lowerPlotCandidate(
         PlotSchema.parse({
           ...numericBandSpec,
-          guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } }],
+          guides: [{ type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' } }],
         }),
         { d: numericRows },
         {
@@ -1356,7 +1353,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        ticks: { length: tickLength },
+        ticks: { mark: { kind: 'line', length: tickLength } },
         tickLabels: { gap, rotate: -90, layout: false },
       },
       { values: [1], labels: ['Label'] },
@@ -1375,7 +1372,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        ticks: { length: tickLength },
+        ticks: { mark: { kind: 'line', length: tickLength } },
         tickLabels: { gap, rotate: -45, layout: false },
       },
       { values: [1], labels: ['Label'] },
@@ -1398,7 +1395,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        ticks: { length: 6 },
+        ticks: { mark: { kind: 'line', length: 6 } },
         tickLabels: { gap: 4, layout: { avoid: [{ kind: 'stagger', rows: 2, gap: 6 }], bounds: false } },
       },
       { values: [0, 1, 2, 3], labels: ['LongA', 'LongB', 'LongC', 'LongD'] },
@@ -1420,7 +1417,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        ticks: { length: 6 },
+        ticks: { mark: { kind: 'line', length: 6 } },
         tickLabels: {
           gap: 4,
           textOverflow: { mode: 'ellipsis', maxLines: 1 },
@@ -1485,7 +1482,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        ticks: { length: 6 },
+        ticks: { mark: { kind: 'line', length: 6 } },
         tickLabels: {
           gap: 4,
           layout: { avoid: [{ kind: 'ellipsis', maxLines: 2, separation: 4 }], bounds: false },
@@ -1513,11 +1510,11 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
     const projectX = fakeTickScale(v => 60 + v * 200, [0, 1]);
     const projectY = fakeTickScale(v => 140 - v * 120, [0, 1]);
     const leftLayout = assembleAxisLayout(
-      { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, tickLabels: { layout: false } },
+      { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, tickLabels: { layout: false } },
       { values: [0.5], labels: ['Line1\nLine2'] },
       projectY,
       buildCartesianAxisGeometry(
-        { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
+        { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' } },
         plotArea,
         projectX,
         projectY,
@@ -1527,11 +1524,11 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
     expect(leftLayout?.tickLabels[0]?.textAlign).toBe('end');
 
     const rightLayout = assembleAxisLayout(
-      { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'right' }, tickLabels: { layout: false } },
+      { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'right' }, tickLabels: { layout: false } },
       { values: [0.5], labels: ['Line1\nLine2'] },
       projectY,
       buildCartesianAxisGeometry(
-        { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'right' } },
+        { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'right' } },
         plotArea,
         projectX,
         projectY,
@@ -1544,13 +1541,13 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'y',
-        placement: { kind: 'side', side: 'left' },
+        placement: { kind: 'edge', edge: 'left' },
         tickLabels: { textAlign: 'start', layout: false },
       },
       { values: [0.5], labels: ['Line1\nLine2'] },
       projectY,
       buildCartesianAxisGeometry(
-        { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
+        { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' } },
         plotArea,
         projectX,
         projectY,
@@ -1649,7 +1646,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        ticks: { length: 6 },
+        ticks: { mark: { kind: 'line', length: 6 } },
         tickLabels: {
           gap: 4,
           layout: {
@@ -1945,7 +1942,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
 
     // 1. T03: 顶轴（normal=[0,-1]）正角 +45° 与 +90° 四角均不越过 y = 20 - (6+4) = 10
     const topGeom = buildCartesianAxisGeometry(
-      { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'top' } },
+      { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'top' } },
       plotArea,
       projectX,
       projectY,
@@ -1955,7 +1952,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
         {
           type: 'axis',
           dimension: 'x',
-          placement: { kind: 'side', side: 'top' },
+          placement: { kind: 'edge', edge: 'top' },
           tickLabels: { rotate: angle, gap: 4, layout: false },
         },
         { values: [5], labels: ['TopLabel'] },

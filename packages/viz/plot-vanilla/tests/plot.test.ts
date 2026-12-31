@@ -190,8 +190,8 @@ describe('情节', () => {
       ],
       guides: [
         { type: 'axis', dimension: 'x', title: 'day' },
-        { type: 'axis', id: 'temperature', dimension: 'y', placement: { kind: 'side', side: 'left' } },
-        { type: 'axis', id: 'rainfall', dimension: 'y', placement: { kind: 'side', side: 'right' }, grid: true },
+        { type: 'axis', id: 'temperature', dimension: 'y', placement: { kind: 'edge', edge: 'left' } },
+        { type: 'axis', id: 'rainfall', dimension: 'y', placement: { kind: 'edge', edge: 'right' }, grid: true },
       ],
     });
 
@@ -243,8 +243,8 @@ describe('情节', () => {
         },
       ],
       guides: [
-        { type: 'axis', id: 'elapsed', dimension: 'x', placement: { kind: 'side', side: 'bottom' } },
-        { type: 'axis', id: 'date', dimension: 'x', placement: { kind: 'side', side: 'top' } },
+        { type: 'axis', id: 'elapsed', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' } },
+        { type: 'axis', id: 'date', dimension: 'x', placement: { kind: 'edge', edge: 'top' } },
         { type: 'axis', dimension: 'y', title: 'revenue' },
       ],
     });

@@ -9,7 +9,7 @@
     id: '用作轴 Scope id 和锚点目标的可选 guide id。',
     coordinateView: '该轴绑定的坐标视图 id；省略时使用组合默认视图。',
     zIndex: '生成轴 Scope 的 zIndex 覆盖；网格仍保持 grid 图层。',
-    placement: '自动、图区侧边、坐标原生边或直角原点放置。',
+    placement: '自动、坐标原生边或直角原点放置。',
     line: '坐标轴基线；false 只隐藏基线，不隐藏刻度、标签与网格。',
     ticks: '刻度源与刻度 mark 样式。',
     crossing: '两轴交点处刻度和标签的冲突策略。',
@@ -21,7 +21,7 @@
 
 ## AxisPlacementSchema
 
-<ZodSchema name="AxisPlacementSchema" description="自动、图区侧边、坐标原生边或直角原点轴放置联合。" />
+<ZodSchema name="AxisPlacementSchema" description="自动、坐标原生边或直角原点轴放置联合。" />
 
 ## AxisLineSchema
 
@@ -46,16 +46,13 @@
 
 <ZodSchema
   name="AxisTicksSchema"
-  description="坐标轴刻度源、密度、端点策略与 mark 样式。"
+  description="坐标轴刻度源、密度与 mark 样式。"
   descriptions={{
     count: '目标刻度数；values 或 interval 存在时忽略。',
     values: '显式刻度值，优先级最高。',
     interval: '固定数值、时间或分类间隔。',
-    length: '线状刻度 mark 长度。',
-    line: '刻度线样式；false 隐藏 mark 但保留标签。',
     density: '候选刻度的可见密度策略。',
-    endpoint: '轴箭头附近的端点刻度隐藏策略。',
-    mark: '统一刻度 mark slot；设置后不得再使用 length / line 简写。',
+    mark: '统一刻度 mark 槽位（false、线 mark 或形状 mark）。',
   }}
 />
 
@@ -199,17 +196,6 @@
     textWrap: '是否自动换行；nowrap 仍保留硬换行。',
     textOverflow: '超宽行裁剪、按字素截断或省略，可限制可见排版行数。',
     maxTextWidth: '轴标题换行前的最大行宽。',
-  }}
-/>
-
-## AxisGridSchema
-
-<ZodSchema
-  name="AxisGridSchema"
-  description="网格投影范围与显式目标选择器。"
-  descriptions={{
-    applyTo: '网格投影到的视图范围；省略时使用组合解析默认值。',
-    select: 'applyTo=selected 时必需的显式目标选择器。',
   }}
 />
 

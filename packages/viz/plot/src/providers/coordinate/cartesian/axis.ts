@@ -25,9 +25,7 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
   const side =
     placement.kind === AxisPlacementKind.Edge
       ? cartesianAxisSideFromEdge(placement.edge)
-      : placement.kind === AxisPlacementKind.Origin
-        ? (placement.tickSide ?? (isX ? 'bottom' : 'left'))
-        : placement.side;
+      : (placement.tickSide ?? (isX ? 'bottom' : 'left'));
   const isValid = isX ? side === 'top' || side === 'bottom' : side === 'left' || side === 'right';
   if (!isValid) {
     const axisName = isX ? 'x' : 'y';
@@ -36,7 +34,7 @@ const cartesianAxisSideOf = (guide: IRPlotAxisGuide, isX: boolean): Side => {
     throw new RetikzPlotError(
       placement.kind === AxisPlacementKind.Origin
         ? `plot: cartesian ${axisName} ${qualifier} must be ${expected} (got "${side}")`
-        : `plot: cartesian ${axisName} ${qualifier} ${expected} side placement (got "${side}")`,
+        : `plot: cartesian ${axisName} ${qualifier} ${expected} edge placement (got "${side}")`,
     );
   }
 

@@ -83,46 +83,14 @@ const mergeAxisTicks = (
   if (theme === undefined) return local;
 
   const themeMark = theme.mark;
-
-  if (local !== undefined && !('mark' in local) && (local.length !== undefined || local.line !== undefined)) {
-    const themeLineMark =
-      themeMark !== undefined && themeMark !== false && themeMark.kind === AxisTickMarkKind.Line
-        ? themeMark
-        : undefined;
-    const line =
-      local.line === false
-        ? false
-        : local.line !== undefined
-          ? mergePathStyle(themeLineMark?.line === false ? undefined : themeLineMark?.line, local.line)
-          : themeLineMark?.line;
-    const { length: localLength, line: _localLine, ...rest } = local;
-    void _localLine;
-
-    return {
-      ...rest,
-      mark: {
-        ...(themeLineMark ?? { kind: AxisTickMarkKind.Line }),
-        ...(localLength === undefined ? {} : { length: localLength }),
-        ...(line === undefined ? {} : { line }),
-      },
-    } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
-  }
-
-  const localMark = local !== undefined && 'mark' in local ? local.mark : undefined;
+  const localMark = local?.mark;
   const mark = (() => {
     if (localMark === false) return false;
     if (localMark === undefined) return themeMark;
     if (themeMark === undefined || themeMark === false || themeMark.kind !== localMark.kind) return localMark;
     if (localMark.kind === AxisTickMarkKind.Line) {
       if (themeMark.kind !== AxisTickMarkKind.Line) return localMark;
-
-      const line =
-        localMark.line === false
-          ? false
-          : localMark.line !== undefined
-            ? mergePathStyle(themeMark.line === false ? undefined : themeMark.line, localMark.line)
-            : themeMark.line;
-
+      const line = localMark.line !== undefined ? mergePathStyle(themeMark.line, localMark.line) : themeMark.line;
       return { ...themeMark, ...localMark, ...(line === undefined ? {} : { line }) };
     }
 
@@ -133,12 +101,7 @@ const mergeAxisTicks = (
   })();
 
   if (mark === undefined) return local;
-  if (local === undefined) return { mark } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
-  if ('mark' in local) return { ...local, mark } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
-  const { length: _length, line: _line, ...rest } = local;
-  void _length;
-  void _line;
-  return { ...rest, mark } satisfies NonNullable<IRPlotAxisGuide['ticks']>;
+  return { ...local, mark };
 };
 
 const mergeAxisTickLabels = (

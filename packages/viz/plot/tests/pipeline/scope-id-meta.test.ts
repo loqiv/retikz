@@ -796,8 +796,8 @@ describe('多视图来源追溯与坐标视图元数据', () => {
       },
     ],
     guides: [
-      { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'side', side: 'left' } },
-      { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'side', side: 'right' } },
+      { type: 'axis', dimension: 'y', coordinateView: 'temp', placement: { kind: 'edge', edge: 'left' } },
+      { type: 'axis', dimension: 'y', coordinateView: 'rain', placement: { kind: 'edge', edge: 'right' } },
     ],
   };
 

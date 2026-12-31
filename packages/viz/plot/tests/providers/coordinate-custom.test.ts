@@ -566,7 +566,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     const guide: IRPlotAxisGuide = {
       type: 'axis',
       dimension: 'x',
-      ticks: { values: [0, 1, 100], length: 4 },
+      ticks: { values: [0, 1, 100], mark: { kind: 'line', length: 4 } },
       tickLabels: { rotate: 90, gap: 3 },
       title: { text: 'Value', padding: 2, placement: 0.5 },
     };
@@ -966,8 +966,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       },
       marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
       guides: [
-        { type: 'axis', id: 'empty-y', dimension: 'y', placement: { kind: 'side', side: 'right' } },
-        { type: 'axis', id: 'kept-y', dimension: 'y', placement: { kind: 'side', side: 'left' } },
+        { type: 'axis', id: 'empty-y', dimension: 'y', placement: { kind: 'edge', edge: 'right' } },
+        { type: 'axis', id: 'kept-y', dimension: 'y', placement: { kind: 'edge', edge: 'left' } },
         { type: 'axis', id: 'shared-x', dimension: 'x' },
       ],
     });
@@ -2514,8 +2514,8 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         },
       ],
       guides: [
-        { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, ticks: { values: [0, 5, 10] } },
-        { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'top' }, ticks: { values: [2, 8] } },
+        { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, ticks: { values: [0, 5, 10] } },
+        { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'top' }, ticks: { values: [2, 8] } },
       ],
     });
     const root = expandOf(

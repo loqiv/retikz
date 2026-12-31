@@ -334,13 +334,9 @@ const isOuterTrackForGuide = (
     placement?.kind === AxisPlacementKind.Edge && (placement.edge === 'inner' || placement.edge === 'outer')
       ? placement.edge === 'inner'
       : track.band.role === 'y'
-        ? (placement?.kind === AxisPlacementKind.Side && placement.side === 'top') ||
-          (placement?.kind === AxisPlacementKind.Edge && placement.edge === 'top')
+        ? placement?.kind === AxisPlacementKind.Edge && placement.edge === 'top'
         : track.band.role === 'x'
-          ? !(
-              (placement?.kind === AxisPlacementKind.Side && placement.side === 'right') ||
-              (placement?.kind === AxisPlacementKind.Edge && placement.edge === 'right')
-            )
+          ? !(placement?.kind === AxisPlacementKind.Edge && placement.edge === 'right')
           : true;
 
   if (preferMin) {

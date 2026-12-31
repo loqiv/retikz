@@ -191,7 +191,7 @@ Both tick labels and axis titles support explicit text direction via `orientatio
 
 Explicit `em` sizes on axis and legend labels inherit the enclosing font size. For example, with an enclosing size of `16`, `1.5em` is measured and rendered at `24`; Plot does not introduce a separate relative-size baseline.
 
-In the origin scene, both axes use `placement.kind="origin"` to cross the other dimension at 0. Placement does not expand the domain; `crossing` controls the intersection label, while `line.arrow` and `ticks.endpoint` control endpoint arrows and nearby tick avoidance.
+In the origin scene, both axes use `placement.kind="origin"` to cross the other dimension at 0. Placement does not expand the domain; `crossing` controls the intersection label, while `line.arrow` draws endpoint arrows and automatically hides conflicting endpoint tick marks.
 
 <ComponentPreview
   mode="showcase"

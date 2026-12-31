@@ -55,12 +55,6 @@ export const buildDefaultAxisGeometry = (
       details: { providerKey: frame.type },
     });
   }
-  if (guide.ticks?.endpoint !== undefined) {
-    throw new RetikzPlotError('plot: ticks.endpoint is only supported for cartesian axes', {
-      code: RetikzPlotErrorCode.GuideInvalid,
-      details: { providerKey: frame.type },
-    });
-  }
 
   const dimension = guide.dimension;
   if (!isDimensionRole(dimension)) return null;

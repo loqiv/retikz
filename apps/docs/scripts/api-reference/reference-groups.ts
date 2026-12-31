@@ -322,7 +322,6 @@ export const referenceGroups: Readonly<Partial<Record<string, ReadonlyArray<Refe
         'AxisTickLabelHideStrategySchema',
         'AxisTickLabelBoundsSchema',
         'AxisTitleSchema',
-        'AxisGridSchema',
         'AxisGridComponentSchema',
         'ViewTargetSelectorSchema',
       ],

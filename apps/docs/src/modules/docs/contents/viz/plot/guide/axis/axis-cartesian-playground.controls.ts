@@ -140,16 +140,6 @@ const createControls = (lang: Lang) => {
             ],
           },
           { kind: 'switch', id: 'showArrow', label: text.showPositiveArrow, defaultValue: true },
-          {
-            kind: 'range',
-            id: 'endpointDistance',
-            label: text.tickAvoidanceDistance,
-            defaultValue: 12,
-            min: 0,
-            max: 36,
-            step: 2,
-            visibleWhen: { controlId: 'showArrow', oneOf: [true] },
-          },
         ],
       },
     ],
@@ -172,7 +162,6 @@ export const createPreviewControlContract = (lang: Lang) =>
       crossingLabel: 'corner',
       corner: 'bottom-left',
       showArrow: true,
-      endpointDistance: 12,
     },
     presets: [
       {
@@ -191,6 +180,5 @@ export const createPreviewControlContract = (lang: Lang) =>
       'PlotAxis.placement',
       'PlotAxis.crossing',
       'PlotAxis.line.arrow',
-      'PlotAxis.ticks.endpoint',
     ],
   }) satisfies PreviewControlContract;

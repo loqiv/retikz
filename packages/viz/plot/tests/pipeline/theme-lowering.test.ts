@@ -111,8 +111,8 @@ describe('Plot 主题默认值下沉', () => {
       baseSpec({
         id: 'background-plot',
         guides: [
-          { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, title: 'x' },
-          { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, title: 'y' },
+          { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, title: 'x' },
+          { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, title: 'y' },
         ],
         defaultPlot: { plotArea: { fill: '#f8fafc' } },
       }),
@@ -131,8 +131,8 @@ describe('Plot 主题默认值下沉', () => {
       baseSpec({
         id: 'border-plot',
         guides: [
-          { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } },
-          { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' } },
+          { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' } },
+          { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' } },
         ],
         defaultPlot: { plotArea: { border: { stroke: '#334155', strokeWidth: 1.5, opacity: 0.8 } } },
       }),
@@ -256,8 +256,8 @@ describe('Plot 主题默认值下沉', () => {
         },
         marks: [{ type: 'point', encodings: { position: { x: { field: 'x' }, y: { field: 'y' } } } }],
         guides: [
-          { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' }, grid: true },
-          { type: 'axis', dimension: 'y', placement: { kind: 'side', side: 'left' }, grid: true },
+          { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' }, grid: true },
+          { type: 'axis', dimension: 'y', placement: { kind: 'edge', edge: 'left' }, grid: true },
         ],
         defaultPlot: { plotArea: { fill: '#e2e8f0', border: { stroke: '#334155' } } },
       }),

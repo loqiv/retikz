@@ -127,7 +127,7 @@ describe('layoutCartesian2DCoordinate（契约与单调收敛）', () => {
       size: { width: 400, height: 300 },
       axes: [
         axisDescriptor(
-          { type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'top' }, tickLabels: false },
+          { type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'top' }, tickLabels: false },
           [0, 100],
         ),
       ],
@@ -311,14 +311,14 @@ describe('layoutCartesian2DCoordinate（契约与单调收敛）', () => {
         {
           type: 'axis',
           dimension: 'x',
-          placement: { kind: 'side', side: 'bottom' },
+          placement: { kind: 'edge', edge: 'bottom' },
           ticks: { values: [0, 50, 100] },
           tickLabels: { format: '.0f' },
         },
         {
           type: 'axis',
           dimension: 'x',
-          placement: { kind: 'side', side: 'top' },
+          placement: { kind: 'edge', edge: 'top' },
           ticks: { values: [25, 75] },
           tickLabels: { format: '.1f' },
         },

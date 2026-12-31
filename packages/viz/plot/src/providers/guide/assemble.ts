@@ -15,12 +15,7 @@ import type {
 } from '../../contract';
 import { calculateRotatedBoxSize, calculateRotatedNormalSpan, normalHalfExtentOf } from '../../geometry';
 import type { IRPlotAxisCrossing, IRPlotAxisGuide } from '../../schemas';
-import {
-  AxisCrossingCorner,
-  AxisCrossingLabelPolicy,
-  AxisCrossingTickPolicy,
-  AxisTickEndpointAffect,
-} from '../../schemas';
+import { AxisCrossingCorner, AxisCrossingLabelPolicy, AxisCrossingTickPolicy } from '../../schemas';
 import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP } from '../../shared';
 import type { Segment } from './config';
 import {
@@ -163,10 +158,7 @@ export const assembleAxisLayout = (
   const shapeMark = axisShapeTickMarkOf(guide);
   const shapes = shapeMark !== null;
   const style = axisTickLabelStyleOf(guide);
-  const endpoint = guide.ticks?.endpoint;
-  const endpointDistance =
-    endpoint === false || endpoint?.hideWhenArrow === false ? undefined : (endpoint?.distance ?? tickLength + 6);
-  const hideEndpointLabels = endpoint !== false && endpoint?.affect === AxisTickEndpointAffect.MarkAndLabel;
+  const endpointDistance = tickLength + 6;
   const tickLines: Array<Segment> = [];
   const tickShapes: Array<AxisTickShapePlacement> = [];
   const labelInputs: Array<AxisTickLabelInput> = [];
@@ -183,9 +175,7 @@ export const assembleAxisLayout = (
 
       const { point, normal, tangent, tickShapeTangent } = frame;
       const crossing = geometry.allowCrossing ? crossingAt(guide, value) : undefined;
-      const hideEndpoint =
-        endpointDistance !== undefined &&
-        shouldHideEndpointTickMark(point, geometry.endpoints, baseline?.arrow, endpointDistance);
+      const hideEndpoint = shouldHideEndpointTickMark(point, geometry.endpoints, baseline?.arrow, endpointDistance);
       const shapePlacement: AxisTickShapePlacement | undefined = shapes
         ? { point, tangent: tickShapeTangent ?? tangent, normal }
         : undefined;
@@ -202,7 +192,6 @@ export const assembleAxisLayout = (
       }
 
       if (style === false || crossing?.label === AxisCrossingLabelPolicy.Hide) continue;
-      if (hideEndpoint && hideEndpointLabels) continue;
 
       const label = ticks.labels[index] ?? String(value);
       const cacheKey =

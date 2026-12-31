@@ -68,7 +68,7 @@ export const finalizeAxisLayout = (layout: CoordinateAxisLayout): CoordinateAxis
 
 /** 提取启用状态下的形状刻度标记配置；未启用时返回 `null` */
 export const axisShapeTickMarkOf = (guide: IRPlotAxisGuide): IRPlotAxisTickShapeMark | null => {
-  const mark = guide.ticks !== undefined && 'mark' in guide.ticks ? guide.ticks.mark : undefined;
+  const mark = guide.ticks?.mark;
   return mark !== undefined && mark !== false && mark.kind === AxisTickMarkKind.Shape ? mark : null;
 };
 
@@ -148,29 +148,20 @@ export const sampleAxisVisibleTicks = (
 export const guideLineStyleProps = (style: IRPlotGuideLineStyle | undefined): IRPlotGuideLineStyle =>
   style === undefined ? {} : pickDefined(style, GUIDE_LINE_STYLE_KEYS);
 
-const axisTickLineMarkOf = (
-  guide: IRPlotAxisGuide,
-): { length: number; line: IRPlotGuideLineStyle | false } | false | null => {
-  if (guide.ticks === undefined) {
+const axisTickLineMarkOf = (guide: IRPlotAxisGuide): { length: number; line: IRPlotGuideLineStyle } | false | null => {
+  const mark = guide.ticks?.mark;
+  if (mark === undefined) {
     return {
       length: DEFAULT_AXIS_TICK_LENGTH,
       line: {},
     };
   }
-  if (!('mark' in guide.ticks)) {
-    return {
-      length: guide.ticks.length ?? DEFAULT_AXIS_TICK_LENGTH,
-      line: guide.ticks.line === false ? false : guideLineStyleProps(guide.ticks.line),
-    };
-  }
-  const { mark } = guide.ticks;
   if (mark === false) return false;
-
   if (mark.kind !== AxisTickMarkKind.Line) return null;
 
   return {
     length: mark.length ?? DEFAULT_AXIS_TICK_LENGTH,
-    line: mark.line === false ? false : guideLineStyleProps(mark.line),
+    line: guideLineStyleProps(mark.line),
   };
 };
 
@@ -207,7 +198,7 @@ export const calculateAxisTickLength = (guide: IRPlotAxisGuide): number => {
 /** 读取线段刻度样式，非线段或关闭时返回 `false` */
 export const axisTickLineStyleOf = (guide: IRPlotAxisGuide): IRPlotGuideLineStyle | false => {
   const line = axisTickLineMarkOf(guide);
-  return line === null || line === false || line.line === false ? false : line.line;
+  return line === null || line === false ? false : line.line;
 };
 
 /** 提取轴标题配置对象，未配置标题时返回 `null` */
