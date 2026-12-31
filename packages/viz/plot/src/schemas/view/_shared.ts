@@ -42,19 +42,6 @@ export const ViewGridPolicy = {
 /** 多视图组合中的网格投放策略取值 */
 export type ViewGridPolicy = ValueOf<typeof ViewGridPolicy>;
 
-/** 坐标视图在多视图结构中的放置方式 */
-export const CoordinateViewPlacementKind = {
-  /** 占据根 plot area */
-  Root: 'root',
-  /** 占据 arrangement 的命名 slot */
-  Slot: 'slot',
-  /** 叠加到另一个坐标视图 */
-  Overlay: 'overlay',
-} as const;
-
-/** 坐标视图放置方式取值 */
-export type CoordinateViewPlacementKind = ValueOf<typeof CoordinateViewPlacementKind>;
-
 /** 坐标排列结构类型 */
 export const CoordinateArrangementKind = {
   /** 数据驱动的分面面板 */

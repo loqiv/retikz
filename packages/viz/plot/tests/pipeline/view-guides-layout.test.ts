@@ -87,7 +87,6 @@ const overlaySpec = {
       {
         id: 'rain',
         coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
-        placement: { kind: 'overlay', target: 'temp' },
       },
     ],
     spacing: { axisGap: 12, labelGap: 5 },

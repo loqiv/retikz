@@ -203,12 +203,10 @@ describe('情节', () => {
         {
           id: 'temperature',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.temperature' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'rainfall',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.rainfall' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -257,12 +255,10 @@ describe('情节', () => {
         {
           id: 'elapsed',
           coordinate: { type: 'cartesian2D', x: '__x.elapsed', y: '__y' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'date',
           coordinate: { type: 'cartesian2D', x: '__x.date', y: '__y' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -304,7 +300,7 @@ describe('情节', () => {
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { y: '__y.default' } },
-        { id: 'rainfall', coordinate: { y: '__y.rainfall' }, placement: { kind: 'overlay', target: 'default' } },
+        { id: 'rainfall', coordinate: { y: '__y.rainfall' } },
       ],
     });
     expect(spec.marks).toMatchObject([

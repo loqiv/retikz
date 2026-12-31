@@ -783,7 +783,6 @@ describe('多视图来源追溯与坐标视图元数据', () => {
         {
           id: 'rain',
           coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
-          placement: { kind: 'overlay', target: 'temp' },
         },
       ],
     },

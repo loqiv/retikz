@@ -38,7 +38,7 @@ import type {
   IRPlotGuide,
   IRPlotScaleOperation,
 } from '../../../schemas';
-import { AxisGridApplyTo, AxisPlacementKind, CoordinateViewPlacementKind, TrackFrameMode } from '../../../schemas';
+import { AxisGridApplyTo, AxisPlacementKind, TrackFrameMode } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { DEFAULT_FONT_SIZE, isDimensionRole } from '../../../shared';
 import type { ProvenanceContext } from '../../provenance';
@@ -88,12 +88,12 @@ type ScopedFramesIndex = Readonly<{
   scaleNames: Map<CoordinateScopeRegistryEntry, Partial<Record<DimensionRole, string>>>;
 }>;
 
-/** 单次 scoped frame 编排的可变记忆化与环检测状态 */
-type ScopedFramesState = Readonly<{
-  compiledFrames: Map<string, CompiledScopedFrame>;
-  scaffoldFrames: Map<string, CoordinateFrameResolution>;
-  compilingFrames: Set<string>;
-}>;
+/** 单次 scoped frame 编排的可变记忆化状态 */
+type ScopedFramesState = {
+  readonly compiledFrames: Map<string, CompiledScopedFrame>;
+  readonly scaffoldFrames: Map<string, CoordinateFrameResolution>;
+  rootPlotArea?: BoundsRect;
+};
 
 type ScopedFramesRuntime = Readonly<{
   compileRuntime: PlotCompileRuntime;
@@ -112,9 +112,9 @@ const buildScopeContext = (hasView: boolean, scope: CoordinateScopeRegistryEntry
   if (!hasView) return {};
 
   const scopeMeta: JsonObject = { viewId: scope.id };
-  if (scope.placement?.kind === 'track') {
-    scopeMeta.arrangement = scope.placement.scaffold;
-    scopeMeta.track = scope.placement.track;
+  if (scope.scaffold !== undefined && scope.track !== undefined) {
+    scopeMeta.arrangement = scope.scaffold;
+    scopeMeta.track = scope.track;
   }
 
   return scopeMeta;
@@ -175,7 +175,7 @@ const scopeArrangementOf = (
   runtime: ScopedFramesRuntime,
   scope: CoordinateScopeRegistryEntry,
 ): CoordinateArrangement | undefined =>
-  scope.placement?.kind === 'track' ? runtime.index.scaffoldById.get(scope.placement.scaffold) : undefined;
+  scope.scaffold !== undefined ? runtime.index.scaffoldById.get(scope.scaffold) : undefined;
 
 const getScopePolicy = (runtime: ScopedFramesRuntime, scope: CoordinateScopeRegistryEntry): ViewPolicy | undefined =>
   mergeArrangementPolicy(runtime.compileRuntime.env.viewResolution.policy, scopeArrangementOf(runtime, scope));
@@ -199,11 +199,9 @@ const doesScopeShareAxisRole = (
   dimension: DimensionRole,
 ): boolean => {
   if (source.id === target.id) return true;
-  if (source.placement?.kind === 'track' && target.placement?.kind === 'track') {
-    if (source.placement.scaffold === target.placement.scaffold) {
-      const scaffold = runtime.index.scaffoldById.get(source.placement.scaffold);
-      if (scaffold?.sharedRoles.includes(dimension)) return true;
-    }
+  if (source.scaffold !== undefined && source.scaffold === target.scaffold) {
+    const scaffold = runtime.index.scaffoldById.get(source.scaffold);
+    if (scaffold?.sharedRoles.includes(dimension)) return true;
   }
 
   const sourceScale = coordinateScaleNameOf(runtime, source, dimension);
@@ -474,17 +472,12 @@ const selectScopedAxisGuides = (
       const { scaffold, track, scaffoldFrame } = trackContext;
       const sourceScopeId = axisGuideScopeIdOf(guide, coordinateScopes.defaultScope);
       const sourceScope = runtime.index.scopeById.get(sourceScopeId);
-      const sourceInScaffold =
-        sourceScope?.placement?.kind === 'track' && sourceScope.placement.scaffold === scaffold.id;
+      const sourceInScaffold = sourceScope?.scaffold === scaffold.id && sourceScope.track !== undefined;
       if (policy === 'outerShared' && scaffold.sharedRoles.includes(guide.dimension) && sourceInScaffold) {
         if (!isOuterTrackForGuide(spacing, scaffold, track, guide, scaffoldFrame.frame)) return false;
         if (sourceScopeId === scope.id || guide.viewId === undefined) return true;
 
-        const sourcePlacement = sourceScope.placement;
-        const sourceTrack =
-          sourcePlacement?.kind === 'track'
-            ? scaffold.tracks.find(candidate => candidate.id === sourcePlacement.track)
-            : undefined;
+        const sourceTrack = scaffold.tracks.find(candidate => candidate.id === sourceScope.track);
         if (
           sourceTrack === undefined ||
           isOuterTrackForGuide(spacing, scaffold, sourceTrack, guide, scaffoldFrame.frame)
@@ -513,9 +506,6 @@ const getOrCreateScopedFrame = (
 ): CompiledScopedFrame => {
   const cached = runtime.state.compiledFrames.get(scope.id);
   if (cached !== undefined) return cached;
-  if (runtime.state.compilingFrames.has(scope.id)) {
-    throw new RetikzPlotError(`plot: overlay coordinate view cycle detected at "${scope.id}"`);
-  }
 
   const { compileRuntime, index, state } = runtime;
   const {
@@ -533,18 +523,13 @@ const getOrCreateScopedFrame = (
   const { markDataViews, placementRoleRangeOverridesByScope } = index;
   const { coordinateScopes } = viewResolution;
 
-  state.compilingFrames.add(scope.id);
-  const targetPlotArea =
-    scope.placement?.kind === CoordinateViewPlacementKind.Overlay
-      ? getOrCreateScopedFrame(runtime, index.scopeById.get(scope.placement.target) ?? scope).plotArea
-      : undefined;
-  const trackPlacement = scope.placement?.kind === 'track' ? scope.placement : undefined;
-  const scaffold = trackPlacement !== undefined ? index.scaffoldById.get(trackPlacement.scaffold) : undefined;
+  const scaffold = scope.scaffold !== undefined ? index.scaffoldById.get(scope.scaffold) : undefined;
   const track =
-    scaffold !== undefined && trackPlacement !== undefined
-      ? scaffold.tracks.find(candidate => candidate.id === trackPlacement.track)
+    scaffold !== undefined && scope.track !== undefined
+      ? scaffold.tracks.find(candidate => candidate.id === scope.track)
       : undefined;
   const scaffoldFrame = scaffold !== undefined ? getOrCreateScaffoldFrame(runtime, scaffold) : undefined;
+  const sharedRootPlotArea = scaffold === undefined ? state.rootPlotArea : undefined;
 
   const trackOverrides =
     scaffold !== undefined && track !== undefined && scaffoldFrame !== undefined
@@ -626,7 +611,7 @@ const getOrCreateScopedFrame = (
     buildCoordinateResolveContext(compileRuntime, scopedNode, rootDataView, scopedAxisSourceGuides, {
       margin: mergeViewMargin(scopedSpacing?.padding, options.layout?.margin, themeTokens),
       labelGap: scopedSpacing?.labelGap,
-      ...(targetPlotArea !== undefined ? { plotAreaOverride: targetPlotArea } : {}),
+      ...(sharedRootPlotArea !== undefined ? { plotAreaOverride: sharedRootPlotArea } : {}),
       ...(scaffoldFrame !== undefined && (scaffold?.frame ?? TrackFrameMode.Shared) === TrackFrameMode.Shared
         ? { plotAreaOverride: scaffoldFrame.plotArea }
         : {}),
@@ -653,13 +638,15 @@ const getOrCreateScopedFrame = (
     ...(provenance !== undefined ? { provenance } : {}),
   };
 
-  state.compilingFrames.delete(scope.id);
+  if (scaffold === undefined && state.rootPlotArea === undefined) {
+    state.rootPlotArea = compiled.plotArea;
+  }
   state.compiledFrames.set(scope.id, compiled);
 
   return compiled;
 };
 
-/** 编译多视图中 root、overlay、track 与 scaffold 的共享 frame（纯领域，零 Core IR） */
+/** 编译多视图中根视图、轨道与骨架的共享 frame（纯领域，零 Core IR） */
 export const compileScopedFrames = (
   compileRuntime: PlotCompileRuntime,
   markDataViews: ReadonlyArray<MarkDataView>,
@@ -670,10 +657,10 @@ export const compileScopedFrames = (
 
   const trackScopesByScaffold = new Map<string, Array<CoordinateScopeRegistryEntry>>();
   for (const scope of coordinateScopes.scopes) {
-    if (scope.placement?.kind !== 'track') continue;
-    const entries = trackScopesByScaffold.get(scope.placement.scaffold) ?? [];
+    if (scope.scaffold === undefined) continue;
+    const entries = trackScopesByScaffold.get(scope.scaffold) ?? [];
     entries.push(scope);
-    trackScopesByScaffold.set(scope.placement.scaffold, entries);
+    trackScopesByScaffold.set(scope.scaffold, entries);
   }
 
   const scaffoldMarkDataViewsById = new Map<string, Array<MarkDataView>>();
@@ -707,14 +694,21 @@ export const compileScopedFrames = (
     state: {
       compiledFrames: new Map(),
       scaffoldFrames: new Map(),
-      compilingFrames: new Set(),
     },
   };
 
   if (viewFacets.length === 0) assertSelectedGridTargetsScopes(runtime);
 
+  const defaultScope = runtime.index.scopeById.get(coordinateScopes.defaultScope);
+  const primaryRootScope =
+    defaultScope !== undefined && defaultScope.scaffold === undefined
+      ? defaultScope
+      : coordinateScopes.scopes.find(scope => scope.scaffold === undefined);
+  if (primaryRootScope !== undefined) getOrCreateScopedFrame(runtime, primaryRootScope);
+
   const scopedFrames = coordinateScopes.scopes.map(scope => getOrCreateScopedFrame(runtime, scope));
-  const plotArea = scopedFrames[0]?.plotArea ?? { x: 0, y: 0, width, height };
+  const plotArea =
+    runtime.state.rootPlotArea ?? (scopedFrames.length > 0 ? scopedFrames[0].plotArea : { x: 0, y: 0, width, height });
 
   return {
     scopeById: runtime.index.scopeById,

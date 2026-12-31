@@ -176,12 +176,10 @@ describe('Plot 成员提取表征', () => {
         {
           id: 'temperature',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.temperature' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'rainfall',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.rainfall' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });

@@ -35,12 +35,10 @@ describe('normalizePlotBindings', () => {
         {
           id: 'temperature',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.temperature' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'rainfall',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.rainfall' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -89,12 +87,10 @@ describe('normalizePlotBindings', () => {
         {
           id: 'elapsed',
           coordinate: { type: 'cartesian2D', x: '__x.elapsed', y: '__y' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'date',
           coordinate: { type: 'cartesian2D', x: '__x.date', y: '__y' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -144,12 +140,10 @@ describe('normalizePlotBindings', () => {
         {
           id: 'elapsed',
           coordinate: { type: 'cartesian2D', x: 'time.elapsed', y: 'value.default' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'rainfall',
           coordinate: { type: 'cartesian2D', x: 'time.default', y: 'value.rainfall' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -197,12 +191,10 @@ describe('normalizePlotBindings', () => {
         {
           id: 'top',
           coordinate: { type: 'cartesian2D', x: 'shared.top', y: 'shared.default' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'right',
           coordinate: { type: 'cartesian2D', x: 'shared.default', y: 'shared.right' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });

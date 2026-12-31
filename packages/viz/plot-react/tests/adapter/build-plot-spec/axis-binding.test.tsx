@@ -29,12 +29,10 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
         {
           id: 'temperature',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.temperature' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'rainfall',
           coordinate: { type: 'cartesian2D', x: '__x', y: '__y.rainfall' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -102,12 +100,10 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
         {
           id: 'elapsed',
           coordinate: { type: 'cartesian2D', x: '__x.elapsed', y: '__y' },
-          placement: { kind: 'overlay', target: 'default' },
         },
         {
           id: 'date',
           coordinate: { type: 'cartesian2D', x: '__x.date', y: '__y' },
-          placement: { kind: 'overlay', target: 'default' },
         },
       ],
     });
@@ -179,7 +175,7 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
       defaultView: 'default',
       views: [
         { id: 'default', coordinate: { y: '__y.default' } },
-        { id: 'rainfall', coordinate: { y: '__y.rainfall' }, placement: { kind: 'overlay', target: 'default' } },
+        { id: 'rainfall', coordinate: { y: '__y.rainfall' } },
       ],
     });
     expect(spec.marks).toMatchObject([
@@ -208,9 +204,8 @@ describe('buildPlotIR alpha.14 ADR-08 轴结合糖', () => {
             {
               id: 'temperature',
               coordinate: { type: 'cartesian2D' },
-              placement: { kind: 'overlay', target: 'default' },
             },
-            { id: 'rainfall', coordinate: { type: 'cartesian2D' }, placement: { kind: 'overlay', target: 'default' } },
+            { id: 'rainfall', coordinate: { type: 'cartesian2D' } },
           ],
         },
       },

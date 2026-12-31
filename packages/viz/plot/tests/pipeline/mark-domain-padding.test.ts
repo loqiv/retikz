@@ -448,7 +448,7 @@ describe('标记填充共享坐标视图', () => {
         defaultView: 'root',
         views: [
           { id: 'root', coordinate },
-          { id: 'overlay', coordinate, placement: { kind: 'overlay', target: 'root' } },
+          { id: 'overlay', coordinate },
         ],
       },
       marks: [

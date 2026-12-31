@@ -695,7 +695,6 @@ describe('多视图定位器上下文消歧', () => {
         {
           id: 'rain',
           coordinate: { type: 'cartesian2D', x: 'xDay', y: 'yRain' },
-          placement: { kind: 'overlay', target: 'temp' },
         },
       ],
     },
@@ -1177,7 +1176,6 @@ describe('数据项定位器的锚点等价性及明确报错', () => {
           {
             id: 'v2',
             coordinate: { type: 'cartesian2D', x: 'x', y: 'y2' },
-            placement: { kind: 'overlay', target: 'v1' },
           },
         ],
       },

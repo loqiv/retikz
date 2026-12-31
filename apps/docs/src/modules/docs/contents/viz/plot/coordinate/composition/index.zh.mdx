@@ -118,8 +118,6 @@ React `<PlotFacet>` 和 Vanilla `facets` 都保留显式绑定的坐标尺度。
 
 显式指定的 `PlotTrack.view` 是字面量视图 ID，轴绑定应原样引用它。只有省略 `view` 时才会展开 `viewIdTemplate` 中的 `{arrangement}` 和 `{track}`。
 
-要让另一个坐标视图使用已有轨道的区间，可在该视图中写 `placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' }`。`lanes` 必须是轨道排列的 ID，`events` 必须是其中一条轨道的 ID。
-
 ### 直角坐标轨道
 
 三个指标共享交易日横轴，各自在独立纵向空间中绘制，适合时间对齐的运行指标。

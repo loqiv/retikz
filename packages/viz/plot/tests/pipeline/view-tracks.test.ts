@@ -137,22 +137,6 @@ const distancesFromCenter = (scope: IRScope, center: [number, number]): Array<nu
   });
 
 describe('轨道视图下沉与投影', () => {
-  it('显式视图的命名槽位与直接绑定轨道投影一致', () => {
-    const spec = cartesianTrackSpec;
-    const coordinate = spec.view.arrangements[0].coordinate;
-    const slotted = {
-      ...spec,
-      view: {
-        ...spec.view,
-        views: [{ id: 'placed', coordinate, placement: { kind: 'slot', arrangement: 'lanes', slot: 'events' } }],
-      },
-      marks: [{ ...spec.marks[0], viewId: 'placed' }, spec.marks[1]],
-    };
-    expect(yValuesOf(markLayersOf(expandOf(slotted, true))[0])).toEqual(
-      yValuesOf(markLayersOf(expandOf(spec, true))[0]),
-    );
-  });
-
   it('笛卡尔轨道共享 x 并使用独立的 y 波段', () => {
     const outer = expandOf(cartesianTrackSpec, true);
     const [events, volume] = markLayersOf(outer);

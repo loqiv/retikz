@@ -18,7 +18,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
 
 ## 坐标组合与分面
 
-#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={304}>PlotViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"PlotViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={186}>PlotViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="PlotViewSchema"
@@ -40,7 +40,7 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
   }}
 />
 
-#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={289}>CoordinateViewSchema</ApiSourceLink>
+#### <ApiSourceLink label={"CoordinateViewSchema"} path={"packages/viz/plot/src/schemas/view/schema.ts"} startLine={174}>CoordinateViewSchema</ApiSourceLink>
 
 <ZodSchema
   name="CoordinateViewSchema"
@@ -48,7 +48,6 @@ Point 声明 placement 时还需要各角色提供 `roles.<role>.scale`；非循
   descriptions={{
     id: '被图元和坐标轴引用的稳定视图 id。',
     coordinate: '该视图拥有的坐标操作。',
-    placement: '在 Plot 组合中的根、slot 或 overlay 放置；省略时归一为根放置。',
   }}
 />
 

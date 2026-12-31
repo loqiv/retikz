@@ -25,13 +25,13 @@ const baseSpec = {
 };
 
 describe('PlotViewSchema 组合结构契约', () => {
-  it('拒绝不存在的排列或命名槽位', () => {
+  it('拒绝已移除的 CoordinateView placement 字段', () => {
     const view = {
       ...baseSpec.view.views[0],
-      placement: { kind: 'slot', arrangement: 'lanes', slot: 'missing' },
+      placement: { kind: 'overlay', target: 'main' },
     };
 
-    expect(() => PlotSchema.parse({ ...baseSpec, view: { defaultView: 'main', views: [view] } })).toThrow(/slot/);
+    expect(() => PlotSchema.parse({ ...baseSpec, view: { defaultView: 'main', views: [view] } })).toThrow(/placement/);
   });
 
   it('视图中允许自定义坐标系并透传往返', () => {
@@ -124,64 +124,6 @@ describe('PlotViewSchema 组合结构契约', () => {
         guides: [{ type: 'axis', dimension: 'x', coordinateView: 'main' }],
       }),
     ).toThrow(/coordinateView/);
-  });
-
-  it('拒绝缺失、自引用与环状的 overlay target', () => {
-    expect(() =>
-      PlotSchema.parse({
-        ...baseSpec,
-        view: {
-          defaultView: 'main',
-          views: [
-            { id: 'main', coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' } },
-            {
-              id: 'overlay',
-              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-              placement: { kind: 'overlay', target: 'missing' },
-            },
-          ],
-        },
-      }),
-    ).toThrow(/target/);
-
-    expect(() =>
-      PlotSchema.parse({
-        ...baseSpec,
-        view: {
-          defaultView: 'main',
-          views: [
-            {
-              id: 'main',
-              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-              placement: { kind: 'overlay', target: 'main' },
-            },
-          ],
-        },
-      }),
-    ).toThrow(/target/);
-
-    expect(() =>
-      PlotSchema.parse({
-        ...baseSpec,
-        view: {
-          defaultView: 'a',
-          views: [
-            {
-              id: 'a',
-              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-              placement: { kind: 'overlay', target: 'b' },
-            },
-            {
-              id: 'b',
-              coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-              placement: { kind: 'overlay', target: 'a' },
-            },
-          ],
-        },
-        marks: [{ ...baseSpec.marks[0], viewId: 'a' }],
-        guides: [],
-      }),
-    ).toThrow(/cycle|overlay/i);
   });
 
   it('拒绝无行列分面、重复排列 ID、排列与视图 ID 冲突、重复轨道 ID 以及共享局部带角色', () => {
@@ -372,33 +314,6 @@ describe('PlotViewSchema 组合结构契约', () => {
     };
 
     expect(PlotSchema.parse(spec)).toEqual(spec);
-
-    // 显式视图允许 overlay 到轨道排列派生的视图 ID
-    const overlayTrackSpec = {
-      ...baseSpec,
-      view: {
-        defaultView: 'lanes.track.price',
-        views: [
-          {
-            id: 'overlayOnTrack',
-            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-            placement: { kind: 'overlay', target: 'lanes.track.price' },
-          },
-        ],
-        arrangements: [
-          {
-            kind: 'track',
-            id: 'lanes',
-            coordinate: { type: 'cartesian2D', x: 'xMonth', y: 'yRevenue' },
-            sharedRoles: ['x'],
-            tracks: [{ id: 'price', band: { role: 'y', start: 0, end: 1 } }],
-          },
-        ],
-      },
-      marks: [{ ...baseSpec.marks[0], viewId: 'overlayOnTrack' }],
-      guides: [],
-    };
-    expect(PlotSchema.parse(overlayTrackSpec)).toEqual(overlayTrackSpec);
   });
 
   it('拒绝混合分面和轨道排列', () => {

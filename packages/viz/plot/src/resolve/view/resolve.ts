@@ -15,7 +15,6 @@ import {
   AxisGridApplyTo,
   collectPlotViewEntries,
   CoordinateArrangementKind,
-  CoordinateViewPlacementKind,
   formatFacetViewId,
   formatTrackViewId,
   PlotGuide,
@@ -92,33 +91,10 @@ const resolveCoordinateScopeRegistry = (
     };
 
     for (const view of node.view.views ?? []) {
-      const placement = view.placement;
-      if (placement?.kind === CoordinateViewPlacementKind.Slot) {
-        const scaffold = scaffolds.find(item => item.id === placement.arrangement);
-        const track = scaffold?.tracks.find(item => item.id === placement.slot);
-        if (!scaffold || !track) {
-          throw new RetikzPlotError(
-            `plot: unknown slot "${placement.slot}" in arrangement "${placement.arrangement}"`,
-            {
-              code: RetikzPlotErrorCode.ProviderUnknown,
-              details: { providerKey: placement.slot },
-            },
-          );
-        }
-        registerScope({
-          id: view.id,
-          coordinate: view.coordinate,
-          placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
-          scaffold: scaffold.id,
-          track: track.id,
-        });
-      } else {
-        registerScope({
-          id: view.id,
-          coordinate: view.coordinate,
-          ...(placement !== undefined ? { placement } : {}),
-        });
-      }
+      registerScope({
+        id: view.id,
+        coordinate: view.coordinate,
+      });
     }
 
     for (const facet of facets) {
@@ -133,7 +109,6 @@ const resolveCoordinateScopeRegistry = (
         registerScope({
           id: formatTrackViewId(scaffold, track),
           coordinate: track.coordinate ?? scaffold.coordinate,
-          placement: { kind: 'track', scaffold: scaffold.id, track: track.id },
           scaffold: scaffold.id,
           track: track.id,
         });
@@ -428,16 +403,15 @@ export const doesCoordinateScopeMatchSelector = (
     if (views.includes(scope.id)) return true;
   }
 
-  if (selector.track !== undefined && scope.placement?.kind === 'track') {
-    const scaffoldMatches =
-      selector.track.arrangement === undefined || selector.track.arrangement === scope.placement.scaffold;
+  if (selector.track !== undefined && scope.scaffold !== undefined && scope.track !== undefined) {
+    const scaffoldMatches = selector.track.arrangement === undefined || selector.track.arrangement === scope.scaffold;
     const trackIds =
       selector.track.id === undefined
         ? undefined
         : Array.isArray(selector.track.id)
           ? selector.track.id
           : [selector.track.id];
-    const trackMatches = trackIds === undefined || trackIds.includes(scope.placement.track);
+    const trackMatches = trackIds === undefined || trackIds.includes(scope.track);
 
     return scaffoldMatches && trackMatches;
   }

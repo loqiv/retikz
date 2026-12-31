@@ -340,8 +340,6 @@ export {
   ColorSchemeNameSchema,
   CoordinateArrangementKind,
   CoordinateArrangementSchema,
-  CoordinateViewPlacementKind,
-  CoordinateViewPlacementSchema,
   CoordinateViewSchema,
   CustomAdjustmentSchema,
   CustomChannelBindingsSchema,

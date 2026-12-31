@@ -649,7 +649,6 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
         x: axisScaleNameOf(baseXScaleName, axisId),
         y: defaultYScaleName,
       },
-      placement: { kind: 'overlay', target: DEFAULT_AXIS_SCOPE },
     }));
   const yAxisScopes: Array<CoordinateView> = yAxisIds
     .filter(axisId => axisId !== DEFAULT_AXIS_SCOPE)
@@ -660,7 +659,6 @@ export const normalizePlotBindings = (context: PlotBindingsNormalizationContext)
         x: defaultXScaleName,
         y: axisScaleNameOf(baseYScaleName, axisId),
       },
-      placement: { kind: 'overlay', target: DEFAULT_AXIS_SCOPE },
     }));
 
   return {

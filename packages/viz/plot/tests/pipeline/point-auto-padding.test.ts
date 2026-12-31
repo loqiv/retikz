@@ -150,7 +150,6 @@ describe('Point 自动留白', () => {
           {
             id: 'overlay',
             coordinate: { type: 'cartesian2D', x: 'otherX', y: 'otherY' },
-            placement: { kind: 'overlay', target: 'root' },
           },
         ],
       },

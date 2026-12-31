@@ -15,7 +15,6 @@ describe('buildPlotIR 组成适配器表面', () => {
       {
         id: 'rain',
         coordinate: { type: 'cartesian2D', x: '__x', y: '__y' },
-        placement: { kind: 'overlay', target: 'temp' },
       },
     ],
   };
@@ -88,7 +87,6 @@ describe('buildPlotIR 组成适配器表面', () => {
             {
               id: 'rain',
               coordinate: { type: 'cartesian2D' },
-              placement: { kind: 'overlay', target: 'temp' },
             },
           ],
         },

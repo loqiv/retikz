@@ -2,11 +2,9 @@ import type { DataRecord } from '@retikz/data';
 
 import type {
   CoordinateArrangementKind,
-  CoordinateViewPlacementKind,
   IRPlot,
   IRPlotAxisGrid,
   IRPlotCoordinateOperation,
-  IRPlotCoordinateViewPlacement,
   PlotPartitionScalar,
 } from '../../schemas';
 
@@ -93,31 +91,12 @@ export type FacetPanel = {
   rows: Array<DataRecord>;
 };
 
-/** 坐标视图在多视图布局中的确定放置方式 */
-type CoordinateScopePlacement =
-  | Exclude<
-      IRPlotCoordinateViewPlacement,
-      {
-        kind: typeof CoordinateViewPlacementKind.Slot;
-      }
-    >
-  | {
-      /** 标识放置于共享骨架的轨道内 */
-      kind: 'track';
-      /** 目标共享坐标骨架的身份 */
-      scaffold: string;
-      /** 目标骨架内的轨道身份 */
-      track: string;
-    };
-
 /** 坐标视图 registry 中确定后的单个视图条目 */
 export type CoordinateScopeRegistryEntry = {
   /** 当前坐标视图的唯一身份 */
   id: string;
   /** 该视图采用的坐标操作 */
   coordinate: IRPlotCoordinateOperation;
-  /** 视图在多视图空间中的确定放置方式 */
-  placement?: CoordinateScopePlacement;
   /** 视图所属的共享坐标骨架身份 */
   scaffold?: string;
   /** 视图所属的共享轨道身份 */

@@ -837,7 +837,6 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           {
             id: 'viewB',
             coordinate: { type: 'no-grid-target' },
-            placement: { kind: 'overlay', target: 'viewA' },
           },
         ],
       },
@@ -880,7 +879,6 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
           {
             id: 'line1d',
             coordinate: { type: 'cartesian1D' },
-            placement: { kind: 'overlay', target: 'main2d' },
           },
         ],
       },
@@ -1151,7 +1149,6 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
               {
                 id: 'aux',
                 coordinate: { type: 'degenerate-and-routed-grid' },
-                placement: { kind: 'overlay', target: 'main' },
               },
             ],
           },
