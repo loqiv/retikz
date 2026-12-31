@@ -6,7 +6,7 @@ import { RetikzPlotError } from '../../../error';
 import { calculateRightHandNormal, createStraightAxisGeometry, snapTrigZero } from '../../../geometry';
 import type { IRPlotAxisGuide } from '../../../schemas';
 import { AxisPlacementKind } from '../../../schemas';
-import { assertNoCartesianOnlyAxisLineGeometry } from '../_axis';
+import { assertNoCartesianOnlyAxisLineGeometry } from '../../guide';
 import { buildPolarFixedRadiusCurve } from './frame';
 import { layoutPolarAngularLabel } from './layout';
 import type { PolarCoordinateFrame } from './types';

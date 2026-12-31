@@ -25,7 +25,7 @@ import {
 } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { DEFAULT_AXIS_LABEL_GAP } from '../../../shared';
-import { calculateAxisTickLength } from '../_axis';
+import { calculateAxisTickLength } from '../../guide';
 import { buildPolarAxisGeometry } from './axis';
 import { isPolarDirectionEqual } from './chord';
 import { buildPolarFixedRadiusCurve, createPolar1DCoordinate, createPolarCoordinate } from './frame';

@@ -13,16 +13,16 @@ import type {
   CoordinateAxisLayoutContext,
   PositionScale,
   TickSet,
-} from '../../../contract';
-import { calculateRotatedBoxSize, normalHalfExtentOf } from '../../../geometry';
-import type { IRPlotAxisCrossing, IRPlotAxisGuide } from '../../../schemas';
+} from '../../contract';
+import { calculateRotatedBoxSize, normalHalfExtentOf } from '../../geometry';
+import type { IRPlotAxisCrossing, IRPlotAxisGuide } from '../../schemas';
 import {
   AxisCrossingCorner,
   AxisCrossingLabelPolicy,
   AxisCrossingTickPolicy,
   AxisTickEndpointAffect,
-} from '../../../schemas';
-import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP } from '../../../shared';
+} from '../../schemas';
+import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP } from '../../shared';
 import type { Segment } from './config';
 import {
   axisLineConfigOf,

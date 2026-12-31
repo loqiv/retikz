@@ -9,19 +9,14 @@ import type {
   CoordinateFrame,
   CoordinateAxisDescriptor,
   MappedRoleValue,
-} from '../../../contract';
-import { coordinateRoleNames } from '../../../contract';
-import { RetikzPlotError, RetikzPlotErrorCode } from '../../../error';
-import {
-  canProjectSegment,
-  pointsToLineCommands,
-  projectCoordinateSegment,
-  sampleCurveCommands,
-} from '../../../geometry';
-import { AxisPlacementKind } from '../../../schemas';
-import type { DimensionRole } from '../../../shared';
-import { isDimensionRole } from '../../../shared';
-import { assertNoCartesianOnlyAxisLineGeometry, axisLineStyleOf } from './config';
+} from '../../contract';
+import { coordinateRoleNames } from '../../contract';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
+import { canProjectSegment, pointsToLineCommands, projectCoordinateSegment, sampleCurveCommands } from '../../geometry';
+import { AxisPlacementKind } from '../../schemas';
+import type { DimensionRole } from '../../shared';
+import { isDimensionRole } from '../../shared';
+import { assertNoCartesianOnlyAxisLineGeometry, axisLineStyleOf } from '../guide';
 
 type ProjectedTick = Readonly<{
   raw: unknown;

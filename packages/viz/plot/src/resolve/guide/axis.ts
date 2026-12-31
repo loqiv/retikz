@@ -1,10 +1,10 @@
 import type {
   AxisGeometry,
+  CoordinateAxisDescriptor,
   CoordinateAxisLayout,
   CoordinateAxisLayoutContext,
   CoordinateFrame,
   CoordinateGuideCapability,
-  CoordinateAxisDescriptor,
   PositionScale,
   TickSet,
 } from '../../contract';
@@ -12,12 +12,47 @@ import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { assembleAxisLayout, buildDefaultAxisGeometry } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
-import { hasExplicitGuideTickSource } from '../../schemas';
+import { AxisPlacementKind, hasExplicitGuideTickSource } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import { isDimensionRole } from '../../shared';
-import { assertUniqueAxisPlacement, resolveGuideTicks, sampleVisibleGuideTicks } from '../guide';
+import { resolveGuideTicks, sampleVisibleGuideTicks } from './ticks';
 
 const EMPTY_TICKS: TickSet = { values: [], labels: [] };
+
+/** 格式化坐标轴放置位置的唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
+const formatAxisPlacementKey = (guide: IRPlotAxisGuide): string => {
+  const role = guide.dimension;
+  const placement = guide.placement;
+  if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
+  switch (placement.kind) {
+    case AxisPlacementKind.Side:
+      return `${role}:side:${placement.side}`;
+    case AxisPlacementKind.Origin:
+      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (role === 'x' ? 'bottom' : 'left')}`;
+    default:
+      return `${role}:edge:${placement.edge}`;
+  }
+};
+
+/** 校验同一坐标角色与放置位置上至多只声明一根坐标轴（按 `formatAxisPlacementKey` 判重），重复时抛出 `RetikzPlotError` */
+export const assertUniqueAxisPlacement = (guides: ReadonlyArray<IRPlotAxisGuide>): void => {
+  const seen = new Set<string>();
+
+  for (const guide of guides) {
+    const key = formatAxisPlacementKey(guide);
+    if (seen.has(key)) {
+      throw new RetikzPlotError(
+        `plot: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,
+        {
+          code: RetikzPlotErrorCode.GuideInvalid,
+          details: { received: key },
+        },
+      );
+    }
+
+    seen.add(key);
+  }
+};
 
 /** 按坐标系合法角色集校验每根 axis guide 的 dimension，非法维度直接报错 */
 export const assertValidGuideDimensions = (

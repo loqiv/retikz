@@ -1,74 +1,13 @@
-import type { CssColorValue } from '@retikz/core';
 import { coerceTimestamp, FieldMeasurementType } from '@retikz/data';
 import type { IRDataScalarValue } from '@retikz/data';
 import type { NumericRange } from '@retikz/math';
 import { DEFAULT_EPSILON } from '@retikz/math';
 
-import type { ChannelScaleDescriptor, PositionScale, TickSet } from '../contract';
-import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
-import { AxisPlacementKind, AxisTickDensityKind, GuideTickTimeUnit, isValidCssColor } from '../schemas';
-import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource, IRPlotMark } from '../schemas';
-import { createScalarFormatter } from '../shared';
-
-/** 格式化坐标轴放置位置的唯一键，用于检测同位置重复声明；offset 仅作几何位移，不参与唯一性判定 */
-const formatAxisPlacementKey = (guide: IRPlotAxisGuide): string => {
-  const role = guide.dimension;
-  const placement = guide.placement;
-  if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
-  switch (placement.kind) {
-    case AxisPlacementKind.Side:
-      return `${role}:side:${placement.side}`;
-    case AxisPlacementKind.Origin:
-      return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (role === 'x' ? 'bottom' : 'left')}`;
-    default:
-      return `${role}:edge:${placement.edge}`;
-  }
-};
-
-/** 校验同一坐标角色与放置位置上至多只声明一根坐标轴（按 `formatAxisPlacementKey` 判重），重复时抛出 `RetikzPlotError` */
-export const assertUniqueAxisPlacement = (guides: ReadonlyArray<IRPlotAxisGuide>): void => {
-  const seen = new Set<string>();
-
-  for (const guide of guides) {
-    const key = formatAxisPlacementKey(guide);
-    if (seen.has(key)) {
-      throw new RetikzPlotError(
-        `plot: duplicate axis for placement "${key}"; one axis per coordinate role and placement`,
-        {
-          code: RetikzPlotErrorCode.GuideInvalid,
-          details: { received: key },
-        },
-      );
-    }
-
-    seen.add(key);
-  }
-};
-
-/** 确定 opacity 图例的继承颜色：汇总同一图元的 paint 通道值域与静态 paint 属性 */
-export const resolveOpacityLegendColor = (
-  descriptors: ReadonlyArray<ChannelScaleDescriptor>,
-  mark: IRPlotMark,
-  defaultColor: CssColorValue,
-): CssColorValue => {
-  const colors = new Set<CssColorValue>();
-  for (const channel of ['color', 'fill', 'stroke'] as const) {
-    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
-    if (paintDescriptor !== undefined) {
-      const range = 'colorScale' in paintDescriptor ? paintDescriptor.colorScale.range : paintDescriptor.range;
-      for (const paint of range) {
-        if (paint === 'none') continue;
-        colors.add(isValidCssColor(paint) ? paint : 'currentColor');
-      }
-    } else {
-      const staticPaint = mark.properties?.[channel];
-      if (staticPaint !== undefined && staticPaint !== 'none') {
-        colors.add(isValidCssColor(staticPaint) ? staticPaint : 'currentColor');
-      }
-    }
-  }
-  return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
-};
+import type { PositionScale, TickSet } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import { AxisTickDensityKind, GuideTickTimeUnit } from '../../schemas';
+import type { IRPlotAxisGuide, IRPlotGuideTickLabelFormat, IRPlotGuideTickSource } from '../../schemas';
+import { createScalarFormatter } from '../../shared';
 
 const MAX_INTERVAL_TICKS = 10_000;
 

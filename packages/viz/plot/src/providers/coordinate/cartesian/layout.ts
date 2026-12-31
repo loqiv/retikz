@@ -21,7 +21,7 @@ import type { Cartesian1DDirection, IRPlotAxisGuide, IRPlotGuideTextStyle } from
 import { AxisPlacementKind, Cartesian1DDirectionKeyword, Cartesian1DSchema } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
 import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP } from '../../../shared';
-import { assembleAxisLayout, calculateAxisTickLength, fixedAxisTickLabelRotationOf } from '../_axis';
+import { assembleAxisLayout, calculateAxisTickLength, fixedAxisTickLabelRotationOf } from '../../guide';
 import { buildCartesian1DAxisGeometry, buildCartesianAxisGeometry } from './axis';
 import type { PlotAreaLayout, PlotAreaLayoutContext } from './types';
 

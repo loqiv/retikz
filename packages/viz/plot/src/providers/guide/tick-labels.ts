@@ -1,16 +1,16 @@
 import { DEG_TO_RAD } from '@retikz/math';
 import type { Position, Vector2 } from '@retikz/math';
 
-import type { AxisPointFrame, AxisTextLayout, AxisTickLabelLayoutDescriptor } from '../../../contract';
+import type { AxisPointFrame, AxisTextLayout, AxisTickLabelLayoutDescriptor } from '../../contract';
 import {
   calculateAxisTextBounds,
   calculateAxisTickLabelOrientationAngle,
   calculateRotatedBoxSize,
   normalHalfExtentOf,
   snapTrigZero,
-} from '../../../geometry';
-import type { IRPlotAxisGuide, IRPlotAxisTickLabelLayout, IRPlotAxisTickLabels } from '../../../schemas';
-import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../../schemas';
+} from '../../geometry';
+import type { IRPlotAxisGuide, IRPlotAxisTickLabelLayout, IRPlotAxisTickLabels } from '../../schemas';
+import { AxisTickLabelHideStrategy, AxisTickLabelOverflow } from '../../schemas';
 
 type TickLabelLayoutAxis = AxisTickLabelLayoutDescriptor['axis'];
 

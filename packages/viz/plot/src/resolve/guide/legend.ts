@@ -7,11 +7,12 @@ import type {
   ColorChannelScaleDescriptor,
   ColorScale,
   ValueChannelScaleDescriptor,
-} from '../contract';
-import { RetikzPlotError, RetikzPlotErrorCode } from '../error';
-import type { IRPlotLegendGuide, IRPlotScaleOperation } from '../schemas';
-import { LegendForm } from '../shared';
-import { requireScaleDefinition } from './scale';
+} from '../../contract';
+import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
+import type { IRPlotLegendGuide, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
+import { isValidCssColor } from '../../schemas';
+import { LegendForm } from '../../shared';
+import { requireScaleDefinition } from '../scale';
 
 /** 图例收集阶段包装的通道描述符与所属图元的样本默认色 */
 export type LegendChannelEntry = Readonly<{
@@ -45,6 +46,31 @@ export const resolveLegendPlacement = (guide: IRPlotLegendGuide) => {
   const position = guide.position ?? 'right';
   const direction = guide.direction ?? (position === 'top' || position === 'bottom' ? 'horizontal' : 'vertical');
   return { position, direction } as const;
+};
+
+/** 确定 opacity 图例的继承颜色：汇总同一图元的 paint 通道值域与静态 paint 属性 */
+export const resolveOpacityLegendColor = (
+  descriptors: ReadonlyArray<ChannelScaleDescriptor>,
+  mark: IRPlotMark,
+  defaultColor: CssColorValue,
+): CssColorValue => {
+  const colors = new Set<CssColorValue>();
+  for (const channel of ['color', 'fill', 'stroke'] as const) {
+    const paintDescriptor = descriptors.find(descriptor => descriptor.channel === channel);
+    if (paintDescriptor !== undefined) {
+      const range = 'colorScale' in paintDescriptor ? paintDescriptor.colorScale.range : paintDescriptor.range;
+      for (const paint of range) {
+        if (paint === 'none') continue;
+        colors.add(isValidCssColor(paint) ? paint : 'currentColor');
+      }
+    } else {
+      const staticPaint = mark.properties?.[channel];
+      if (staticPaint !== undefined && staticPaint !== 'none') {
+        colors.add(isValidCssColor(staticPaint) ? staticPaint : 'currentColor');
+      }
+    }
+  }
+  return colors.size === 0 ? defaultColor : colors.size === 1 ? [...colors][0] : 'currentColor';
 };
 
 /** 判断两个 descriptor 数组字段是否逐项一致 */

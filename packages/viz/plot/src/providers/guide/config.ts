@@ -2,9 +2,9 @@ import { pickDefined } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 import { vector2 } from '@retikz/math';
 
-import type { CoordinateAxisLayout } from '../../../contract';
-import { RetikzPlotError } from '../../../error';
-import { AxisTickMarkKind, AxisTitleAnchor, AxisTitleOrientation } from '../../../schemas';
+import type { CoordinateAxisLayout } from '../../contract';
+import { RetikzPlotError } from '../../error';
+import { AxisTickMarkKind, AxisTitleAnchor, AxisTitleOrientation } from '../../schemas';
 import type {
   IRPlotAxisGuide,
   IRPlotAxisLine,
@@ -13,8 +13,8 @@ import type {
   IRPlotAxisTitleShift,
   IRPlotGuideLineStyle,
   IRPlotGuideTextStyle,
-} from '../../../schemas';
-import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../../shared';
+} from '../../schemas';
+import { DEFAULT_AXIS_LABEL_GAP, DEFAULT_AXIS_TICK_LENGTH } from '../../shared';
 
 /** 一段直线（首尾两点） */
 export type Segment = readonly [Position, Position];

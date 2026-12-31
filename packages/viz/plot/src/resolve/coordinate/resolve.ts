@@ -28,7 +28,12 @@ import type {
 } from '../../schemas';
 import { PlotDomainPaddingKind, PlotGuide, PlotMark } from '../../schemas';
 import type { DimensionRole } from '../../shared';
-import { assertUniqueAxisPlacement } from '../guide';
+import {
+  assertUniqueAxisPlacement,
+  assertValidGuideDimensions,
+  resolveCoordinateAxes,
+  resolveCoordinateAxisDescriptors,
+} from '../guide';
 import type { MarkDataView } from '../mark';
 import { collectMarkPositionInputs } from '../mark';
 import type { DomainPaddingScale, PointPaddingResolution } from '../scale';
@@ -48,7 +53,6 @@ import {
   resolvePositionScaleContinuity,
   resolvePositionScaleDescriptor,
 } from '../scale';
-import { assertValidGuideDimensions, resolveCoordinateAxes, resolveCoordinateAxisDescriptors } from './axis';
 import { buildCoordinateProjectionBinding } from './projection';
 import { createRoleDataAccess } from './role-data';
 import type { CoordinateFrameResolution, CoordinateResolveContext } from './types';

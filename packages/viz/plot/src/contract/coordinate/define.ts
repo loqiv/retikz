@@ -7,8 +7,8 @@ import type { ZodType } from 'zod';
 import type { IRPlotCoordinateOperation } from '../../schemas';
 import { DimensionRole } from '../../shared';
 import type { AnyChannelDefinition } from '../channel';
+import type { AxisGeometry, CoordinateAxisDescriptor, CoordinateAxisProjectionContext } from '../guide';
 import type { MappedRoleValue, PositionScale, RoleRangeExtents, TickSet } from '../scale';
-import type { AxisGeometry, CoordinateAxisProjectionContext, CoordinateAxisDescriptor } from './axis';
 import type { CoordinateGridProjectionContext } from './guide';
 import type { CoordinateFrame, CoordinateRoles, CoordinateRoleTuple } from './types';
 
