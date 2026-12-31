@@ -503,7 +503,7 @@ describe('@retikz/plot 公开接口', () => {
     'DefinePositionAdjustment',
     'JitterSpanKind',
     'PlotRandomDistributionKind',
-    'MarkOrientationAlign',
+    'PointOrientationAlign',
     'PointAutoPaddingKind',
     'LegendSymbolKind',
     'ChannelTarget',

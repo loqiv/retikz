@@ -24,7 +24,7 @@ export const PointAutoPaddingKind = {
 export type PointAutoPaddingKind = ValueOf<typeof PointAutoPaddingKind>;
 
 /** 点图元坐标朝向对齐基准常量 */
-export const MarkOrientationAlign = {
+export const PointOrientationAlign = {
   /** 局部正向 x 对齐曲线切向 */
   Tangent: 'tangent',
   /** 局部正向 x 对齐曲线正向法向 */
@@ -32,7 +32,7 @@ export const MarkOrientationAlign = {
 } as const;
 
 /** 点图元坐标朝向对齐基准取值 */
-export type MarkOrientationAlign = ValueOf<typeof MarkOrientationAlign>;
+export type PointOrientationAlign = ValueOf<typeof PointOrientationAlign>;
 
 const { shape: nodeShape, text } = NodeSchema.shape;
 
@@ -58,17 +58,17 @@ export const PointAutoPaddingSchema = union([
 ]).describe('Automatic point padding strategy; false disables implicit contributions from this mark');
 
 /** 点图元朝向参考（屏幕绝对方向或沿坐标角色切法向对齐） */
-export const MarkOrientationSchema = union([
+export const PointOrientationSchema = union([
   literal(ProjectionMode.Screen).describe('Screen-space orientation without coordinate rotation'),
   strictObject({
     role: NonBlankStringSchema.describe('Coordinate role whose mapped parameter defines the local curve'),
-    align: zodEnum(MarkOrientationAlign).describe('Align local positive x with the tangent or its positive normal'),
+    align: zodEnum(PointOrientationAlign).describe('Align local positive x with the tangent or its positive normal'),
   }).describe('Coordinate-aligned orientation along a role tangent or positive normal'),
 ]).describe('Node orientation reference; omitted or "screen" uses screen orientation');
 
 /** 点图元特有的尺寸、朝向、排布与标签属性 */
 const PointPlotPropertiesSchema = strictObject({
-  orientation: MarkOrientationSchema.optional(),
+  orientation: PointOrientationSchema.optional(),
   autoPadding: PointAutoPaddingSchema.default(PointAutoPaddingKind.MaxRadius),
   size: NonNegativeNumberSchema.optional().describe(
     'Constant final glyph radius in drawing units; overrides minimumSize for glyph points',
@@ -122,8 +122,8 @@ export const PointMarkSchema = strictObject({
 /** 点图元的自动留白策略配置，设为 `false` 可关闭隐式留白贡献 */
 export type IRPlotPointAutoPadding = ZodInfer<typeof PointAutoPaddingSchema>;
 
-/** 节点相对屏幕或坐标角色的方向对齐配置 */
-export type IRPlotMarkOrientation = ZodInfer<typeof MarkOrientationSchema>;
+/** 点图元相对屏幕或坐标角色的方向对齐配置 */
+export type IRPlotPointOrientation = ZodInfer<typeof PointOrientationSchema>;
 
 /** 点图元的位置、文本与节点外观字段编码 */
 export type IRPlotPointMarkEncoding = ZodInfer<typeof PointMarkEncodingSchema>;
