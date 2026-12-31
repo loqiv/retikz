@@ -1,6 +1,6 @@
 {
   "name": "@retikz/reconciler",
-  "version": "0.6.0-alpha.1",
+  "version": "0.6.0-alpha.2",
   "retikz": {
     "domain": "kernel",
     "releaseGroup": "kernel",

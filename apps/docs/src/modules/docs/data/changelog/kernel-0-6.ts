@@ -10,22 +10,52 @@ export const kernelV06: Release = {
       stableDate: null,
       version: 'v0.6',
       description: {
-        zh: '增强 CSS Color 4 颜色解析，收紧断言重载、类型工具与浅合并契约并补齐属性路径边界修复。',
-        en: 'Adds CSS Color 4 alias parsing, tightens assertion overloads, type utilities, and shallow-merge contracts, and fixes color/path edge cases.',
+        zh: '完善 CSS Color 4 颜色解析（含 oklch 与现代空格语法），新增 DeepReadonly 并收紧断言重载、类型工具与浅合并契约。',
+        en: 'Expands CSS Color 4 parsing (including oklch and modern space syntax), adds DeepReadonly, and tightens assertion overloads, type utilities, and shallow-merge contracts.',
       },
       highlights: [
         {
           label: {
-            zh: 'CSS Color 4 解析与断言契约收紧',
-            en: 'CSS Color 4 parsing and tightened assertion contracts',
+            zh: 'CSS Color 4 颜色解析（含 oklch 与现代空格语法）与 DeepReadonly',
+            en: 'CSS Color 4 parsing (oklch & modern space syntax) and DeepReadonly',
           },
           content: {
-            zh: '支持 CSS Color 4 的 `rgb`/`rgba` 与 `hsl`/`hsla` 别名语法解析；收紧标量断言重载、类型工具与浅合并契约，并修复颜色解析与属性路径边界缺陷。',
-            en: 'Supports CSS Color 4 `rgb`/`rgba` and `hsl`/`hsla` alias syntax, tightens assertion overloads, type utilities, and shallow-merge contracts, and fixes color and property-path edge cases.',
+            zh: '`parseStaticCssColor` 支持 `oklch(...)`、现代空格 `rgb`/`rgba`/`hsl`/`hsla` 混用单位与 `none` 分量；新增递归只读类型 `DeepReadonly<T>`，并收紧标量断言重载、类型工具与浅合并契约。',
+            en: '`parseStaticCssColor` now supports `oklch(...)` plus modern space-separated `rgb`/`rgba`/`hsl`/`hsla` mixed units and `none` components; adds `DeepReadonly<T>` and tightens assertion overloads, type utilities, and shallow-merge contracts.',
           },
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.2',
+          date: '2026-12-31',
+          summary: {
+            zh: '支持 CSS Color 4 oklch 与现代空格语法解析，新增 DeepReadonly 类型工具',
+            en: 'Add CSS Color 4 oklch and modern space-syntax parsing plus DeepReadonly utility type',
+          },
+          items: [
+            {
+              label: {
+                zh: 'parseStaticCssColor 支持 oklch(...) 与现代空格颜色语法',
+                en: 'Support oklch(...) and modern space color syntax in parseStaticCssColor',
+              },
+              content: {
+                zh: '补齐 CSS Color 4 `oklch(L C H [/ a])` 解析（超 sRGB 色域夹紧至 `[0, 1]`），扩展现代空格 `rgb`/`rgba`/`hsl`/`hsla` 混用单位与 `none` 分量，旧逗号语法保持严格校验。',
+                en: 'Adds CSS Color 4 `oklch(L C H [/ a])` parsing (clamping out-of-sRGB channels to `[0, 1]`) and modern space-separated `rgb`/`rgba`/`hsl`/`hsla` mixed units and `none` components while keeping legacy comma syntax strictly validated.',
+              },
+            },
+            {
+              label: {
+                zh: '新增递归只读类型 DeepReadonly<T>',
+                en: 'Add recursive readonly utility type DeepReadonly<T>',
+              },
+              content: {
+                zh: '公开导出支持对象、数组、元组及 `Map`/`Set` 的递归只读工具类型 `DeepReadonly<T>`。',
+                en: 'Exports recursive `DeepReadonly<T>` covering objects, arrays, tuples, `Map`, and `Set`.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.1',
           date: '2026-12-27',
@@ -63,22 +93,52 @@ export const kernelV06: Release = {
       stableDate: null,
       version: 'v0.6',
       description: {
-        zh: '新增 NumericRange 与旋转椭圆解析外接盒/矩形相交原语，并修复轮廓倒角、圆弧与求交边界。',
-        en: 'Adds NumericRange and rotated-ellipse bounds/intersection primitives, and fixes contour chamfer, arc, and numerical edge cases.',
+        zh: '新增二维曲线插值与阶梯展开、vector2.toAngleDegrees、NumericRange 与旋转椭圆解析原语，并修复轮廓圆弧与数值边界。',
+        en: 'Adds 2D curve interpolation and step expansion, vector2.toAngleDegrees, NumericRange, and rotated-ellipse primitives, while fixing contour arc and numerical edge cases.',
       },
       highlights: [
         {
           label: {
-            zh: '新增 NumericRange 与旋转椭圆几何原语',
-            en: 'Add NumericRange and rotated-ellipse geometry primitives',
+            zh: '新增二维曲线插值/阶梯展开与几何原语',
+            en: 'Add 2D curve interpolation/step expansion and geometry primitives',
           },
           content: {
-            zh: '导出通用一维数值区间类型 `NumericRange`，并新增旋转椭圆解析外接盒与矩形相交原语；统一轮廓圆弧省略扫描方向时的默认判定并修复倒角/求交数值边界。',
-            en: 'Exports the `NumericRange` 1D interval type and adds analytic rotated-ellipse bounding-box and rectangle-intersection primitives, while unifying omitted-sweep contour arc defaults and fixing chamfer/intersection edge cases.',
+            zh: '下沉 `CurveInterpolation`、`InterpolatedCurveStep`、`expandStepPoints`、`cardinalToCubic`、`basisToSteps`、`monotoneToCubic`、`naturalToCubic` 与 `interpolate` 供跨包复用；新增 `vector2.toAngleDegrees`、`NumericRange` 及旋转椭圆解析外接盒/相交原语。',
+            en: 'Adds reusable `CurveInterpolation`, `InterpolatedCurveStep`, `expandStepPoints`, `cardinalToCubic`, `basisToSteps`, `monotoneToCubic`, `naturalToCubic`, and `interpolate` algorithms alongside `vector2.toAngleDegrees`, `NumericRange`, and rotated-ellipse bounds/intersection primitives.',
           },
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.2',
+          date: '2026-12-31',
+          summary: {
+            zh: '下沉二维曲线插值与阶梯展开算法并新增 vector2.toAngleDegrees',
+            en: 'Add 2D curve interpolation/step expansion algorithms and vector2.toAngleDegrees',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增二维曲线插值与阶梯展开算法',
+                en: 'Add 2D curve interpolation and step expansion algorithms',
+              },
+              content: {
+                zh: '公开 `CurveInterpolation` 枚举常量、`InterpolatedCurveStep` 类型及 `expandStepPoints`、`cardinalToCubic`、`basisToSteps`、`monotoneToCubic`、`naturalToCubic`、`interpolate` 纯几何函数。',
+                en: 'Exports `CurveInterpolation`, `InterpolatedCurveStep`, `expandStepPoints`, `cardinalToCubic`, `basisToSteps`, `monotoneToCubic`, `naturalToCubic`, and `interpolate` pure geometry functions.',
+              },
+            },
+            {
+              label: {
+                zh: '新增 vector2.toAngleDegrees 角度换算原语',
+                en: 'Add vector2.toAngleDegrees angle conversion primitive',
+              },
+              content: {
+                zh: '与 `vector2.fromAngleDegrees` 成对提供屏幕坐标系角度换算（返回 `(-180, 180]` 度）。',
+                en: 'Pairs with `vector2.fromAngleDegrees` to compute screen-space vector angles in `(-180, 180]` degrees.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.1',
           date: '2026-12-27',
@@ -116,10 +176,20 @@ export const kernelV06: Release = {
       stableDate: null,
       version: 'v0.6',
       description: {
-        zh: '提供无槽位文本块测量、路径标签自动翻正与强类型参数契约，并收敛 Schema、错误码与节点圆角设计。',
-        en: 'Adds slotless text-block measurement, upright path labels, and typed provider params schemas while tightening schemas, error codes, and node corner radius.',
+        zh: '落地全局 Theme/Token/Defaults/Classes 样式体系与复合默认通道，提供无槽位文本块测量与路径标签自动翻正，并收敛公开导出与 Schema 契约。',
+        en: 'Introduces the global Theme/Token/Defaults/Classes style system and composite default channels alongside slotless text-block measurement, upright path labels, and tightened exports/schemas.',
       },
       highlights: [
+        {
+          label: {
+            zh: 'BREAKING：全局 Theme、抽象 Token、$token 引用与 Defaults/Classes 体系（ADR-005 ~ ADR-008）',
+            en: 'BREAKING: global Theme, abstract Tokens, $token refs, and Defaults/Classes system (ADR-005 ~ ADR-008)',
+          },
+          content: {
+            zh: '确立 `IRScene.theme = { name?, mode?, tokens?, dark?, defaults?, classes? }` 单一顶层视觉入口与 7 大闭合抽象 Token 域，落地 `$color.*` / `$palette.*` / `$spacing.*` / `$radius.*` / `$stroke.*` / `$font.*` / `$shadow.*` 点分引用与排 `$` 校验、`theme.defaults`（含 `position` 与 `path.mark` 通道）、`theme.classes`、元素 `class` 及 `"namespace:type"` 复合默认通道（`CompositeDefinition.defaultsSchema`）。同步移除 `IRScope.theme`、`withTheme`、裸 `ShadowPreset`、`PresetDropShadowSchema`、`CoreSemanticColors`、`CanonicalThemeColors`、`ThemeTokenOverrides` 与 `MergedScopeDefaults`。',
+            en: 'Establishes `IRScene.theme = { name?, mode?, tokens?, dark?, defaults?, classes? }` as the single top-level visual entry with 7 closed abstract token domains, `$token` dot-path references with `$`-guard validation, `theme.defaults` (including `position` and `path.mark`), `theme.classes`, element `class`, and `"namespace:type"` composite default channels (`CompositeDefinition.defaultsSchema`). Removes `IRScope.theme`, `withTheme`, bare `ShadowPreset`, `PresetDropShadowSchema`, `CoreSemanticColors`, `CanonicalThemeColors`, `ThemeTokenOverrides`, and `MergedScopeDefaults`.',
+          },
+        },
         {
           label: {
             zh: '复合组件无槽位文本块测量契约（ADR-001）',
@@ -152,6 +222,56 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.2',
+          date: '2026-12-31',
+          summary: {
+            zh: '全局 Theme/Token/Defaults/Classes 与复合默认通道落地，规范命名与公开面收敛',
+            en: 'Global Theme/Token/Defaults/Classes, composite default channels, canonical naming, and export tightening',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：全局 Theme 结构、7 大抽象 Token 域与 $token 全链路解析（ADR-005 / ADR-006）',
+                en: 'BREAKING: global Theme structure, 7 abstract Token domains, and $token resolution (ADR-005 / ADR-006)',
+              },
+              content: {
+                zh: '升级 `IRScene.theme` 支持 `tokens` / `dark` 与 `ThemeDefinition` 返回 `ThemeOverrides`，导出 `CanonicalThemeTokens` 与闭合档位类型；按值原语接入 `$color.*` / `$palette.*` / `$spacing.*` / `$radius.*` / `$stroke.*` / `$font.*` / `$shadow.*` 并禁止普通颜色/字体以 `$` 开头。迁移：移除 `IRScope.theme`、`withTheme`、裸 `ShadowPreset`（改用 `$shadow.*`）与 `PresetDropShadowSchema`，上层改读 `context.theme.tokens`。',
+                en: 'Upgrades `IRScene.theme` with `tokens`/`dark` and `ThemeOverrides`, exports `CanonicalThemeTokens` and closed scale types, and enables `$token` refs across value primitives with `$`-prefix guards. Migration: remove `IRScope.theme`, `withTheme`, bare `ShadowPreset` (use `$shadow.*`), and `PresetDropShadowSchema`; read `context.theme.tokens` instead of `colors`.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：全局 theme.defaults、Token 驱动内置风格、defaults.position 与 path.mark（ADR-007）',
+                en: 'BREAKING: global theme.defaults, Token-driven built-in defaults, defaults.position, and path.mark (ADR-007)',
+              },
+              content: {
+                zh: '抽象 `StyleDefaultsSchema` / `MergedStyleDefaults` 并接入 `theme.defaults`、`defaults.position`（含 `$spacing.*` 定位距离）与独立 `defaults.path.mark` 通道；内置默认风格改由抽象 Token 驱动（透明底 + `$color.foreground.primary` 描边 + `1px` 线宽 + `$radius.md` 圆角）；`Scope.defaults.reset` 仅重置 Scope 链路并回落 `theme.defaults`。',
+                en: 'Introduces `StyleDefaultsSchema`/`MergedStyleDefaults` with `theme.defaults`, `defaults.position` (supporting `$spacing.*`), and dedicated `defaults.path.mark`; switches built-in defaults to Token-driven styling (transparent fill, `$color.foreground.primary` stroke, `1px` width, `$radius.md` radius); scopes `reset` to the Scope chain falling back to `theme.defaults`.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：全局 theme.classes、元素 class 与 namespace:type 复合默认通道（ADR-008）',
+                en: 'BREAKING: global theme.classes, element class, and namespace:type composite defaults (ADR-008)',
+              },
+              content: {
+                zh: '新增 `theme.classes`、元素 `class`（Core 保留实例字段）、`Scope.class` 按 `reset → class → defaults` 向下级联、`"namespace:type"` 复合默认通道（`CompositeDefinition.defaultsSchema`、`ScopeResetSchema`）及只读 `ScenePrimitiveBase.classes`；`CompositeContext` 新增 `classes` 与 `compositeDefaults`。',
+                en: 'Adds `theme.classes`, element `class` (reserved Core instance field), `Scope.class` cascading (`reset → class → defaults`), `"namespace:type"` composite default channels (`CompositeDefinition.defaultsSchema`, `ScopeResetSchema`), readonly `ScenePrimitiveBase.classes`, and `CompositeContext.{classes,compositeDefaults}`.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：收敛公开导出面、统一规范命名并修复编译/级联缺陷',
+                en: 'BREAKING: tighten public exports, unify canonical naming, and fix compile/cascade bugs',
+              },
+              content: {
+                zh: '将主题令牌与路径标签参数类型统一命名为 `CanonicalThemeTokens` / `InputPathLabelPlacement`；收敛根导出面并修复主题级联、等宽字体估算、多图元节点类载体、路径解析与边界诊断隔离缺陷；补齐随包 `retikz-core` Skill 主题/明暗分流指南与示例。',
+                en: 'Unifies naming to `CanonicalThemeTokens` and `InputPathLabelPlacement`, tightens root exports, fixes theme cascade, monospace estimation, multi-primitive node class carriers, path resolution, and boundary diagnostic isolation, and updates the bundled `retikz-core` Skill guide.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.1',
           date: '2026-12-27',
@@ -199,10 +319,20 @@ export const kernelV06: Release = {
       stableDate: null,
       version: 'v0.6',
       description: {
-        zh: '接入 CompositeLayoutContext.measureTextBlock，改用真实会话提交身份并修复 Weave 增量失效边界。',
-        en: 'Wires CompositeLayoutContext.measureTextBlock, adopts real session commit identities, and fixes Weave incremental invalidation edge cases.',
+        zh: '贯通全局 theme.defaults/classes、元素 class 级联与复合默认上下文，接入 measureTextBlock，移除遗留编译距离/字号选项并修复增量失效边界。',
+        en: 'Wires global theme.defaults/classes, element class cascading, composite default contexts, and measureTextBlock while removing legacy compile size/distance options and fixing incremental invalidation.',
       },
       highlights: [
+        {
+          label: {
+            zh: 'BREAKING：贯通 Theme/Classes 级联与复合默认上下文并移除遗留编译选项',
+            en: 'BREAKING: wire Theme/Classes cascading and composite defaults; remove legacy compile options',
+          },
+          content: {
+            zh: '贯通 `theme.defaults`、`theme.classes`、元素 `class` 与 `Composite` 复合默认上下文（移除 `withTheme`）；移除 `CompileOptions.{fontSize,labelDistance,nodeDistance}`（改由主题 Token 与 `defaults` 驱动），并将增量更新策略命名统一为 `ReconcilerUpdatePolicy` / `updatePolicy`。',
+            en: 'Wires `theme.defaults`, `theme.classes`, element `class`, and composite default contexts (removing `withTheme`); removes `CompileOptions.{fontSize,labelDistance,nodeDistance}` in favor of theme tokens and `defaults`; renames `ReconcilerUpdateStrategy`/`updateStrategy` to `ReconcilerUpdatePolicy`/`updatePolicy`.',
+          },
+        },
         {
           label: {
             zh: 'BREAKING：收敛根导出、错误透传与会话提交身份',
@@ -215,6 +345,36 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.2',
+          date: '2026-12-31',
+          summary: {
+            zh: '贯通 Theme/Classes 级联与复合默认上下文，移除遗留编译选项并统一 updatePolicy 命名',
+            en: 'Wire Theme/Classes cascading and composite defaults, remove legacy compile options, and rename to updatePolicy',
+          },
+          items: [
+            {
+              label: {
+                zh: '贯通类样式级联、Composite 复合默认上下文并修复增量缓存与致命路径归属',
+                en: 'Wire class cascading and composite defaults; fix cache invalidation and fatal probe paths',
+              },
+              content: {
+                zh: '贯通 `theme.defaults`、`theme.classes`、元素 `class` 级联与 `CompositeContext.{classes,compositeDefaults}`；修复 Path 类变更缓存失效、复合试算致命错误归属及增量诊断隔离问题。',
+                en: 'Wires `theme.defaults`, `theme.classes`, element `class` cascading, and `CompositeContext.{classes,compositeDefaults}`; fixes Path class cache invalidation, composite fatal probe attribution, and incremental diagnostic isolation.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：移除 CompileOptions.{fontSize,labelDistance,nodeDistance} 并统一 ReconcilerUpdatePolicy 命名',
+                en: 'BREAKING: remove CompileOptions.{fontSize,labelDistance,nodeDistance} and rename to ReconcilerUpdatePolicy',
+              },
+              content: {
+                zh: '移除 `CompileOptions.{fontSize,labelDistance,nodeDistance}` 与 `withTheme`（迁移至 `theme.tokens.font.size`、`defaults.node.label.distance` 与 `defaults.position.distance`）；将 `ReconcilerUpdateStrategy` / `updateStrategy` 重命名为 `ReconcilerUpdatePolicy` / `updatePolicy`。',
+                en: 'Removes `CompileOptions.{fontSize,labelDistance,nodeDistance}` and `withTheme` (migrate to `theme.tokens.font.size`, `defaults.node.label.distance`, and `defaults.position.distance`); renames `ReconcilerUpdateStrategy`/`updateStrategy` to `ReconcilerUpdatePolicy`/`updatePolicy`.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.1',
           date: '2026-12-27',
@@ -252,10 +412,20 @@ export const kernelV06: Release = {
       stableDate: null,
       version: 'v0.6',
       description: {
-        zh: '重构 SVG 与 Canvas emit/runtime 纵向分层架构，引入 SvgOutputMode 精简离线静态导出并统一双后端水合、动画与导出契约。',
-        en: 'Restructures SVG and Canvas into layered emit/runtime architectures, introduces SvgOutputMode for standalone static exports, and aligns dual-backend hydration, animation, and export contracts.',
+        zh: '重构 SVG 与 Canvas emit/runtime 分层架构，引入 SvgOutputMode 静态导出与 Canvas 单帧状态追踪热路径优化，并补齐离屏合成与主题监听。',
+        en: 'Restructures SVG/Canvas emit/runtime layers, introduces SvgOutputMode static export and Canvas per-frame state tracking optimizations, and adds offscreen compositing and theme observation.',
       },
       highlights: [
+        {
+          label: {
+            zh: 'Canvas 单帧状态追踪热路径优化与离屏半透明合成（ADR-004）',
+            en: 'Canvas per-frame state tracking optimizations and offscreen alpha compositing (ADR-004)',
+          },
+          content: {
+            zh: '引入 Canvas 2D 单帧状态镜像、按需 `save`/`restore`、纯直角矩形快路径与 Node 模块缓存，并优化 SVG 静态序列化及 Canvas 热路径；补齐跨 ShadowRoot 祖先主题监听、同时含填充与描边的半透明图元离屏合成及 SVG 锥形渐变动态色标告警；确保 `ScenePrimitiveBase.classes` 与 SVG DOM `class` 隔离。',
+            en: 'Adds Canvas 2D per-frame state tracking, scoped `save`/`restore`, direct rect fast-paths, and Node module caching alongside SVG serialization and Canvas hot-path optimizations; adds cross-ShadowRoot ancestor theme observation, offscreen compositing for translucent filled+stroked primitives, SVG conic gradient dynamic-stop warnings, and SVG DOM isolation for `ScenePrimitiveBase.classes`.',
+          },
+        },
         {
           label: {
             zh: 'BREAKING：以 SvgOutputMode 取代 reusePaths（ADR-003）',
@@ -288,6 +458,46 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.2',
+          date: '2026-12-31',
+          summary: {
+            zh: 'Canvas 单帧状态追踪优化、离屏半透明合成、祖先主题监听与 defaultFontFamily 移除',
+            en: 'Canvas per-frame state tracking, offscreen translucent compositing, ancestor theme observation, and defaultFontFamily removal',
+          },
+          items: [
+            {
+              label: {
+                zh: 'Canvas 2D 单帧状态追踪、按需隔离、Node 模块缓存与热路径优化（ADR-004）',
+                en: 'Canvas 2D per-frame state tracking, scoped isolation, Node module caching, and hot-path optimizations (ADR-004)',
+              },
+              content: {
+                zh: '落地 Canvas 单帧状态去重、按需 `save`/`restore`、直角矩形 `fillRect`/`strokeRect` 快路径与 `@retikz/render/canvas-node` 模块缓存；减少 SVG 静态构建中间对象与正则开销并跳过 Canvas 恒等透明度作用域。',
+                en: 'Implements Canvas per-frame state deduplication, scoped `save`/`restore`, direct `fillRect`/`strokeRect` fast-paths, and `@retikz/render/canvas-node` module caching; cuts SVG static build allocations and skips Canvas identity opacity scopes.',
+              },
+            },
+            {
+              label: {
+                zh: '补齐 Canvas 祖先主题监听、半透明离屏合成、SVG 锥形渐变告警与类 DOM 隔离',
+                en: 'Add Canvas ancestor theme observation, translucent offscreen compositing, SVG conic warnings, and class DOM isolation',
+              },
+              content: {
+                zh: '扩展 Canvas 主题观察至跨 ShadowRoot 祖先链与文档根，为同时含可见填充与描边的半透明图元提供按需离屏合成，为 SVG 动态色标锥形渐变发射 `onWarn` 告警；确保 `ScenePrimitiveBase.classes` 不泄漏至 SVG DOM `class`；修复 Canvas 渐变降级与 SVG 透明阴影边界缺陷。',
+                en: 'Extends Canvas theme observation across ShadowRoot ancestors and document root, adds on-demand offscreen compositing for translucent filled+stroked primitives, emits `onWarn` for dynamic-stop SVG conic gradients, isolates `ScenePrimitiveBase.classes` from SVG DOM `class`, and fixes Canvas gradient fallback and SVG transparent shadow edge cases.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：移除 defaultFontFamily 选项并统一水合配置命名',
+                en: 'BREAKING: remove defaultFontFamily option and unify hydration config naming',
+              },
+              content: {
+                zh: '移除 SVG 与 Canvas 的 `defaultFontFamily` 配置选项（改由 Theme 字体 Token 与静态 SVG 自动主字体提升承担），并同步收敛水合配置命名。',
+                en: 'Removes `defaultFontFamily` from SVG and Canvas options (superseded by theme font tokens and static SVG dominant-font hoisting) and unifies hydration config naming.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.1',
           date: '2026-12-27',
@@ -335,10 +545,20 @@ export const kernelV06: Release = {
       stableDate: null,
       version: 'v0.6',
       description: {
-        zh: 'renderToSvg 透传 output.mode，支持确定性离线静态 SVG 导出，并修复挂载销毁顺序与工厂展开边界。',
-        en: 'Forwards output.mode in renderToSvg for deterministic static SVG exports and fixes mount/destroy order and factory expansion edge cases.',
+        zh: '支持新版全局 Theme 与元素 class，renderToSvg 透传 output.mode，移除隐式字体回退并修复运行时发布与挂载边界。',
+        en: 'Supports the new global Theme and element class, forwards output.mode in renderToSvg, removes implicit font fallback, and fixes runtime publish and mount edge cases.',
       },
       highlights: [
+        {
+          label: {
+            zh: '接入全局 Theme/Classes 并修复 onPublish 异常状态分叉',
+            en: 'Adopt global Theme/Classes and fix onPublish exception state divergence',
+          },
+          content: {
+            zh: '透传新版 `IRScene.theme`（`tokens`/`dark`/`defaults`/`classes`）与元素 `class`，移除 `IRScope.theme` 与文本测量对 `document.body` 计算字体的隐式回退，并修复 `onPublish` 抛错后的运行时版本分叉。',
+            en: 'Forwards the new `IRScene.theme` (`tokens`/`dark`/`defaults`/`classes`) and element `class`, removes `IRScope.theme` and implicit `document.body` computed font fallback, and fixes runtime version divergence after `onPublish` throws.',
+          },
+        },
         {
           label: {
             zh: 'renderToSvg 支持 output.mode',
@@ -351,6 +571,36 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.2',
+          date: '2026-12-31',
+          summary: {
+            zh: '支持新版全局 Theme/class，移除隐式字体回退并修复 onPublish 异常分叉',
+            en: 'Support global Theme/class, remove implicit font fallback, and fix onPublish divergence',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：透传新版 IRTheme/class，移除 Scope theme 与 document.body 隐式字体回退',
+                en: 'BREAKING: forward new IRTheme/class; remove Scope theme and document.body font fallback',
+              },
+              content: {
+                zh: '透传新版 `IRScene.theme` 与元素 `class`，同步移除 `Scope` 上的 `theme` 字段、遗留字号/间距编译选项及文本测量对 `document.body` 的隐式字体回退；统一 `updatePolicy` 命名。',
+                en: 'Forwards the new `IRScene.theme` and element `class`, removes `theme` on `Scope`, legacy size/distance compile options, and implicit `document.body` font fallback in text measurement, and adopts `updatePolicy` naming.',
+              },
+            },
+            {
+              label: {
+                zh: '修复 onPublish 异常后的运行时版本分叉',
+                en: 'Fix runtime version divergence after onPublish throws',
+              },
+              content: {
+                zh: '确保 `onPublish` 回调抛出异常时运行时内部版本与提交状态保持一致。',
+                en: 'Keeps runtime version and commit state consistent when an `onPublish` callback throws.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.1',
           date: '2026-12-27',
@@ -388,10 +638,20 @@ export const kernelV06: Release = {
       stableDate: null,
       version: 'v0.6',
       description: {
-        zh: '上提 Tier 2 可嵌入组件协议类型，补齐 StepLabel.keepUpright 并修复重挂载、首帧试编与事件透传边界。',
-        en: 'Hoists Tier 2 embeddable component protocol types, adds StepLabel.keepUpright, and fixes remount, initial probe, and event-forwarding edge cases.',
+        zh: '接入全局 Theme/Defaults 与图元 className，移除 Layout.rootScope 与 Scope.theme，并补齐 StepLabel.keepUpright 与挂载诊断修复。',
+        en: 'Adopts global Theme/Defaults and element className, removes Layout.rootScope and Scope.theme, and adds StepLabel.keepUpright alongside mount/diagnostic fixes.',
       },
       highlights: [
+        {
+          label: {
+            zh: 'BREAKING：图元 className 映射、新版 Theme 透传与移除 Layout.rootScope / Scope.theme',
+            en: 'BREAKING: element className mapping, new Theme pass-through, and removal of Layout.rootScope / Scope.theme',
+          },
+          content: {
+            zh: '`<Node>` / `<Path>` / `<Draw>` / `<Scope>` 新增 `className?: IRClassValue` 映射至 IR `class`（与 `<Layout className>` 隔离）；`<Layout theme>` 与 `<ThemeProvider theme>` 透传新版 `IRTheme`；移除 `<Layout rootScope>` 与 `<Scope theme>`，并将增量策略属性统一为 `updatePolicy`。',
+            en: 'Adds `className?: IRClassValue` on `<Node>`/`<Path>`/`<Draw>`/`<Scope>` mapping to IR `class` (isolated from `<Layout className>`), forwards the new `IRTheme` on `<Layout>` and `<ThemeProvider>`, removes `<Layout rootScope>` and `<Scope theme>`, and renames `updateStrategy` to `updatePolicy`.',
+          },
+        },
         {
           label: {
             zh: 'StepLabel 支持 keepUpright 并上提 Tier 2 可嵌入协议类型',
@@ -404,6 +664,46 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.2',
+          date: '2026-12-31',
+          summary: {
+            zh: '图元 className 映射、移除 Layout.rootScope/Scope.theme 并修复主题崩溃与首帧诊断',
+            en: 'Element className mapping, removal of Layout.rootScope/Scope.theme, and theme/diagnostic fixes',
+          },
+          items: [
+            {
+              label: {
+                zh: '图元组件新增 className 并接入新版全局 IRTheme（ADR-005 ~ ADR-008）',
+                en: 'Add element className and adopt new global IRTheme (ADR-005 ~ ADR-008)',
+              },
+              content: {
+                zh: '`<Node>` / `<Path>` / `<Draw>` / `<Scope>` 支持 `className?: IRClassValue` 并映射至 IR `class`；`<Layout>` 与 `<ThemeProvider>` 使用 `mergeThemes` 递归合并 `tokens`/`dark`/`defaults`/`classes`。',
+                en: 'Adds `className?: IRClassValue` mapping to IR `class` on `<Node>`/`<Path>`/`<Draw>`/`<Scope>`; merges nested `tokens`/`dark`/`defaults`/`classes` via `mergeThemes` on `<Layout>` and `<ThemeProvider>`.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：移除 Layout.rootScope、Scope.theme 并统一 updatePolicy 命名',
+                en: 'BREAKING: remove Layout.rootScope and Scope.theme; rename to updatePolicy',
+              },
+              content: {
+                zh: '移除 `<Layout rootScope>`（迁移至 `theme.defaults`）与 `<Scope theme>`，不再隐式插入根 `<Scope>`；同步将 `updateStrategy` 属性重命名为 `updatePolicy`。',
+                en: 'Removes `<Layout rootScope>` (migrate to `theme.defaults`) and `<Scope theme>` without inserting an implicit root `<Scope>`, and renames `updateStrategy` to `updatePolicy`.',
+              },
+            },
+            {
+              label: {
+                zh: '修复已挂载非法主题崩溃、首帧诊断漏报与嵌入异常包装',
+                en: 'Fix mounted invalid-theme crash, missing initial diagnostics, and embed error wrapping',
+              },
+              content: {
+                zh: '修复组件已挂载后切换非法主题导致的崩溃、首帧编译诊断漏报及嵌入子组件异常包装边界问题。',
+                en: 'Fixes crashes when switching to an invalid theme after mount, missed initial-frame diagnostics, and embedded child exception wrapping.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.1',
           date: '2026-12-27',
@@ -457,6 +757,26 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.2',
+          date: '2026-12-31',
+          summary: {
+            zh: '随 Kernel 0.6.0-alpha.2 同步版本并完成内部模块结构拆分',
+            en: 'Lockstep bump with Kernel 0.6.0-alpha.2 and internal module restructuring',
+          },
+          items: [
+            {
+              label: {
+                zh: '随 Kernel 组同步发布并重构内部 SVG lowering 模块分层',
+                en: 'Lockstep release with Kernel group and internal SVG lowering layering cleanup',
+              },
+              content: {
+                zh: '随 Kernel `0.6.0-alpha.2` 同步版本，拆分超长 MathJax SVG 解析与下沉模块并保持公开 API 与行为兼容。',
+                en: 'Lockstep version bump with Kernel `0.6.0-alpha.2`, restructuring internal MathJax SVG parsing and lowering modules with no public API changes.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.1',
           date: '2026-12-27',
