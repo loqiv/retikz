@@ -1081,8 +1081,6 @@ const translations: Partial<Record<string, string>> = {
     'Overrides initial placement for a single tick label; defaults to outward normal placement when omitted',
   '标签布局策略，省略时按二维包围盒避让':
     'Tick label layout policy; defaults to 2D bounding-box avoidance when omitted',
-  是否应用引导配置中的轴交点刻度与标签策略:
-    'Whether to apply axis-crossing tick and label policies from the guide config',
   '标题未指定旋转或方向时使用的角度（度）':
     'Fallback title rotation in degrees when neither rotate nor orientation is specified',
   // Position Adjustment flat contract

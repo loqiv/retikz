@@ -1339,7 +1339,7 @@ export type AxisTickLabelPlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={153}>AxisGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={151}>AxisGeometry</ApiSourceLink>
 
 **Common members**
 
@@ -1347,7 +1347,6 @@ export type AxisTickLabelPlacement = Readonly<{
 
 | Member                            | Type                                                                 | Default | Description                                                                                                                                                         |
 | --------------------------------- | -------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readonly allowCrossing?`         | `boolean`                                                            | —       | Whether to apply axis-crossing tick and label policies from the guide config                                                                                        |
 | `readonly baseline`               | `ReadonlyArray<PathCommand> \| null`                                 | —       | Axis baseline path; `null` omits only the baseline                                                                                                                  |
 | `readonly placeTickLabel?`        | `(context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement` | —       | Pure, repeatable placement callback invoked during initial placement, candidate rotation, re-measurement, and staggering; omits to use near-axis endpoint alignment |
 | `readonly sampleAt`               | `(mappedValue: MappedRoleValue) => AxisPointFrame \| null`           | —       | Samples a frame by mapped scale value; returns `null` to skip that tick                                                                                             |

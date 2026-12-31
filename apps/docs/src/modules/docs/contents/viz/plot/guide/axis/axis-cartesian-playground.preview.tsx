@@ -17,8 +17,6 @@ export type AxisCartesianPlaygroundValues = {
   minorStep: '1' | '2.5';
   avoidMode: 'auto' | 'stagger' | 'ellipsis' | 'wrap' | 'hide-greedy' | 'hide-parity' | 'none';
   overflow: 'flush' | 'allow' | 'hide';
-  crossingLabel: 'hide' | 'corner' | 'show';
-  corner: 'bottom-left' | 'top-left' | 'top-right' | 'bottom-right';
   showArrow: boolean;
 };
 
@@ -117,12 +115,6 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
 
   if (values.scene === 'continuous-origin') {
     const arrow = values.showArrow ? { positive: { shape: 'stealth' as const, length: 7 } } : undefined;
-    const crossing = {
-      value: 0,
-      tick: 'hide' as const,
-      label: values.crossingLabel,
-      ...(values.crossingLabel === 'corner' ? { corner: values.corner } : {}),
-    };
 
     return (
       <Plot rows={axisCartesianPlaygroundRows} width={380} height={260}>
@@ -137,7 +129,6 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
           placement={{ kind: 'origin', origin: 0, tickSide: 'bottom' }}
           line={arrow ? { arrow } : undefined}
           ticks={ticks}
-          crossing={crossing}
           grid={grid}
           title={{ text: 'x', placement: 'at-end' }}
         />
@@ -146,7 +137,6 @@ const renderContinuousScene = (values: AxisCartesianPlaygroundValues) => {
           placement={{ kind: 'origin', origin: 0, tickSide: 'left' }}
           line={arrow ? { arrow } : undefined}
           ticks={{ values: [0, 10, 20, 30] }}
-          crossing={{ value: 0, tick: 'hide', label: 'hide' }}
           title={{ text: 'y', placement: 'at-end', orientation: 'horizontal' }}
         />
       </Plot>

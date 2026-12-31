@@ -20,7 +20,13 @@ import {
 import type { Cartesian1DDirection, IRPlotAxisGuide } from '../../../schemas';
 import { Cartesian1DDirectionKeyword, Cartesian1DSchema } from '../../../schemas';
 import type { DimensionRole } from '../../../shared';
-import { assembleAxisLayout, axisShapeTickMarkOf, sampleAxisVisibleTicks, shapeTickMarkBoxOf } from '../../guide';
+import {
+  assembleAxisLayout,
+  axisShapeTickMarkOf,
+  detectAxisCrossings,
+  sampleAxisVisibleTicks,
+  shapeTickMarkBoxOf,
+} from '../../guide';
 import { buildCartesian1DAxisGeometry, buildCartesianAxisGeometry } from './axis';
 
 /** 笛卡尔（2D / 1D）轴溢出反馈到 plotArea 的最大收敛轮数 */
@@ -285,15 +291,22 @@ export const layoutCartesian2DCoordinate = (ctx: CoordinateLayoutContext): Coord
       const projectX = remapProvisionalScale(xProvisional, xRange, xFixed);
       const projectY = remapProvisionalScale(yProvisional, yRange, yFixed);
       const guideFrame = cartesianGuideFrameOf({ x: projectX.range, y: projectY.range }, ctx.roleRanges, plotArea);
-      const layouts = ctx.axes.map(({ guide, candidateTicks }, axisIndex) => {
+      const projected = ctx.axes.map(({ guide, candidateTicks }) => {
         if (guide.dimension !== 'x' && guide.dimension !== 'y') return null;
         const axisScale = guide.dimension === 'x' ? projectX : projectY;
         const visibleTicks = sampleAxisVisibleTicks(candidateTicks, guide.ticks, value => axisScale.map(value));
         const geometry = buildCartesianAxisGeometry(guide, guideFrame, projectX, projectY);
-        return assembleAxisLayout(guide, visibleTicks, axisScale, geometry, {
+        return { guide, ticks: visibleTicks, scale: axisScale, geometry };
+      });
+      const crossingsByAxis = detectAxisCrossings(projected);
+      const layouts = projected.map((entry, axisIndex) => {
+        if (entry === null) return null;
+        const crossings = crossingsByAxis[axisIndex];
+        return assembleAxisLayout(entry.guide, entry.ticks, entry.scale, entry.geometry, {
           ...ctx,
           includeTitle: false,
           baselineMeasureCache: baselineCaches[axisIndex],
+          ...(crossings.length > 0 ? { crossings } : {}),
         });
       });
 

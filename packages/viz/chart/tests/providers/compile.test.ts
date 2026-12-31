@@ -1356,7 +1356,7 @@ describe('注册回归编译', () => {
     const plotWrapTheme = definePlotTheme({
       name: 'low-wrap-combo',
       resolve: () => ({
-        defaults: { axis: { tickLabels: { layout: { avoid: [{ kind: 'wrap', separation: 4 }] } } } },
+        defaults: { axis: { tickLabels: { layout: { avoid: [{ kind: 'wrap', gap: 4 }] } } } },
       }),
     });
     const chartAutoResetTheme = defineChartTheme({

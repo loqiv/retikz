@@ -1500,7 +1500,7 @@ export type AxisTickLabelPlacement = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={153}>AxisGeometry</ApiSourceLink>
+#### <ApiSourceLink label={"AxisGeometry"} path={"packages/viz/plot/src/contract/guide/axis.ts"} startLine={151}>AxisGeometry</ApiSourceLink>
 
 **公共属性**
 
@@ -1508,7 +1508,6 @@ export type AxisTickLabelPlacement = Readonly<{
 
 | 成员                              | 类型                                                                 | 默认值 | 说明                                                                                             |
 | --------------------------------- | -------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------ |
-| `readonly allowCrossing?`         | `boolean`                                                            | —      | 是否应用引导配置中的轴交点刻度与标签策略                                                         |
 | `readonly baseline`               | `ReadonlyArray<PathCommand> \| null`                                 | —      | 轴基线路径，`null` 仅省略基线                                                                    |
 | `readonly placeTickLabel?`        | `(context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement` | —      | 无副作用幂等放置回调；在初始定位、候选角试算、重测与错行时均可重复调用，省略时按近轴端点公式放置 |
 | `readonly sampleAt`               | `(mappedValue: MappedRoleValue) => AxisPointFrame \| null`           | —      | 按比例尺映射值采样，返回 `null` 跳过该刻度                                                       |

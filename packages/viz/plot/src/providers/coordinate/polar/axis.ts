@@ -111,9 +111,6 @@ export const buildPolarAxisGeometry = (guide: IRPlotAxisGuide, frame: PolarCoord
   if (guide.placement?.kind === AxisPlacementKind.Origin) {
     throw new RetikzPlotError('plot: origin axis placement is only supported for cartesian axes');
   }
-  if (guide.crossing !== undefined && guide.crossing !== false) {
-    throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes');
-  }
 
   return guide.dimension === 'x' ? buildAngularAxisGeometry(guide, frame) : buildRadialAxisGeometry(guide, frame);
 };

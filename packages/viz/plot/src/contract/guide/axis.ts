@@ -143,8 +143,6 @@ type AxisGeometryBase = Readonly<{
   sampleAtRatio: (ratio: number) => AxisPointFrame | null;
   /** 无副作用幂等放置回调；在初始定位、候选角试算、重测与错行时均可重复调用，省略时按近轴端点公式放置 */
   placeTickLabel?: (context: AxisTickLabelPlacementContext) => AxisTickLabelPlacement;
-  /** 是否应用引导配置中的轴交点刻度与标签策略 */
-  allowCrossing?: boolean;
   /** 标题未指定旋转或方向时使用的角度（度） */
   titleFallbackRotation?: number;
 }>;

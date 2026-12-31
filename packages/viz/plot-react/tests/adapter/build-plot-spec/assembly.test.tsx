@@ -350,14 +350,7 @@ describe('buildPlotIR 装配', () => {
     const spec = buildPlotIR(
       <>
         <PathMark encodings={{ position: { x: { field: 'm' }, y: { field: 'r' } } }} />
-        <PlotAxis
-          dimension="y"
-          ticks={{ count: 5 }}
-          crossing={{ value: 0, tick: 'hide', label: 'hide' }}
-          tickLabels={false}
-          grid
-          id="yA"
-        />
+        <PlotAxis dimension="y" ticks={{ count: 5 }} tickLabels={false} grid id="yA" />
       </>,
       '__plot',
     );
@@ -367,7 +360,6 @@ describe('buildPlotIR 装配', () => {
         type: 'axis',
         dimension: 'y',
         ticks: { count: 5 },
-        crossing: { value: 0, tick: 'hide', label: 'hide' },
         tickLabels: false,
         grid: true,
         id: 'yA',

@@ -7,13 +7,7 @@ import type { AxisTickShapePlacement, CoordinateAxisLayout, TickSet } from '../.
 import { RetikzPlotError } from '../../error';
 import type { RotatedBox } from '../../geometry';
 import { buildRotatedBox, calculateRotatedNormalSpan, sampleTicksByDensity } from '../../geometry';
-import {
-  AxisTickDensityKind,
-  AxisTickMarkKind,
-  AxisTickShapeOrientation,
-  AxisTitleAnchor,
-  AxisTitleOrientation,
-} from '../../schemas';
+import { AxisTickDensityKind, AxisTickMarkKind, AxisTickShapeOrientation, AxisTitleOrientation } from '../../schemas';
 import type {
   IRPlotAxisGuide,
   IRPlotAxisLine,
@@ -211,7 +205,6 @@ export const axisTitleOf = (guide: IRPlotAxisGuide): IRPlotAxisTitle | null => {
     padding: guide.title.padding,
     placement: guide.title.placement,
     orientation: guide.title.orientation,
-    anchor: guide.title.anchor,
     shift: guide.title.shift,
     ...textStyleProps(guide.title),
   };
@@ -236,17 +229,8 @@ export const axisTitleRotationOf = (
   }
 };
 
-/** 结合锚点方向与切向计算轴标题文字样式 */
-export const axisTitleTextStyleOf = (title: IRPlotAxisTitle, tangent: Readonly<Vector2>): AxisTextStyle => {
-  const base = textStyleProps(title);
-  const anchor = title.anchor;
-  if (anchor === undefined || anchor === AxisTitleAnchor.Auto) return base;
-  if (anchor === AxisTitleAnchor.Center || Math.abs(tangent[0]) < Math.abs(tangent[1])) {
-    return { ...base, textAlign: 'middle' };
-  }
-  const textAlign = (anchor === AxisTitleAnchor.Start) === tangent[0] >= 0 ? 'start' : 'end';
-  return { ...base, textAlign };
-};
+/** 读取轴标题文字样式 */
+export const axisTitleTextStyleOf = (title: IRPlotAxisTitle): AxisTextStyle => textStyleProps(title);
 
 /** 按切向与法向偏移计算轴标题最终锚点坐标 */
 export const calculateShiftedAxisTitlePosition = (

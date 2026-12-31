@@ -9,10 +9,9 @@
     id: '用作轴 Scope id 和锚点目标的可选 guide id。',
     coordinateView: '该轴绑定的坐标视图 id；省略时使用组合默认视图。',
     zIndex: '生成轴 Scope 的 zIndex 覆盖；网格仍保持 grid 图层。',
-    placement: '自动、坐标原生边或直角原点放置。',
+    placement: '坐标原生边或直角原点放置；省略时自动推断。',
     line: '坐标轴基线；false 只隐藏基线，不隐藏刻度、标签与网格。',
     ticks: '刻度源与刻度 mark 样式。',
-    crossing: '两轴交点处刻度和标签的冲突策略。',
     tickLabels: '刻度标签开关、格式、样式与自适应布局。',
     title: '轴标题字符串或结构化标题配置。',
     grid: '是否在刻度位置绘制网格，及其投影目标。',
@@ -21,7 +20,7 @@
 
 ## AxisPlacementSchema
 
-<ZodSchema name="AxisPlacementSchema" description="自动、坐标原生边或直角原点轴放置联合。" />
+<ZodSchema name="AxisPlacementSchema" description="坐标原生边或直角原点轴放置联合（省略 placement 即自动推断）。" />
 
 ## AxisLineSchema
 
@@ -110,7 +109,6 @@
     kind: '自动旋转避让策略判别值。',
     angles: '按顺序尝试的非空候选旋转角列表（单位为度），省略时为 [0, -30, -45, -60, -90]。',
     recoverWhenFailed: '所有候选角仍重叠时是否保留旋转前的原始角度（默认 true；false 则提交最后一个候选角）。',
-    sampleSize: '用于选角的均匀抽样标签数（>= 2）；省略时检测全部标签。',
   }}
 />
 
@@ -134,7 +132,7 @@
   descriptions={{
     kind: '槽宽省略避让策略判别值。',
     maxLines: '最大排版行数（>= 1），默认 1（1 启用 nowrap 省略，>= 2 启用折行省略）。',
-    separation: '计算相邻标签可用宽度（槽宽）时预留的最小间距（用户坐标单位），默认 4。',
+    gap: '计算相邻标签可用宽度（槽宽）时预留的最小间距（用户坐标单位），默认 4。',
   }}
 />
 
@@ -145,7 +143,7 @@
   description="按相邻刻度间可用宽度（槽宽）自动折行且不加省略号。"
   descriptions={{
     kind: '槽宽折行避让策略判别值。',
-    separation: '计算相邻标签可用宽度（槽宽）时预留的最小间距（用户坐标单位），默认 4。',
+    gap: '计算相邻标签可用宽度（槽宽）时预留的最小间距（用户坐标单位），默认 4。',
   }}
 />
 
@@ -158,7 +156,7 @@
     kind: '重叠隐藏避让策略判别值。',
     strategy: '重叠隐藏策略（greedy 顺序贪心 / parity 均匀隔项隐藏），默认 greedy。',
     preserveEnds: '开放轴尽量保留首尾标签、闭合轴优先保留首项标签，默认 true。',
-    separation: '相邻标签包围盒之间判定为不重叠所需的最小间距（用户坐标单位），默认 0。',
+    gap: '相邻标签包围盒之间判定为不重叠所需的最小间距（用户坐标单位），默认 0。',
   }}
 />
 
@@ -177,14 +175,13 @@
 
 <ZodSchema
   name="AxisTitleSchema"
-  description="坐标轴标题文本、位置、锚点、偏移与样式。"
+  description="坐标轴标题文本、位置、偏移与样式。"
   descriptions={{
     text: '不得为空的标题文本块。',
     padding: '刻度标签带到标题中心的距离。',
     placement: '标题沿轴基线的关键词或归一化位置。',
     orientation: '标题旋转策略（auto 自动、horizontal 水平 0°、vertical 垂直 -90°、axis 沿轴切向）。',
     rotate: '绕标题中心的显式旋转角，优先级高于 orientation。',
-    anchor: '相对标题位置的锚点。',
     shift: '轴切向 / 法向局部偏移。',
     'shift.tangent': '沿轴切向（正方向）的附加偏移，单位为用户坐标。',
     'shift.normal': '沿轴外法线方向的附加偏移，单位为用户坐标。',

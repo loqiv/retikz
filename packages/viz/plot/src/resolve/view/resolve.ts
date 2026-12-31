@@ -325,7 +325,7 @@ export const doesFacetValueMatch = (value: unknown, expected: FacetPanelValue): 
 
 const axisGapKeyOf = (guide: IRPlotAxisGuide): string | null => {
   const placement = guide.placement;
-  if (placement === undefined || placement.kind === 'auto') return null;
+  if (placement === undefined) return null;
   switch (placement.kind) {
     case 'origin':
       return `${guide.dimension}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (guide.dimension === 'x' ? 'bottom' : 'left')}`;

@@ -183,7 +183,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 `tickLabels.layout` 将重叠避让（`avoid`）与轴端越界处理（`bounds`）分离为两个独立配置：
 
-- `avoid` 接受由 `{ kind: '...' }` 策略对象组成的有序非空数组，按声明顺序逐一执行并在重叠消除后停止：支持 `{ kind: 'rotate' }`（按候选角顺序试探首个无重叠角，可选 `sampleSize` 均匀抽样选角，以及 `recoverWhenFailed`（默认 `true` 在全部仍重叠时保留原角度，设为 `false` 则提交末角））、`{ kind: 'stagger' }`（沿轴外法向错行排列）、`{ kind: 'ellipsis' }`（按相邻刻度间可分得的槽宽截断并显示省略号，支持 `maxLines`）、`{ kind: 'wrap' }`（按相邻刻度间槽宽自动折行）与 `{ kind: 'hide' }`（`strategy: 'greedy'` 顺序贪心隐藏或 `'parity'` 均匀隔项隐藏）。设为 `false` 关闭避让；设为 `'auto'` 重置为坐标轴几何默认（开放且近水平的直线轴默认为 `[{ kind: 'rotate' }, { kind: 'hide' }]`，其余轴默认为 `[{ kind: 'hide' }]`）。
+- `avoid` 接受由 `{ kind: '...' }` 策略对象组成的有序非空数组，按声明顺序逐一执行并在重叠消除后停止：支持 `{ kind: 'rotate' }`（按候选角顺序试探首个无重叠角，以及 `recoverWhenFailed`（默认 `true` 在全部仍重叠时保留原角度，设为 `false` 则提交末角））、`{ kind: 'stagger' }`（沿轴外法向错行排列）、`{ kind: 'ellipsis' }`（按相邻刻度间可分得的槽宽截断并显示省略号，支持 `maxLines`）、`{ kind: 'wrap' }`（按相邻刻度间槽宽自动折行）与 `{ kind: 'hide' }`（`strategy: 'greedy'` 顺序贪心隐藏或 `'parity'` 均匀隔项隐藏）。设为 `false` 关闭避让；设为 `'auto'` 重置为坐标轴几何默认（开放且近水平的直线轴默认为 `[{ kind: 'rotate' }, { kind: 'hide' }]`，其余轴默认为 `[{ kind: 'hide' }]`）。
 - `bounds` 接受 `{ overflow, tolerance? }` 对象，控制开放直线轴上标签超出轴跨度时的行为：`overflow: 'flush'` 将越界首尾标签推回轴跨度内，`'hide'` 在超过 `tolerance` 时隐藏，`'allow'` 允许越界；设为 `false` 关闭边界处理（与 `{ overflow: 'allow' }` 等效），设为 `'auto'` 重置为默认 `{ overflow: 'flush' }`。
 - 将整个 `layout` 设为 `false` 可同时关闭 `avoid` 与 `bounds`；设为 `'auto'` 可在主题层叠中将两项一起重置为几何默认。
 
@@ -191,7 +191,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 轴与图例标签显式使用 `em` 时，继承外层字号。例如外层字号为 `16`，`1.5em` 按 `24` 测量与绘制；Plot 不另设相对字号基准。
 
-切到原点场景时，两条轴通过 `placement.kind="origin"` 穿过另一维的 0。这个摆放不会扩展 domain；`crossing` 控制交点标签，`line.arrow` 开启端点箭头并自动避让紧邻箭头的端点刻度线。
+切到原点场景时，两条轴通过 `placement.kind="origin"` 穿过另一维的 0。这个摆放不会扩展 domain；相交直线轴会自动在真实交点隐藏冲突的刻度线、去重交点标签并将共享原点标签挪到外法向象限角，`line.arrow` 开启端点箭头并自动避让紧邻箭头的端点刻度线。
 
 <ComponentPreview
   mode="showcase"
@@ -203,7 +203,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 ## 错误与限制
 
-`dimension` 必须属于当前坐标系。原点轴及轴线端点箭头等笛卡尔配置不应套用到极坐标；`cartesian1D` 坐标轴仅支持 `auto` 或 `edge`（`'positive' | 'negative'`）放置，不接受二维四边 `side` 与 `origin` 放置；原点轴不会自动扩展比例尺 domain，交叉值需要落在可见范围内。
+`dimension` 必须属于当前坐标系。原点轴及轴线端点箭头等笛卡尔配置不应套用到极坐标；`cartesian1D` 坐标轴省略 `placement` 或仅支持 `edge`（`'positive' | 'negative'`）放置，不接受二维四边与 `origin` 放置；原点轴不会自动扩展比例尺 domain，交叉值需要落在可见范围内。
 
 ## 实现原理
 

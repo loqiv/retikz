@@ -916,7 +916,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             dimension: 'x',
             line: { arrow: { positive: true, negative: true } },
             tickLabels: { orientation: 'axis' },
-            title: { text: 'XTitle', placement: 'at-end', anchor: 'end', orientation: 'axis', shift: { tangent: 10 } },
+            title: { text: 'XTitle', placement: 'at-end', orientation: 'axis', shift: { tangent: 10 } },
           },
           {
             type: 'axis',
@@ -953,7 +953,6 @@ describe('Plot 比例尺方向反转行为契约', () => {
     const xTitle = collectNodes(xScope).find(n => n.text === 'XTitle')!;
     expect(xTitle.rotate ?? 0).toBe(0); // 不倒置为 180°
     expect((xTitle.position as [number, number])[0]).toBeCloseTo(xLow - 10);
-    expect(xTitle.layout?.textAlign).toBe('start'); // 左端向内对齐
     for (const tickLabel of collectNodes(xScope).filter(n => n.text !== 'XTitle')) {
       expect(tickLabel.rotate ?? 0).toBe(0);
     }
@@ -1020,7 +1019,7 @@ describe('Plot 比例尺方向反转行为契约', () => {
             type: 'axis',
             id: 'c1dAxis',
             dimension: 'x',
-            title: { text: '1DTitle', placement: 'at-end', anchor: 'end', shift: { tangent: 12 } },
+            title: { text: '1DTitle', placement: 'at-end', shift: { tangent: 12 } },
           },
         ],
       },
@@ -1030,7 +1029,6 @@ describe('Plot 比例尺方向反转行为契约', () => {
     const c1dTitle = collectNodes(c1dScope).find(n => n.text === '1DTitle')!;
     const c1dAxisLine = collectPaths(c1dScope)[0];
     const c1dEndX = (c1dAxisLine.children[1] as { to: [number, number] }).to[0];
-    expect(c1dTitle.layout?.textAlign).toBe('start');
     expect((c1dTitle.position as [number, number])[0]).toBeCloseTo(c1dEndX - 12);
 
     // Polar2D 径向反转：atStart 在外圆，atEnd 在内圆

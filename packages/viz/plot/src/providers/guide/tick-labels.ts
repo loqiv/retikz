@@ -19,7 +19,6 @@ import {
   doRotatedBoxesOverlap,
   placeAxisTickLabelNearAxis,
   projectRotatedBoxAlongAxis,
-  sampleUniformIndices,
   snapTrigZero,
 } from '../../geometry';
 import type {
@@ -180,28 +179,23 @@ const applyRotateStrategy = (
 
   const angles = strategy.angles ?? DEFAULT_AUTO_ROTATE_ANGLES;
   const recoverWhenFailed = strategy.recoverWhenFailed ?? true;
-  const sampledIndices =
-    strategy.sampleSize === undefined || items.length <= strategy.sampleSize
-      ? Array.from({ length: items.length }, (_unused, index) => index)
-      : sampleUniformIndices(items.length, strategy.sampleSize, true);
 
   let chosenAngle: number | undefined;
   let chosenPlacements: Array<AxisTickLabelPlacement> | undefined;
-  let chosenFullBoxes: Array<RotatedBox> | undefined;
+  let chosenBoxes: Array<RotatedBox> | undefined;
   let lastPlacements: Array<AxisTickLabelPlacement> | undefined;
   for (const angle of angles) {
-    const candidatePlacements = sampledIndices.map(index => {
-      const item = items[index];
-      return env.placeAt(item.frame, item.size, angle, env.tickLabelGap, item.tickLength);
-    });
-    const candidateBoxes = candidatePlacements.map((placed, slot) =>
-      buildRotatedBox(placed.position, items[sampledIndices[slot]].size, angle),
+    const candidatePlacements = items.map(item =>
+      env.placeAt(item.frame, item.size, angle, env.tickLabelGap, item.tickLength),
+    );
+    const candidateBoxes = candidatePlacements.map((placed, index) =>
+      buildRotatedBox(placed.position, items[index].size, angle),
     );
     lastPlacements = candidatePlacements;
     if (!hasAnyRotatedBoxOverlap(candidateBoxes, 0)) {
       chosenAngle = angle;
       chosenPlacements = candidatePlacements;
-      if (sampledIndices.length === items.length) chosenFullBoxes = candidateBoxes;
+      chosenBoxes = candidateBoxes;
       break;
     }
   }
@@ -212,24 +206,17 @@ const applyRotateStrategy = (
     chosenPlacements = lastPlacements;
   }
 
-  const reusedPlacements = new Map<number, AxisTickLabelPlacement>();
-  if (chosenPlacements !== undefined) {
-    for (let slot = 0; slot < sampledIndices.length; slot += 1) {
-      reusedPlacements.set(sampledIndices[slot], chosenPlacements[slot]);
-    }
-  }
-
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index];
     const placed =
-      reusedPlacements.get(index) ?? env.placeAt(item.frame, item.size, chosenAngle, env.tickLabelGap, item.tickLength);
+      chosenPlacements?.[index] ?? env.placeAt(item.frame, item.size, chosenAngle, env.tickLabelGap, item.tickLength);
     item.rotate = chosenAngle;
     item.staggerOffset = 0;
     item.position = placed.position;
     item.textAlign = placed.textAlign;
   }
-  if (chosenFullBoxes !== undefined) {
-    cache.boxes = chosenFullBoxes;
+  if (chosenBoxes !== undefined) {
+    cache.boxes = chosenBoxes;
     cache.clearAtSeparation = 0;
   } else {
     invalidateOverlapCache(cache);
@@ -331,7 +318,7 @@ const applySlotFitStrategy = (
   env: TickLabelLayoutEnv,
   cache: OverlapCache,
 ): void => {
-  const separation = strategy.separation ?? 4;
+  const separation = strategy.gap ?? 4;
   if (!hasWorkingOverlap(items, separation, cache)) return;
 
   const spatialOrder = items
@@ -426,7 +413,7 @@ const applyHideStrategy = (
   env: TickLabelLayoutEnv,
   cache: OverlapCache,
 ): Array<WorkingTickLabel> => {
-  const separation = strategy.separation ?? 0;
+  const separation = strategy.gap ?? 0;
   if (!hasWorkingOverlap(items, separation, cache)) return items;
 
   const boxes = cachedBoxesOf(items, cache);

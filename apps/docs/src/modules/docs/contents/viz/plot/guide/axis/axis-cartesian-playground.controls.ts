@@ -114,33 +114,7 @@ const createControls = (lang: Lang) => {
       {
         label: text.originAndEndpoints,
         visibleWhen: { controlId: 'scene', oneOf: ['continuous-origin'] },
-        controls: [
-          {
-            kind: 'select',
-            id: 'crossingLabel',
-            label: text.originLabel,
-            defaultValue: 'corner',
-            options: [
-              { value: 'show', label: text.showBesideAxis },
-              { value: 'hide', label: text.hide2 },
-              { value: 'corner', label: text.moveToCorner },
-            ],
-          },
-          {
-            kind: 'select',
-            id: 'corner',
-            label: text.corner,
-            defaultValue: 'bottom-left',
-            visibleWhen: { controlId: 'crossingLabel', oneOf: ['corner'] },
-            options: [
-              { value: 'top-left', label: text.topLeft },
-              { value: 'top-right', label: text.topRight },
-              { value: 'bottom-left', label: text.bottomLeft },
-              { value: 'bottom-right', label: text.bottomRight },
-            ],
-          },
-          { kind: 'switch', id: 'showArrow', label: text.showPositiveArrow, defaultValue: true },
-        ],
+        controls: [{ kind: 'switch', id: 'showArrow', label: text.showPositiveArrow, defaultValue: true }],
       },
     ],
   });
@@ -159,8 +133,6 @@ export const createPreviewControlContract = (lang: Lang) =>
       showMinor: true,
       avoidMode: 'auto',
       overflow: 'flush',
-      crossingLabel: 'corner',
-      corner: 'bottom-left',
       showArrow: true,
     },
     presets: [
@@ -178,7 +150,6 @@ export const createPreviewControlContract = (lang: Lang) =>
       'PlotAxis.grid.minor',
       'PlotAxis.tickLabels.layout',
       'PlotAxis.placement',
-      'PlotAxis.crossing',
       'PlotAxis.line.arrow',
     ],
   }) satisfies PreviewControlContract;

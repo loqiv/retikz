@@ -10,7 +10,6 @@
 
 | Member        | Type                            | Default | Description                                                                                                                                                                      |
 | ------------- | ------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `crossing?`   | `IRPlotAxisGuide['crossing']`   | —       | How to resolve tick and label conflicts at an axis crossing                                                                                                                      |
 | `dimension`   | `string`                        | —       | Position role. Use `x` and `y` for horizontal and vertical Cartesian axes or angular and radial polar axes. Custom roles must match the coordinate definition or lowering fails. |
 | `grid?`       | `IRPlotAxisGuide['grid']`       | —       | Inherit theme and axis rules. The neutral theme shows grids on `x` and `y`. Use `false` to hide, `true` to show or an object for styling and projection targets.                 |
 | `id?`         | `string`                        | —       | Optional stable identifier for the generated axis                                                                                                                                |
@@ -98,7 +97,7 @@ export type PlotAxisProps = InputPlotAxis;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={191}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={139}>AxisGuideSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRPlotAxisGuide"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={145}>IRPlotAxisGuide</ApiSourceLink> / <ApiSourceLink label={"AxisGuideSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={97}>AxisGuideSchema</ApiSourceLink>
 
 <DocTabs defaultValue="definition">
 
@@ -118,11 +117,11 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={59}>AxisPlacementSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisPlacementSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={46}>AxisPlacementSchema</ApiSourceLink>
 
 <ZodSchema name="AxisPlacementSchema" />
 
-#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={78}>AxisLineSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisLineSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={64}>AxisLineSchema</ApiSourceLink>
 
 <ZodSchema name="AxisLineSchema" />
 
@@ -138,15 +137,15 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 <ZodSchema name="AxisTickMarkSchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={171}>AxisTickLabelsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={166}>AxisTickLabelsSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelsSchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={164}>AxisTickLabelLayoutSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelLayoutSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={159}>AxisTickLabelLayoutSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelLayoutSchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelAvoidStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={132}>AxisTickLabelAvoidStrategySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelAvoidStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={127}>AxisTickLabelAvoidStrategySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelAvoidStrategySchema" />
 
@@ -154,27 +153,27 @@ export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;
 
 <ZodSchema name="AxisTickLabelRotateStrategySchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelStaggerStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={92}>AxisTickLabelStaggerStrategySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelStaggerStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={87}>AxisTickLabelStaggerStrategySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelStaggerStrategySchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelEllipsisStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={101}>AxisTickLabelEllipsisStrategySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelEllipsisStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={96}>AxisTickLabelEllipsisStrategySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelEllipsisStrategySchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelWrapStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={112}>AxisTickLabelWrapStrategySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelWrapStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={107}>AxisTickLabelWrapStrategySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelWrapStrategySchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelHideStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={120}>AxisTickLabelHideStrategySchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelHideStrategySchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={115}>AxisTickLabelHideStrategySchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelHideStrategySchema" />
 
-#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={141}>AxisTickLabelBoundsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTickLabelBoundsSchema"} path={"packages/viz/plot/src/schemas/guide/axis/ticks.ts"} startLine={136}>AxisTickLabelBoundsSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTickLabelBoundsSchema" />
 
-#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={98}>AxisTitleSchema</ApiSourceLink>
+#### <ApiSourceLink label={"AxisTitleSchema"} path={"packages/viz/plot/src/schemas/guide/axis/schema.ts"} startLine={84}>AxisTitleSchema</ApiSourceLink>
 
 <ZodSchema name="AxisTitleSchema" />
 

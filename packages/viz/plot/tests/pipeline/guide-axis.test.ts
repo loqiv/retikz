@@ -174,25 +174,37 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
   });
 
   it('交点角标不参与重叠隐藏，但其外侧边界仍决定标题留白', () => {
-    const { axisLayer } = lowerGuide(
+    const guide: IRPlotAxisGuide = {
+      type: 'axis',
+      dimension: 'x',
+      ticks: { mark: { kind: 'line', length: 4 } },
+      tickLabels: { gap: 3 },
+      title: { text: 'Title', padding: 2 },
+    };
+    const layout = assembleAxisLayout(
+      guide,
+      { values: [0, 0.3], labels: ['Corner', 'Neighbor'] },
+      ctx.projectX,
+      buildCartesianAxisGeometry(guide, ctx.plotArea, ctx.projectX, ctx.projectY),
       {
-        type: 'axis',
-        dimension: 'x',
-        crossing: { value: 0, label: 'corner', corner: 'bottom-right' },
-        ticks: { mark: { kind: 'line', length: 4 } },
-        tickLabels: { gap: 3 },
-        title: { text: 'Title', padding: 2 },
-      },
-      {
-        ...ctx,
         fontSize: 10,
-        xTicks: { values: [0, 0.3], labels: ['Corner', 'Neighbor'] },
         textMeasurer: () => ({ width: 40, height: 6 }),
+        crossings: [
+          {
+            point: [40, 260],
+            cornerNormals: [
+              [0, 1],
+              [1, 0],
+            ],
+            hideLabel: false,
+          },
+        ],
       },
     );
+    const axisLayer = emitCoordinateAxisLayers([guide], [layout], { fontSize: 10 })[0];
     expect(nodeChildren(axisLayer).map(node => node.text)).toEqual(['Corner', 'Neighbor', 'Title']);
-    // 轴线 260 + 角标中心偏移 12 + 角标半高 3 + 间距 2 + 标题半高 3
-    expect((nodeByText(axisLayer, 'Title').position as [number, number])[1]).toBeCloseTo(280);
+    // 轴线 260 + 角标法向偏移 (4 + 3 + 3 = 10) + 角标半高 3 + 间距 2 + 标题半高 3
+    expect((nodeByText(axisLayer, 'Title').position as [number, number])[1]).toBeCloseTo(278);
   });
 
   it('下沉 y 轴结构', () => {
@@ -259,7 +271,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
     ).toBe(45);
   });
 
-  it('坐标轴标题支持 at-end、比例 placement、padding、shift 与 anchor 下沉', () => {
+  it('坐标轴标题支持 at-end、比例 placement、padding、shift 与 textAlign 下沉', () => {
     const xEnd = nodeByText(
       lowerGuide({ type: 'axis', dimension: 'x', title: { text: 'x', placement: 'at-end' } }, ctx).axisLayer,
       'x',
@@ -282,7 +294,7 @@ describe('lowerGuide 笛卡尔轴与标题', () => {
             padding: 10,
             placement: 'at-end',
             shift: { tangent: -6, normal: 2 },
-            anchor: 'end',
+            textAlign: 'end',
           },
         },
         ctx,
@@ -760,41 +772,138 @@ describe('lowerGuide 笛卡尔网格、样式与刻度布局', () => {
     expect((nodeByText(flushed, 'VeryLongEndLabel').position as [number, number])[0]).toBeLessThan(440);
   });
 
-  it('原点交叉、原点放置、轴 ID、非法 tickSide 与箭头端点刻度隐藏', () => {
-    const originCtx: CartesianGuideContext = {
-      ...ctx,
-      xTicks: { values: [-1, 0, 1], labels: ['-1', '0', '1'] },
-      yTicks: { values: [0, 4, 8], labels: ['0', '4', '8'] },
+  it('自动交点避让（十字、T 字、异值交点与外框拐角）、原点放置、轴 ID、非法 tickSide 与箭头端点刻度隐藏', () => {
+    // 1. 十字相交同值原点（x/y 均为 origin: 0）：自动隐藏双轴交点刻度、X 轴 '0' 落入左下象限角、Y 轴重复 '0' 隐藏
+    const crossX = fakeTickScale(value => 240 + value * 100, [-1, 0, 1]);
+    const crossY = fakeTickScale(value => 135 - value * 25, [-4, 0, 4]);
+    const crossFrame = createCartesianCoordinate(crossX, crossY);
+    const crossPlotArea: BoundsRect = { x: 40, y: 10, width: 400, height: 250 };
+    const xOriginGuide: IRPlotAxisGuide = {
+      type: 'axis',
+      dimension: 'x',
+      placement: { kind: 'origin', origin: 0, tickSide: 'bottom' },
     };
-    const { axisLayer: xAxisLayer } = lowerGuide(
+    const yOriginGuide: IRPlotAxisGuide = {
+      type: 'axis',
+      dimension: 'y',
+      placement: { kind: 'origin', origin: 0, tickSide: 'left' },
+    };
+    const crossLayouts = resolveCoordinateAxes(
+      crossFrame,
       {
-        type: 'axis',
-        dimension: 'x',
-        placement: { kind: 'origin', origin: 0, tickSide: 'bottom' },
-        crossing: { value: 0, tick: 'hide', label: 'corner', corner: 'bottom-left' },
+        projectAxis: ({ axis }) => buildCartesianAxisGeometry(axis.guide, crossPlotArea, crossX, crossY),
+        projectGridLine: null,
       },
-      originCtx,
-    );
-    const { axisLayer: yAxisLayer } = lowerGuide(
       {
-        type: 'axis',
-        dimension: 'y',
-        placement: { kind: 'origin', origin: 0, tickSide: 'left' },
-        crossing: { value: 0, tick: 'hide', label: 'hide' },
+        axes: [
+          { guide: xOriginGuide, candidateTicks: crossX.ticks(), visibleTicks: crossX.ticks() },
+          { guide: yOriginGuide, candidateTicks: crossY.ticks(), visibleTicks: crossY.ticks() },
+        ],
+        logicalRanges: { x: crossX.range, y: crossY.range },
+        fontSize: 11,
+        textMeasurer: measureLabel,
       },
-      originCtx,
     );
+    const [xAxisLayer, yAxisLayer] = emitCoordinateAxisLayers([xOriginGuide, yOriginGuide], crossLayouts, {
+      fontSize: 11,
+    }) as [IRScope, IRScope];
     expect((xAxisLayer.children[1] as IRPath).children).toHaveLength(4);
     expect((xAxisLayer.children[1] as IRPath).children).not.toContainEqual({
       type: 'step',
       kind: 'move',
-      to: [40, 260],
+      to: [240, 135],
     });
     expect((yAxisLayer.children[1] as IRPath).children).toHaveLength(4);
     expect(nodeChildren(yAxisLayer).filter(node => node.text === '0')).toHaveLength(0);
     const xOriginLabel = nodeByText(xAxisLayer, '0');
-    expect((xOriginLabel.position as [number, number])[0]).toBeLessThan(40);
-    expect((xOriginLabel.position as [number, number])[1]).toBeGreaterThan(260);
+    expect((xOriginLabel.position as [number, number])[0]).toBeLessThan(240);
+    expect((xOriginLabel.position as [number, number])[1]).toBeGreaterThan(135);
+
+    // 2. 常规外框 L 型拐角（bottom + left）：两轴外法向均不侵入对方轴线，保留全部刻度与标签
+    const edgeX = fakeTickScale(value => 40 + value * 200, [0, 1, 2]);
+    const edgeY = fakeTickScale(value => 260 - value * 125, [0, 1, 2]);
+    const edgeLayouts = resolveCoordinateAxes(
+      createCartesianCoordinate(edgeX, edgeY),
+      {
+        projectAxis: ({ axis }) => buildCartesianAxisGeometry(axis.guide, crossPlotArea, edgeX, edgeY),
+        projectGridLine: null,
+      },
+      {
+        axes: [
+          {
+            guide: { type: 'axis', dimension: 'x' },
+            candidateTicks: edgeX.ticks(),
+            visibleTicks: edgeX.ticks(),
+          },
+          {
+            guide: { type: 'axis', dimension: 'y' },
+            candidateTicks: edgeY.ticks(),
+            visibleTicks: edgeY.ticks(),
+          },
+        ],
+        logicalRanges: { x: edgeX.range, y: edgeY.range },
+        fontSize: 11,
+        textMeasurer: measureLabel,
+      },
+    );
+    expect(edgeLayouts[0]?.tickLines).toHaveLength(3);
+    expect(edgeLayouts[1]?.tickLines).toHaveLength(3);
+    expect(edgeLayouts[0]?.tickLabels.map(item => item.text)).toEqual(['0', '1', '2']);
+    expect(edgeLayouts[1]?.tickLabels.map(item => item.text)).toEqual(['0', '1', '2']);
+
+    // 3. T 字交点（底边 X [-1, 1] 与原点 Y [0, 4]）：仅 Y 轴法向侵入 X，X 保持原位，Y 自动隐藏冲突刻度与 '0'
+    const tY = fakeTickScale(value => 260 - value * 60, [0, 2, 4]);
+    const tLayouts = resolveCoordinateAxes(
+      createCartesianCoordinate(crossX, tY),
+      {
+        projectAxis: ({ axis }) => buildCartesianAxisGeometry(axis.guide, crossPlotArea, crossX, tY),
+        projectGridLine: null,
+      },
+      {
+        axes: [
+          { guide: { type: 'axis', dimension: 'x' }, candidateTicks: crossX.ticks(), visibleTicks: crossX.ticks() },
+          { guide: yOriginGuide, candidateTicks: tY.ticks(), visibleTicks: tY.ticks() },
+        ],
+        logicalRanges: { x: crossX.range, y: tY.range },
+        fontSize: 11,
+        textMeasurer: measureLabel,
+      },
+    );
+    expect(tLayouts[0]?.tickLines).toHaveLength(3);
+    expect(tLayouts[0]?.tickLabels.find(item => item.text === '0')?.position[0]).toBeCloseTo(240);
+    expect(tLayouts[1]?.tickLines).toHaveLength(2);
+    expect(tLayouts[1]?.tickLabels.map(item => item.text)).toEqual(['2', '4']);
+
+    // 4. 异值十字交点（x=10 与 y=0 相交）：双轴均隐藏交点刻度与各自异值标签，避免歧义与重叠
+    const mismatchX = fakeTickScale(value => 40 + value * 20, [0, 10, 20]);
+    const mismatchLayouts = resolveCoordinateAxes(
+      createCartesianCoordinate(mismatchX, crossY),
+      {
+        projectAxis: ({ axis }) => buildCartesianAxisGeometry(axis.guide, crossPlotArea, mismatchX, crossY),
+        projectGridLine: null,
+      },
+      {
+        axes: [
+          {
+            guide: { type: 'axis', dimension: 'x', placement: { kind: 'origin', origin: 0, tickSide: 'bottom' } },
+            candidateTicks: mismatchX.ticks(),
+            visibleTicks: mismatchX.ticks(),
+          },
+          {
+            guide: { type: 'axis', dimension: 'y', placement: { kind: 'origin', origin: 10, tickSide: 'left' } },
+            candidateTicks: crossY.ticks(),
+            visibleTicks: crossY.ticks(),
+          },
+        ],
+        logicalRanges: { x: mismatchX.range, y: crossY.range },
+        fontSize: 11,
+        textMeasurer: measureLabel,
+      },
+    );
+    expect(mismatchLayouts[0]?.tickLines).toHaveLength(2);
+    expect(mismatchLayouts[0]?.tickLabels.map(item => item.text)).toEqual(['0', '20']);
+    expect(mismatchLayouts[1]?.tickLines).toHaveLength(2);
+    expect(mismatchLayouts[1]?.tickLabels.map(item => item.text)).toEqual(['-4', '4']);
 
     const endpointCtx: CartesianGuideContext = { ...ctx, xTicks: { values: [0, 5, 10], labels: ['0', '5', '10'] } };
     const { axisLayer, gridLayer } = lowerGuide(
@@ -1423,8 +1532,8 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
           textOverflow: { mode: 'ellipsis', maxLines: 1 },
           layout: {
             avoid: [
-              { kind: 'ellipsis', maxLines: 1, separation: 4 },
-              { kind: 'wrap', separation: 20 },
+              { kind: 'ellipsis', maxLines: 1, gap: 4 },
+              { kind: 'wrap', gap: 20 },
             ],
             bounds: false,
           },
@@ -1459,8 +1568,8 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
             textOverflow: { mode: 'ellipsis', maxLines: 1 },
             layout: {
               avoid: [
-                { kind: 'ellipsis', maxLines: 1, separation: 4 },
-                { kind: 'wrap', separation: 20 },
+                { kind: 'ellipsis', maxLines: 1, gap: 4 },
+                { kind: 'wrap', gap: 20 },
               ],
               bounds: false,
             },
@@ -1485,7 +1594,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
         ticks: { mark: { kind: 'line', length: 6 } },
         tickLabels: {
           gap: 4,
-          layout: { avoid: [{ kind: 'ellipsis', maxLines: 2, separation: 4 }], bounds: false },
+          layout: { avoid: [{ kind: 'ellipsis', maxLines: 2, gap: 4 }], bounds: false },
         },
       },
       { values: [0, 1, 2], labels: ['VeryLongLabelA', 'VeryLongLabelB', 'VeryLongLabelC'] },
@@ -1557,7 +1666,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
     expect(explicitAlign?.tickLabels[0]?.textAlign).toBe('start');
   });
 
-  it('T04: 2D OBB SAT 对 -45° 平行长标签不误隐藏、separation=0 边缘相切不判重叠、正 separation 准确拦截', () => {
+  it('T04: 2D OBB SAT 对 -45° 平行长标签不误隐藏、gap=0 边缘相切不判重叠、正 gap 准确拦截', () => {
     const plotArea: BoundsRect = { x: 0, y: 0, width: 200, height: 100 };
     const projectY = fakeTickScale(v => 100 - v * 100, [0, 1]);
     // 间距 24、W=60、H=12、-45°：垂直平行条带净距 = 24*sin(45°) ≈ 16.97 > H=12（OBB 不相交，但 AABB 宽 50.9 > 24 相交）
@@ -1566,7 +1675,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        tickLabels: { rotate: -45, layout: { avoid: [{ kind: 'hide', separation: 0 }], bounds: false } },
+        tickLabels: { rotate: -45, layout: { avoid: [{ kind: 'hide', gap: 0 }], bounds: false } },
       },
       { values: [0, 1], labels: ['ParallelA', 'ParallelB'] },
       projectX45,
@@ -1575,13 +1684,13 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
     );
     expect(kept45?.tickLabels.map(item => item.text)).toEqual(['ParallelA', 'ParallelB']);
 
-    // separation = 0 边缘相切（间距 40、宽 40）不判重叠；separation = 1 拦截隐藏
+    // gap = 0 边缘相切（间距 40、宽 40）不判重叠；gap = 1 拦截隐藏
     const projectTouch = fakeTickScale(v => v * 40, [0, 1]);
     const touchZero = assembleAxisLayout(
       {
         type: 'axis',
         dimension: 'x',
-        tickLabels: { layout: { avoid: [{ kind: 'hide', separation: 0 }], bounds: false } },
+        tickLabels: { layout: { avoid: [{ kind: 'hide', gap: 0 }], bounds: false } },
       },
       { values: [0, 1], labels: ['A', 'B'] },
       projectTouch,
@@ -1594,7 +1703,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        tickLabels: { layout: { avoid: [{ kind: 'hide', separation: 1 }], bounds: false } },
+        tickLabels: { layout: { avoid: [{ kind: 'hide', gap: 1 }], bounds: false } },
       },
       { values: [0, 1], labels: ['A', 'B'] },
       projectTouch,
@@ -1604,27 +1713,13 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
     expect(touchPos?.tickLabels).toHaveLength(1);
   });
 
-  it('T06: rotate 采样选角提交至全量、stagger → rotate → wrap 彻底清错行、recoverWhenFailed 与显式 orientation', () => {
+  it('T06: rotate 全量选角、stagger → rotate → wrap 彻底清错行、recoverWhenFailed 与显式 orientation', () => {
     const plotArea: BoundsRect = { x: 0, y: 0, width: 200, height: 100 };
     const positions = [0, 30, 50, 120, 200];
     const projectX = fakeTickScale(v => positions[v] ?? 0, [0, 1, 2, 3, 4]);
     const projectY = fakeTickScale(v => 100 - v * 100, [0, 1]);
     const ticks: TickSet = { values: [0, 1, 2, 3, 4], labels: ['T0', 'T1', 'T2', 'T3', 'T4'] };
     const geom = buildCartesianAxisGeometry({ type: 'axis', dimension: 'x' }, plotArea, projectX, projectY);
-
-    // sampleSize: 3 采样 [0, 2, 4]（x = 0, 50, 200，最小间距 50）：-30° 下 50*sin30°=25 > 12 无冲突 → 全部 5 项均获 -30°
-    const sampled = assembleAxisLayout(
-      {
-        type: 'axis',
-        dimension: 'x',
-        tickLabels: { layout: { avoid: [{ kind: 'rotate', angles: [0, -30, -90], sampleSize: 3 }], bounds: false } },
-      },
-      ticks,
-      projectX,
-      geom,
-      { fontSize: 12, textMeasurer: fixedSizeMeasurer(60, 12) },
-    );
-    expect(sampled?.tickLabels.map(item => item.rotate)).toEqual([-30, -30, -30, -30, -30]);
 
     // 全量评估包含相邻 (30, 50) 间距 20：-30° 下 20*sin30°=10 < 12 冲突 → 选中 -90°
     const full = assembleAxisLayout(
@@ -1653,7 +1748,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
             avoid: [
               { kind: 'stagger', rows: 2, gap: 8 },
               { kind: 'rotate', angles: [-30], recoverWhenFailed: false },
-              { kind: 'wrap', separation: 4 },
+              { kind: 'wrap', gap: 4 },
             ],
             bounds: false,
           },
@@ -1755,7 +1850,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        tickLabels: { layout: { avoid: [{ kind: 'ellipsis', maxLines: 1, separation: 4 }], bounds: false } },
+        tickLabels: { layout: { avoid: [{ kind: 'ellipsis', maxLines: 1, gap: 4 }], bounds: false } },
       },
       { values: [0, 100, 10, 110], labels: ['L0', 'L100', 'L10', 'L110'] },
       rawX,
@@ -1777,7 +1872,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'y',
-        tickLabels: { layout: { avoid: [{ kind: 'ellipsis', maxLines: 1, separation: 4 }], bounds: false } },
+        tickLabels: { layout: { avoid: [{ kind: 'ellipsis', maxLines: 1, gap: 4 }], bounds: false } },
       },
       { values: [0, 1], labels: ['Top', 'Bot'] },
       tightY,
@@ -1791,7 +1886,7 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
       {
         type: 'axis',
         dimension: 'x',
-        tickLabels: { layout: { avoid: [{ kind: 'wrap', separation: 4 }], bounds: false } },
+        tickLabels: { layout: { avoid: [{ kind: 'wrap', gap: 4 }], bounds: false } },
       },
       { values: [0, 1], labels: ['DupA', 'DupB'] },
       coincidentX,
@@ -2035,13 +2130,25 @@ describe('ADR-041 Spec-First 行为契约（轴刻度标签定位与避让）', 
         type: 'axis',
         dimension: 'x',
         placement: { kind: 'origin', origin: 0, tickSide: 'bottom' },
-        crossing: { value: 0, label: 'corner', corner: 'bottom-left' },
         tickLabels: { layout: false },
       },
       { values: [-1, 0, 1], labels: ['-1', '0', '1'] },
       originX,
       originGeom,
-      { fontSize: 12, textMeasurer: fixedSizeMeasurer(14, 12) },
+      {
+        fontSize: 12,
+        textMeasurer: fixedSizeMeasurer(14, 12),
+        crossings: [
+          {
+            point: [140, 80],
+            cornerNormals: [
+              [0, 1],
+              [-1, 0],
+            ],
+            hideLabel: false,
+          },
+        ],
+      },
     );
     expect(ordered?.tickLabels.map(item => item.text)).toEqual(['-1', '0', '1']);
   });

@@ -300,9 +300,6 @@ export type {
 export {
   AdjustmentOperationSchema,
   AnchorIdSchema,
-  AxisCrossingCorner,
-  AxisCrossingLabelPolicy,
-  AxisCrossingTickPolicy,
   AxisGridApplyTo,
   AxisGridComponentSchema,
   AxisGuideSchema,
@@ -329,7 +326,6 @@ export {
   AxisTickMarkSchema,
   AxisTickShapeOrientation,
   AxisTicksSchema,
-  AxisTitleAnchor,
   AxisTitleOrientation,
   AxisTitleSchema,
   BandScaleSchema,

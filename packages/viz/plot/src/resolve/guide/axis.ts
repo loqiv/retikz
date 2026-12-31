@@ -10,7 +10,7 @@ import type {
 } from '../../contract';
 import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
-import { assembleAxisLayout, buildDefaultAxisGeometry } from '../../providers';
+import { assembleAxisLayout, buildDefaultAxisGeometry, detectAxisCrossings } from '../../providers';
 import type { IRPlotAxisGuide } from '../../schemas';
 import { AxisPlacementKind, hasExplicitGuideTickSource } from '../../schemas';
 import type { DimensionRole } from '../../shared';
@@ -23,7 +23,7 @@ const EMPTY_TICKS: TickSet = { values: [], labels: [] };
 const formatAxisPlacementKey = (guide: IRPlotAxisGuide): string => {
   const role = guide.dimension;
   const placement = guide.placement;
-  if (placement === undefined || placement.kind === AxisPlacementKind.Auto) return `${role}:auto`;
+  if (placement === undefined) return `${role}:auto`;
   switch (placement.kind) {
     case AxisPlacementKind.Origin:
       return `${role}:origin:${String(placement.origin ?? 0)}:${placement.tickSide ?? (role === 'x' ? 'bottom' : 'left')}`;
@@ -122,7 +122,7 @@ export const resolveCoordinateAxes = (
 
   const { logicalRanges, roleRanges } = context;
   const projectAxis = guidesCapability?.projectAxis;
-  return context.axes.map(axis => {
+  const projected = context.axes.map(axis => {
     let geometry: AxisGeometry | null;
     if (projectAxis === undefined) {
       geometry = buildDefaultAxisGeometry(frame, axis, { logicalRanges, roleRanges });
@@ -138,6 +138,19 @@ export const resolveCoordinateAxes = (
 
     const role = axis.guide.dimension;
     const scale = isDimensionRole(role) ? frame.roles[role]?.scale : undefined;
-    return assembleAxisLayout(axis.guide, axis.visibleTicks, scale, geometry, context);
+    return { guide: axis.guide, ticks: axis.visibleTicks, scale, geometry };
+  });
+
+  const crossingsByAxis = detectAxisCrossings(projected);
+  return projected.map((entry, index) => {
+    if (entry === null) return null;
+    const crossings = crossingsByAxis[index];
+    return assembleAxisLayout(
+      entry.guide,
+      entry.ticks,
+      entry.scale,
+      entry.geometry,
+      crossings.length > 0 ? { ...context, crossings } : context,
+    );
   });
 };

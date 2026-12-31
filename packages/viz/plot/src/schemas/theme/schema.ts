@@ -25,7 +25,7 @@ const PlotAxisTickLabelsDefaultsSchema = union([literal(false), AxisTickLabelsSc
 
 const PlotAxisTitleDefaultsSchema = union([
   literal(false),
-  AxisTitleSchema.omit({ text: true, placement: true, anchor: true, shift: true }),
+  AxisTitleSchema.omit({ text: true, placement: true, shift: true }),
 ]).describe('Plot Source defaults for axis title visibility and visual style. Title text stays on the axis guide root');
 
 const PlotAxisGridDefaultsSchema = strictObject({

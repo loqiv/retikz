@@ -12,22 +12,9 @@ import type { infer as ZodInfer } from 'zod';
 import { boolean, discriminatedUnion, enum as zodEnum, literal, number, strictObject, union } from 'zod';
 
 import { GuideLineStyleSchema, GuideScalarValueSchema, GuideTextStyleSchema, PlotGuide } from '../_shared';
-import {
-  AxisCrossingCorner,
-  AxisCrossingLabelPolicy,
-  AxisCrossingTickPolicy,
-  AxisPlacementKind,
-  AxisTitleAnchor,
-  AxisTitleOrientation,
-} from './constants';
+import { AxisPlacementKind, AxisTitleOrientation } from './constants';
 import { AxisGridComponentSchema } from './grid';
 import { AxisTickLabelsSchema, AxisTicksSchema } from './ticks';
-
-const AxisAutoPlacementSchema = strictObject({
-  kind: literal(AxisPlacementKind.Auto).describe(
-    'Placement discriminator: infer the axis position from the coordinate system and dimension',
-  ),
-}).describe('Automatic axis placement');
 
 const AxisEdgePlacementSchema = strictObject({
   kind: literal(AxisPlacementKind.Edge).describe('Placement discriminator: place the axis on a coordinate-native edge'),
@@ -57,10 +44,9 @@ const AxisOriginPlacementSchema = strictObject({
 
 /** 坐标轴放置模式配置 */
 export const AxisPlacementSchema = discriminatedUnion('kind', [
-  AxisAutoPlacementSchema,
   AxisEdgePlacementSchema,
   AxisOriginPlacementSchema,
-]).describe('Axis placement mode: automatic coordinate default, coordinate-native edge, or cartesian origin');
+]).describe('Axis placement mode: coordinate-native edge or cartesian origin (omit placement for automatic default)');
 
 const AxisArrowEndSchema = union([boolean(), ArrowStyleSchema]).describe('Axis arrow endpoint switch or visual detail');
 
@@ -104,36 +90,8 @@ export const AxisTitleSchema = strictObject({
   placement: AxisTitlePlacementSchema.optional().describe('Axis title position along the axis baseline; omit = midway'),
   orientation: zodEnum(AxisTitleOrientation).optional().describe('Axis title rotation strategy; omit = auto'),
   rotate: number().optional().describe('Axis title rotation in degrees around the title center'),
-  anchor: zodEnum(AxisTitleAnchor)
-    .optional()
-    .describe('Axis title alignment anchor along the axis direction; omit = auto'),
   shift: AxisTitleShiftSchema.optional().describe('Axis title local tangent/normal offset'),
 }).describe('Axis title text block and style');
-
-const axisCrossingCommonShape = {
-  value: AxisGuideValueSchema.optional().describe('Axis value treated as the crossing value; omit = 0'),
-  tick: zodEnum(AxisCrossingTickPolicy)
-    .optional()
-    .describe('Whether to render the tick mark at the crossing value; omit = show'),
-} as const;
-
-const AxisCrossingPolicySchema = union([
-  strictObject({
-    ...axisCrossingCommonShape,
-    label: zodEnum([AxisCrossingLabelPolicy.Show, AxisCrossingLabelPolicy.Hide])
-      .optional()
-      .describe('Show or hide the tick label at the crossing value; omit = show'),
-  }).describe('Crossing policy showing or hiding the crossing tick label'),
-  strictObject({
-    ...axisCrossingCommonShape,
-    label: literal(AxisCrossingLabelPolicy.Corner).describe('Place the tick label at an axis crossing corner'),
-    corner: zodEnum(AxisCrossingCorner).optional().describe('Corner used for the crossing label; omit = bottom-left'),
-  }).describe('Crossing policy placing the tick label in a corner around the crossing point'),
-]);
-
-const AxisCrossingSchema = union([literal(false), AxisCrossingPolicySchema]).describe(
-  'Axis crossing tick and label conflict policy',
-);
 
 /** 坐标轴引导组件配置 */
 export const AxisGuideSchema = strictObject({
@@ -159,7 +117,6 @@ export const AxisGuideSchema = strictObject({
   ticks: AxisTicksSchema.optional().describe(
     'Axis tick source and tick mark style. Grid lines, when enabled, sit at these same tick positions',
   ),
-  crossing: AxisCrossingSchema.optional().describe('Tick and label policy at an axis crossing value'),
   tickLabels: union([literal(false), AxisTickLabelsSchema])
     .optional()
     .describe('Axis tick labels; false hides labels, an object styles and formats labels, omission inherits the theme'),
@@ -183,9 +140,6 @@ export type IRPlotAxisTitleShift = ZodInfer<typeof AxisTitleShiftSchema>;
 
 /** 坐标轴标题对象配置 IR */
 export type IRPlotAxisTitle = ZodInfer<typeof AxisTitleSchema>;
-
-/** 启用状态下的坐标轴交叉点刻度与标签冲突策略 IR */
-export type IRPlotAxisCrossing = ZodInfer<typeof AxisCrossingPolicySchema>;
 
 /** 坐标轴引导组件 IR，包含轴线、刻度、标签与可选网格 */
 export type IRPlotAxisGuide = ZodInfer<typeof AxisGuideSchema>;

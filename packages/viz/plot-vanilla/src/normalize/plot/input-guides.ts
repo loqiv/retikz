@@ -15,8 +15,6 @@ export type InputPlotAxis = PlotViewBinding<'coordinateView' | 'facetId' | 'scaf
   line?: IRPlotAxisGuide['line'];
   /** 刻度来源与刻度线样式。主网格省略 `grid.ticks` 时复用可见轴刻度 */
   ticks?: IRPlotAxisGuide['ticks'];
-  /** 轴线交叉处的刻度与标签冲突处理策略 */
-  crossing?: IRPlotAxisGuide['crossing'];
   /**
    * 省略时继承主题的刻度标签设置。传 `false` 隐藏，传对象设置格式与文本样式
    */

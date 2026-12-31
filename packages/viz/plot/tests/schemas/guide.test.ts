@@ -13,36 +13,39 @@ describe('GuideSchema 自定义校验契约', () => {
     ).toBe(false);
   });
 
-  it('轴标题拒绝空的 shift 偏移对象', () => {
+  it('轴标题拒绝空的 shift 偏移对象与已移除的 anchor 字段', () => {
     expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', title: { text: 'x', shift: {} } }).success).toBe(
       false,
     );
+    expect(
+      AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', title: { text: 'x', anchor: 'end' } }).success,
+    ).toBe(false);
   });
 
-  it('轴放置拒绝已移除的 side 变体，接受 auto / edge / origin', () => {
+  it('轴放置仅接受 edge / origin，拒绝已移除的 side 与 auto 变体', () => {
     expect(
       AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', placement: { kind: 'side', side: 'bottom' } }).success,
     ).toBe(false);
+    expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', placement: { kind: 'auto' } }).success).toBe(
+      false,
+    );
     expect(
       AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', placement: { kind: 'edge', edge: 'bottom' } }).success,
     ).toBe(true);
+    expect(
+      AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', placement: { kind: 'origin', origin: 0 } }).success,
+    ).toBe(true);
   });
 
-  it('轴交叉策略仅在 label 为 corner 时允许 corner 字段', () => {
-    const valid = {
-      type: 'axis',
-      dimension: 'x',
-      crossing: { value: 0, tick: 'hide', label: 'corner', corner: 'bottom-left' },
-    };
-    expect(AxisGuideSchema.parse(valid)).toEqual(valid);
-
-    for (const crossing of [
-      { label: 'hide', corner: 'bottom-left' },
-      { tick: 'hide', corner: 'bottom-left' },
-    ]) {
-      const result = AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', crossing });
-      expect(result.success).toBe(false);
-    }
+  it('轴配置拒绝已移除的 crossing 字段（交点避让已内置自动生效）', () => {
+    expect(
+      AxisGuideSchema.safeParse({
+        type: 'axis',
+        dimension: 'x',
+        crossing: { value: 0, tick: 'hide', label: 'corner', corner: 'bottom-left' },
+      }).success,
+    ).toBe(false);
+    expect(AxisGuideSchema.safeParse({ type: 'axis', dimension: 'x', crossing: false }).success).toBe(false);
   });
 
   it('刻度配置拒绝空的 sample 密度以及已移除的 length/line/endpoint 字段', () => {

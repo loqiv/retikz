@@ -55,11 +55,11 @@ describe('AxisTickLabelLayoutSchema 与避让策略 Schema（Step 1A）', () => 
 
     const chain = {
       avoid: [
-        { kind: AxisTickLabelAvoidKind.Rotate, angles: [0, -30, -60], recoverWhenFailed: false, sampleSize: 4 },
+        { kind: AxisTickLabelAvoidKind.Rotate, angles: [0, -30, -60], recoverWhenFailed: false },
         { kind: AxisTickLabelAvoidKind.Stagger, rows: 3, gap: 6 },
-        { kind: AxisTickLabelAvoidKind.Ellipsis, maxLines: 2, separation: 4 },
-        { kind: AxisTickLabelAvoidKind.Wrap, separation: 8 },
-        { kind: AxisTickLabelAvoidKind.Hide, strategy: 'parity', preserveEnds: false, separation: 2 },
+        { kind: AxisTickLabelAvoidKind.Ellipsis, maxLines: 2, gap: 4 },
+        { kind: AxisTickLabelAvoidKind.Wrap, gap: 8 },
+        { kind: AxisTickLabelAvoidKind.Hide, strategy: 'parity', preserveEnds: false, gap: 2 },
       ],
       bounds: { overflow: 'hide', tolerance: 3 },
     };
@@ -145,15 +145,16 @@ describe('AxisTickLabelLayoutSchema 与避让策略 Schema（Step 1A）', () => 
     expect(
       AxisTickLabelRotateStrategySchema.safeParse({ kind: 'rotate', angles: [Number.POSITIVE_INFINITY] }).success,
     ).toBe(false);
-    expect(AxisTickLabelRotateStrategySchema.safeParse({ kind: 'rotate', sampleSize: 1 }).success).toBe(false);
-    expect(AxisTickLabelRotateStrategySchema.safeParse({ kind: 'rotate', sampleSize: 2.5 }).success).toBe(false);
+    expect(AxisTickLabelRotateStrategySchema.safeParse({ kind: 'rotate', sampleSize: 4 }).success).toBe(false);
 
     // stagger / ellipsis / hide 数值约束
     expect(AxisTickLabelStaggerStrategySchema.safeParse({ kind: 'stagger', rows: 1 }).success).toBe(false);
     expect(AxisTickLabelStaggerStrategySchema.safeParse({ kind: 'stagger', gap: -1 }).success).toBe(false);
     expect(AxisTickLabelEllipsisStrategySchema.safeParse({ kind: 'ellipsis', maxLines: 0 }).success).toBe(false);
-    expect(AxisTickLabelEllipsisStrategySchema.safeParse({ kind: 'ellipsis', separation: -0.5 }).success).toBe(false);
-    expect(AxisTickLabelHideStrategySchema.safeParse({ kind: 'hide', separation: -1 }).success).toBe(false);
+    expect(AxisTickLabelEllipsisStrategySchema.safeParse({ kind: 'ellipsis', gap: -0.5 }).success).toBe(false);
+    expect(AxisTickLabelHideStrategySchema.safeParse({ kind: 'hide', gap: -1 }).success).toBe(false);
+    expect(AxisTickLabelEllipsisStrategySchema.safeParse({ kind: 'ellipsis', separation: 4 }).success).toBe(false);
+    expect(AxisTickLabelHideStrategySchema.safeParse({ kind: 'hide', separation: 0 }).success).toBe(false);
 
     // wrap 严格拒绝 maxLines
     const wrapMaxLines = PlotSchema.safeParse(minimalPlotWithAxisLayout({ avoid: [{ kind: 'wrap', maxLines: 2 }] }));

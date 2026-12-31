@@ -1,6 +1,6 @@
-import type { IRPathArrow, TextBlockMetrics } from '@retikz/core';
+import type { IRPathArrow, IRTextBlock, TextBlockMetrics } from '@retikz/core';
 import { pathLabelPositionRatioOf } from '@retikz/core';
-import type { IRDataScalarValue } from '@retikz/data';
+import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { Position, Vector2 } from '@retikz/math';
 
 import type {
@@ -14,8 +14,7 @@ import type {
   TickSet,
 } from '../../contract';
 import { calculateRotatedBoxSize, calculateRotatedNormalSpan, normalHalfExtentOf } from '../../geometry';
-import type { IRPlotAxisCrossing, IRPlotAxisGuide } from '../../schemas';
-import { AxisCrossingCorner, AxisCrossingLabelPolicy, AxisCrossingTickPolicy } from '../../schemas';
+import type { IRPlotAxisGuide } from '../../schemas';
 import { buildGuideTextMeasurement, DEFAULT_AXIS_LABEL_GAP } from '../../shared';
 import type { Segment } from './config';
 import {
@@ -36,12 +35,26 @@ import {
 import type { AxisTickLabelInput, AxisTickLabelItem } from './tick-labels';
 import { layoutTickLabels } from './tick-labels';
 
-const CROSSING_CORNER_VECTOR = {
-  [AxisCrossingCorner.TopLeft]: [-1, -1],
-  [AxisCrossingCorner.TopRight]: [1, -1],
-  [AxisCrossingCorner.BottomRight]: [1, 1],
-  [AxisCrossingCorner.BottomLeft]: [-1, 1],
-} as const satisfies Record<AxisCrossingCorner, Readonly<Vector2>>;
+const CROSSING_PARAM_EPS = 1e-4;
+const CROSSING_POINT_EPS = 1e-3;
+
+/** 单个直线轴几何交点的自动避让指令 */
+export type AxisCrossingDirective = Readonly<{
+  /** 两轴在屏幕坐标系中的真实交点 */
+  point: Position;
+  /** 本轴与对向轴的外法向对；存在时将该交点刻度标签摆放到外法向象限角 */
+  cornerNormals?: readonly [Readonly<Vector2>, Readonly<Vector2>];
+  /** 为 `true` 时隐藏该轴在此交点处的刻度标签 */
+  hideLabel: boolean;
+}>;
+
+/** 参与同视图直线轴交点检测的候选轴信息 */
+export type AxisCrossingCandidate = Readonly<{
+  guide: IRPlotAxisGuide;
+  ticks: TickSet;
+  scale: PositionScale | undefined;
+  geometry: AxisGeometry;
+}>;
 
 type AxisAssemblyContext = Pick<CoordinateAxisLayoutContext, 'fontSize' | 'labelGap' | 'textMeasurer'> &
   Readonly<{
@@ -49,18 +62,172 @@ type AxisAssemblyContext = Pick<CoordinateAxisLayoutContext, 'fontSize' | 'label
     includeTitle?: boolean;
     /** 单次坐标布局试算内跨轮复用的基线刻度标签测量缓存 */
     baselineMeasureCache?: Map<string, TextBlockMetrics>;
+    /** 同视图多轴交点自动检测得到的当前轴避让指令 */
+    crossings?: ReadonlyArray<AxisCrossingDirective>;
   }>;
 
-const crossingAt = (guide: IRPlotAxisGuide, value: IRDataScalarValue): IRPlotAxisCrossing | undefined => {
-  const crossing = guide.crossing;
-  if (!crossing) return undefined;
-  const target = crossing.value ?? 0;
-  const matches =
-    typeof target === 'number' && typeof value === 'number'
-      ? Math.abs(target - value) <= 1e-6
-      : String(target) === String(value);
-  return matches ? crossing : undefined;
+const pointsMatch = (a: Position, b: Position): boolean => Math.hypot(a[0] - b[0], a[1] - b[1]) <= CROSSING_POINT_EPS;
+
+const doesNormalCollideWithAxis = (
+  normal: Readonly<Vector2>,
+  otherUnit: Readonly<Vector2>,
+  otherParam: number,
+): boolean => {
+  const dot = normal[0] * otherUnit[0] + normal[1] * otherUnit[1];
+  return (
+    (dot > CROSSING_PARAM_EPS && otherParam < 1 - CROSSING_PARAM_EPS) ||
+    (dot < -CROSSING_PARAM_EPS && otherParam > CROSSING_PARAM_EPS)
+  );
 };
+
+const findTickLabelAtPoint = (candidate: AxisCrossingCandidate, point: Position): IRTextBlock | undefined => {
+  const { guide, ticks, scale, geometry } = candidate;
+  if (scale === undefined || axisTickLabelStyleOf(guide) === false) return undefined;
+  for (const [index, value] of ticks.values.entries()) {
+    const mapped = scale.map(value);
+    if (!Number.isFinite(mapped)) continue;
+    const frame = geometry.sampleAt(mapped);
+    if (frame !== null && pointsMatch(frame.point, point)) return ticks.labels[index] ?? String(value);
+  }
+  return undefined;
+};
+
+/** 基于同视图已投影直线轴的真实几何交点，自动生成交点刻度隐藏、重复标签去重与象限角定位指令 */
+export const detectAxisCrossings = (
+  candidates: ReadonlyArray<AxisCrossingCandidate | null>,
+): Array<Array<AxisCrossingDirective>> => {
+  const directives: Array<Array<AxisCrossingDirective>> = candidates.map(() => []);
+  if (candidates.length < 2) return directives;
+
+  const segments = candidates.map(candidate => {
+    if (
+      candidate === null ||
+      !candidate.geometry.straight ||
+      candidate.geometry.baseline === null ||
+      axisLineStyleOf(candidate.guide) === false
+    ) {
+      return null;
+    }
+    const [p0, p1] = candidate.geometry.endpoints;
+    const dx = p1[0] - p0[0];
+    const dy = p1[1] - p0[1];
+    const len = Math.hypot(dx, dy);
+    if (len <= 1e-6) return null;
+    const normal = candidate.geometry.sampleAtRatio(0.5)?.normal;
+    if (normal === undefined) return null;
+    return {
+      candidate,
+      p0,
+      delta: [dx, dy] as const,
+      unit: [dx / len, dy / len] as const,
+      normal,
+    };
+  });
+
+  const claimedCornerPoints: Array<Position> = [];
+  const isCornerClaimed = (point: Position): boolean => claimedCornerPoints.some(p => pointsMatch(p, point));
+  const pushDirective = (axisIndex: number, next: AxisCrossingDirective): void => {
+    const list = directives[axisIndex];
+    const existingIndex = list.findIndex(item => pointsMatch(item.point, next.point));
+    if (existingIndex < 0) {
+      list.push(next);
+    } else if (next.hideLabel && !list[existingIndex].hideLabel) {
+      list[existingIndex] = { point: list[existingIndex].point, hideLabel: true };
+    }
+  };
+  const applySingleSideCrossing = (
+    collidingIndex: number,
+    collidingNormal: Readonly<Vector2>,
+    otherNormal: Readonly<Vector2>,
+    collidingLabel: IRTextBlock | undefined,
+    otherLabel: IRTextBlock | undefined,
+    point: Position,
+  ): void => {
+    if (otherLabel !== undefined) {
+      pushDirective(collidingIndex, { point, hideLabel: true });
+    } else if (collidingLabel !== undefined && !isCornerClaimed(point)) {
+      claimedCornerPoints.push(point);
+      pushDirective(collidingIndex, { point, cornerNormals: [collidingNormal, otherNormal], hideLabel: false });
+    } else {
+      pushDirective(collidingIndex, { point, hideLabel: collidingLabel !== undefined });
+    }
+  };
+
+  for (let i = 0; i < segments.length; i += 1) {
+    const segA = segments[i];
+    if (segA === null) continue;
+    for (let j = i + 1; j < segments.length; j += 1) {
+      const segB = segments[j];
+      if (segB === null) continue;
+
+      const denom = segA.delta[0] * segB.delta[1] - segA.delta[1] * segB.delta[0];
+      if (Math.abs(denom) <= 1e-6) continue;
+      const diffX = segB.p0[0] - segA.p0[0];
+      const diffY = segB.p0[1] - segA.p0[1];
+      const tA = (diffX * segB.delta[1] - diffY * segB.delta[0]) / denom;
+      const tB = (diffX * segA.delta[1] - diffY * segA.delta[0]) / denom;
+      if (
+        tA < -CROSSING_PARAM_EPS ||
+        tA > 1 + CROSSING_PARAM_EPS ||
+        tB < -CROSSING_PARAM_EPS ||
+        tB > 1 + CROSSING_PARAM_EPS
+      ) {
+        continue;
+      }
+
+      const collidesA = doesNormalCollideWithAxis(segA.normal, segB.unit, tB);
+      const collidesB = doesNormalCollideWithAxis(segB.normal, segA.unit, tA);
+      if (!collidesA && !collidesB) continue;
+
+      const point: Position = [segA.p0[0] + tA * segA.delta[0], segA.p0[1] + tA * segA.delta[1]];
+      const labelA = findTickLabelAtPoint(segA.candidate, point);
+      const labelB = findTickLabelAtPoint(segB.candidate, point);
+
+      if (collidesA && collidesB) {
+        if (labelA !== undefined && labelB !== undefined) {
+          if (isJsonStructurallyEqual(labelA, labelB) && !isCornerClaimed(point)) {
+            claimedCornerPoints.push(point);
+            pushDirective(i, { point, cornerNormals: [segA.normal, segB.normal], hideLabel: false });
+            pushDirective(j, { point, hideLabel: true });
+          } else {
+            pushDirective(i, { point, hideLabel: true });
+            pushDirective(j, { point, hideLabel: true });
+          }
+        } else if (labelA !== undefined) {
+          if (!isCornerClaimed(point)) {
+            claimedCornerPoints.push(point);
+            pushDirective(i, { point, cornerNormals: [segA.normal, segB.normal], hideLabel: false });
+          } else {
+            pushDirective(i, { point, hideLabel: true });
+          }
+          pushDirective(j, { point, hideLabel: false });
+        } else if (labelB !== undefined) {
+          pushDirective(i, { point, hideLabel: false });
+          if (!isCornerClaimed(point)) {
+            claimedCornerPoints.push(point);
+            pushDirective(j, { point, cornerNormals: [segB.normal, segA.normal], hideLabel: false });
+          } else {
+            pushDirective(j, { point, hideLabel: true });
+          }
+        } else {
+          pushDirective(i, { point, hideLabel: false });
+          pushDirective(j, { point, hideLabel: false });
+        }
+      } else if (collidesA) {
+        applySingleSideCrossing(i, segA.normal, segB.normal, labelA, labelB, point);
+      } else {
+        applySingleSideCrossing(j, segB.normal, segA.normal, labelB, labelA, point);
+      }
+    }
+  }
+
+  return directives;
+};
+
+const crossingAtPoint = (
+  crossings: ReadonlyArray<AxisCrossingDirective> | undefined,
+  point: Position,
+): AxisCrossingDirective | undefined => crossings?.find(item => pointsMatch(item.point, point));
 
 const axisLineArrowsOf = (guide: IRPlotAxisGuide): IRPathArrow | undefined => {
   const source = axisLineConfigOf(guide)?.arrow;
@@ -123,7 +290,7 @@ const layoutAxisTitle = (
 
   const { tangent, uprightTangent, normal } = frame;
   const rotate = axisTitleRotationOf(title, geometry.titleFallbackRotation, uprightTangent ?? tangent);
-  const style = axisTitleTextStyleOf(title, tangent);
+  const style = axisTitleTextStyleOf(title);
   const size = textMeasurer(buildGuideTextMeasurement(title.text, style, fontSize));
   const box = calculateRotatedBoxSize(size, rotate ?? 0);
   const padding = title.padding ?? labelGap ?? DEFAULT_AXIS_LABEL_GAP;
@@ -174,7 +341,7 @@ export const assembleAxisLayout = (
       if (frame === null) continue;
 
       const { point, normal, tangent, tickShapeTangent } = frame;
-      const crossing = geometry.allowCrossing ? crossingAt(guide, value) : undefined;
+      const crossing = crossingAtPoint(context.crossings, point);
       const hideEndpoint = shouldHideEndpointTickMark(point, geometry.endpoints, baseline?.arrow, endpointDistance);
       const shapePlacement: AxisTickShapePlacement | undefined = shapes
         ? { point, tangent: tickShapeTangent ?? tangent, normal }
@@ -183,7 +350,7 @@ export const assembleAxisLayout = (
         shapeMark !== null && shapePlacement !== undefined
           ? shapeTickMarkNormalExtentOf(shapeMark, shapePlacement)
           : tickLength;
-      if (!hideEndpoint && crossing?.tick !== AxisCrossingTickPolicy.Hide) {
+      if (!hideEndpoint && crossing === undefined) {
         if (lines) tickLines.push([point, offsetPoint(frame, tickLength)]);
         if (shapePlacement !== undefined) {
           tickShapes.push(shapePlacement);
@@ -191,7 +358,7 @@ export const assembleAxisLayout = (
         }
       }
 
-      if (style === false || crossing?.label === AxisCrossingLabelPolicy.Hide) continue;
+      if (style === false || crossing?.hideLabel) continue;
 
       const label = ticks.labels[index] ?? String(value);
       const cacheKey =
@@ -205,15 +372,19 @@ export const assembleAxisLayout = (
         size = textMeasurer(buildGuideTextMeasurement(label, style, fontSize));
         if (cacheKey !== undefined) context.baselineMeasureCache?.set(cacheKey, size);
       }
-      const corner = crossing?.label === AxisCrossingLabelPolicy.Corner;
-      if (corner) {
-        const vector = CROSSING_CORNER_VECTOR[crossing.corner ?? AxisCrossingCorner.BottomLeft];
-        const distance = itemTickLength + tickLabelGap + fontSize / 2;
+      if (crossing?.cornerNormals !== undefined) {
+        const [normalA, normalB] = crossing.cornerNormals;
+        const box = calculateRotatedBoxSize(size, style.rotate ?? 0);
+        const offsetA = itemTickLength + tickLabelGap + normalHalfExtentOf(normalA, box.width, box.height);
+        const offsetB = itemTickLength + tickLabelGap + normalHalfExtentOf(normalB, box.width, box.height);
         cornerLabels.push({
           frame,
           tickIndex: index,
           text: label,
-          position: [point[0] + vector[0] * distance, point[1] + vector[1] * distance],
+          position: [
+            point[0] + normalA[0] * offsetA + normalB[0] * offsetB,
+            point[1] + normalA[1] * offsetA + normalB[1] * offsetB,
+          ],
           size,
           ...(style.rotate !== undefined ? { rotate: style.rotate } : {}),
           ...(style.textAlign !== undefined ? { textAlign: style.textAlign } : {}),

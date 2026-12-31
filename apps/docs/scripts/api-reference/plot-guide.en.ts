@@ -6,7 +6,6 @@ const translations: Partial<Record<string, string>> = {
     'Use `false` to hide the axis line while retaining ticks, labels and grid lines',
   '刻度来源与刻度线样式。主网格省略 `grid.ticks` 时复用可见轴刻度':
     'Tick source and style. Major grid lines use visible axis ticks when `grid.ticks` is omitted.',
-  轴线交叉处的刻度与标签冲突处理策略: 'How to resolve tick and label conflicts at an axis crossing',
   '省略时继承主题的刻度标签设置。传 `false` 隐藏，传对象设置格式与文本样式':
     'Inherit label settings from the theme. Use `false` to hide labels or an object to format and style them.',
   '省略时继承主题和轴规则，中性主题在 `x`、`y` 轴显示网格。传 `false` 隐藏，传 `true` 启用，传对象配置样式与投放目标':

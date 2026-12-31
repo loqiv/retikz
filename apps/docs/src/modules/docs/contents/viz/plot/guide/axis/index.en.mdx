@@ -183,7 +183,7 @@ Label margins and collision handling use Core text layout, including font family
 
 `tickLabels.layout` separates overlap avoidance (`avoid`) from axis-span boundary handling (`bounds`):
 
-- `avoid` accepts an ordered non-empty array of `{ kind: '...' }` strategy objects executed sequentially until overlaps clear: `{ kind: 'rotate' }` (tries candidate angles in order for the first non-overlapping fit, with optional `sampleSize` for evenly sampled angle selection and `recoverWhenFailed`, defaulting to `true` to keep the pre-step angle when all angles still overlap or `false` to commit the last candidate), `{ kind: 'stagger' }` (offsets overlapping labels into outward normal lanes), `{ kind: 'ellipsis' }` (constrains each label to the available width between adjacent ticks — its neighbor slot width — with `maxLines` truncation), `{ kind: 'wrap' }` (wraps labels within their neighbor slot width), and `{ kind: 'hide' }` (`strategy: 'greedy'` sequential hiding or `'parity'` uniform strided hiding). Set `false` to disable avoidance or `'auto'` to reset to the geometry default (`[{ kind: 'rotate' }, { kind: 'hide' }]` on open near-horizontal straight axes; `[{ kind: 'hide' }]` on other axes).
+- `avoid` accepts an ordered non-empty array of `{ kind: '...' }` strategy objects executed sequentially until overlaps clear: `{ kind: 'rotate' }` (tries candidate angles in order for the first non-overlapping fit, with `recoverWhenFailed` defaulting to `true` to keep the pre-step angle when all angles still overlap or `false` to commit the last candidate), `{ kind: 'stagger' }` (offsets overlapping labels into outward normal lanes), `{ kind: 'ellipsis' }` (constrains each label to the available width between adjacent ticks — its neighbor slot width — with `maxLines` truncation), `{ kind: 'wrap' }` (wraps labels within their neighbor slot width), and `{ kind: 'hide' }` (`strategy: 'greedy'` sequential hiding or `'parity'` uniform strided hiding). Set `false` to disable avoidance or `'auto'` to reset to the geometry default (`[{ kind: 'rotate' }, { kind: 'hide' }]` on open near-horizontal straight axes; `[{ kind: 'hide' }]` on other axes).
 - `bounds` accepts `{ overflow, tolerance? }` to control labels extending past an open straight axis span: `overflow: 'flush'` shifts overflowing edge labels inward to stay within the axis span, `'hide'` drops labels exceeding `tolerance`, and `'allow'` leaves them as-is; set `false` to disable boundary handling (equivalent to `{ overflow: 'allow' }`) or `'auto'` to reset to `{ overflow: 'flush' }`.
 - Setting `layout: false` disables both `avoid` and `bounds`, while `layout: 'auto'` resets both to geometry defaults across theme cascades.
 
@@ -191,7 +191,7 @@ Both tick labels and axis titles support explicit text direction via `orientatio
 
 Explicit `em` sizes on axis and legend labels inherit the enclosing font size. For example, with an enclosing size of `16`, `1.5em` is measured and rendered at `24`; Plot does not introduce a separate relative-size baseline.
 
-In the origin scene, both axes use `placement.kind="origin"` to cross the other dimension at 0. Placement does not expand the domain; `crossing` controls the intersection label, while `line.arrow` draws endpoint arrows and automatically hides conflicting endpoint tick marks.
+In the origin scene, both axes use `placement.kind="origin"` to cross the other dimension at 0. Placement does not expand the domain; intersecting straight axes automatically hide conflicting tick marks, deduplicate overlapping intersection labels, and tuck a shared origin label into the outward quadrant corner, while `line.arrow` draws endpoint arrows and automatically hides conflicting endpoint tick marks.
 
 <ComponentPreview
   mode="showcase"
@@ -203,7 +203,7 @@ In the origin scene, both axes use `placement.kind="origin"` to cross the other 
 
 ## Errors and limitations
 
-The dimension must belong to the current coordinate system. Cartesian origin placement and endpoint arrows should not be applied to polar axes; `cartesian1D` axes accept only `auto` or `edge` (`'positive' | 'negative'`) placement and reject 2D `side` and `origin` placement. Origin placement does not expand the scale domain; the crossing value must lie in the visible range.
+The dimension must belong to the current coordinate system. Cartesian origin placement and endpoint arrows should not be applied to polar axes; `cartesian1D` axes omit `placement` or use `edge` (`'positive' | 'negative'`) placement and reject 2D edges and `origin` placement. Origin placement does not expand the scale domain; the crossing value must lie in the visible range.
 
 ## Implementation
 

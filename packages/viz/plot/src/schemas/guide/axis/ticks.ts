@@ -81,11 +81,6 @@ export const AxisTickLabelRotateStrategySchema = strictObject({
     .describe(
       'Whether to retain the pre-step angle when all candidate angles still overlap (false commits the last candidate); omit = true',
     ),
-  sampleSize: number()
-    .int()
-    .min(2)
-    .optional()
-    .describe('Number of uniformly sampled labels (>= 2) used to pick a rotation angle; omit = all labels'),
 }).describe('Axis tick label auto-rotation avoidance strategy');
 
 /** 刻度标签法向错行避让策略 */
@@ -103,16 +98,16 @@ export const AxisTickLabelEllipsisStrategySchema = strictObject({
   maxLines: PositiveIntegerSchema.optional().describe(
     'Maximum rendered lines (>= 1); omit = 1 (1 uses nowrap + ellipsis, >= 2 uses wrap + ellipsis)',
   ),
-  separation: NonNegativeNumberSchema.optional().describe(
-    'Minimum spacing reserved between adjacent label slots in user units; omit = 4',
+  gap: NonNegativeNumberSchema.optional().describe(
+    'Minimum gap reserved between adjacent label slots in user units; omit = 4',
   ),
 }).describe('Axis tick label slot-width ellipsis avoidance strategy');
 
 /** 刻度标签槽宽折行避让策略 */
 export const AxisTickLabelWrapStrategySchema = strictObject({
   kind: literal(AxisTickLabelAvoidKind.Wrap).describe('Wrap labels to neighbor slot width without ellipsis'),
-  separation: NonNegativeNumberSchema.optional().describe(
-    'Minimum spacing reserved between adjacent label slots in user units; omit = 4',
+  gap: NonNegativeNumberSchema.optional().describe(
+    'Minimum gap reserved between adjacent label slots in user units; omit = 4',
   ),
 }).describe('Axis tick label slot-width wrap avoidance strategy');
 
@@ -123,8 +118,8 @@ export const AxisTickLabelHideStrategySchema = strictObject({
   preserveEnds: boolean()
     .optional()
     .describe('Preserve first and last labels on open axes, or anchor first label on closed axes; omit = true'),
-  separation: NonNegativeNumberSchema.optional().describe(
-    'Minimum clearance between adjacent label bounding boxes in user units; omit = 0',
+  gap: NonNegativeNumberSchema.optional().describe(
+    'Minimum gap between adjacent label bounding boxes in user units; omit = 0',
   ),
 }).describe('Axis tick label overlap hiding avoidance strategy');
 

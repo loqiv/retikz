@@ -13,7 +13,6 @@ import type {
 import { coordinateRoleNames } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import { canProjectSegment, pointsToLineCommands, projectCoordinateSegment, sampleCurveCommands } from '../../geometry';
-import { AxisPlacementKind } from '../../schemas';
 import type { DimensionRole } from '../../shared';
 import { isDimensionRole } from '../../shared';
 import { assertNoCartesianOnlyAxisLineGeometry, axisLineStyleOf } from '../guide';
@@ -43,16 +42,10 @@ export const buildDefaultAxisGeometry = (
 ): AxisGeometry | null => {
   const { guide, visibleTicks: ticks } = axis;
   assertNoCartesianOnlyAxisLineGeometry(guide);
-  if (guide.placement !== undefined && guide.placement.kind !== AxisPlacementKind.Auto) {
+  if (guide.placement !== undefined) {
     throw new RetikzPlotError(`plot: "${guide.placement.kind}" axis placement is not supported for custom axes`, {
       code: RetikzPlotErrorCode.GuideInvalid,
       details: { providerKey: frame.type, received: guide.placement.kind },
-    });
-  }
-  if (guide.crossing !== undefined && guide.crossing !== false) {
-    throw new RetikzPlotError('plot: axis crossing is only supported for cartesian2D axes', {
-      code: RetikzPlotErrorCode.GuideInvalid,
-      details: { providerKey: frame.type },
     });
   }
 
