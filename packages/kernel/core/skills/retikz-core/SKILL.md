@@ -3,20 +3,23 @@ name: retikz-core
 description: Draw diagrams and illustrations as Retikz Core JSON IR and export SVG or Canvas PNG. Use for geometry, layered paint, annotations and connections.
 ---
 
-Use these recipes directly; skip setup probes and help. Preserve scale and legibility. Put a root `theme` (`tokens`, `defaults`, and `classes` when roles repeat) scaled to the diagram so shared colors, fonts, strokes, and repeated roles are declared once. Derive measured points and labels from the same data; let Core place anchors and path labels. Keep the full text box clear of lines and arrowheads, not just its anchor.
+Use these recipes directly; skip setup probes and help. Preserve scale and legibility. Put shared fonts, strokes, and repeated roles in root `theme.defaults` / `theme.classes`; add semantic `$color.*` tokens and `theme.dark` only when light/dark or theme switching is requested. Derive measured points and labels from the same data; let Core place anchors and path labels. Keep the full text box clear of lines and arrowheads, not just its anchor.
 
 ## Theme, tokens, defaults and classes
 
 Configure styling once on `scene.theme` (`mode?`, `name?`, `tokens?`, `dark?`, `defaults?`, `classes?`):
 
+- **On-demand Light / Dark split (choose by prompt intent):**
+  - **Single static theme (default, when no theme switching is requested):** style freely with direct CSS colors or simple tokens; hoist shared baselines to `theme.defaults` and genuinely repeated multi-property roles to `theme.classes`—omit `theme.dark` and unnecessary token layers.
+  - **Theme / Light+Dark switching (only when requested):** use built-in `$color.foreground.*`, `$color.background.*` (use `$color.background.base` / `$color.background.surface` for canvas/panel fills—never hardcoded `#fff`), `$color.emphasis.*`, and `$color.status.*` directly. **Never override built-in `foreground` or `background` in `theme.tokens` with light-only hex without pairing `theme.dark`**, because `theme.tokens` overrides built-in dark tokens. Put custom brand/category colors in `theme.tokens.color.custom.*` or `theme.tokens.palette.*` and **pair every one with high-contrast dark values in `theme.dark`**; keep `children` free of hardcoded light/dark `#hex` fills, strokes, or text colors. Export both variants from the same IR via `--theme light` and `--theme dark`.
 - **`theme.tokens` sibling keys** (`color?`, `palette?`, `font?`, `spacing?`, `radius?`, `stroke?`, `shadow?` — note `palette` is a **sibling** of `color`, never inside `color`):
   - Built-in `$color.*`: `$color.foreground.{primary,secondary,muted,subtle}`, `$color.background.{base,surface,subtle}`, `$color.emphasis.{primary,secondary,accent}`, `$color.status.{success,warning,error}`.
   - Custom & palettes: `theme.tokens.color.custom.{k}` → `$color.custom.<k>`; `theme.tokens.palette.{categorical,sequential,diverging,<name>}` (static CSS color arrays, no `$`) → `$palette.<name>.<index>` (0-based).
   - Scales & fonts: `$spacing.{xs,sm,md,lg,xl}` (seed `spacing`, default `4`), `$radius.{none,sm,md,lg,full}` (seed `radius`, default `6`), `$stroke.{thin,normal,thick}` (seed `stroke`, default `1`), `$font.{sans,serif,mono}` (under `theme.tokens.font`), `$shadow.{sm,md,lg,xl,2xl}`.
-- **Light / Dark:** `theme.mode:'light'|'dark'` (default `'light'`); `theme.dark` layers dark overrides onto `theme.tokens`; CLI `--theme light|dark` overrides `theme.mode`. Built-in `theme.defaults` adapts node (`fill`/`stroke`/`textColor` set) and path (`stroke` omitted, so `path.style.color` supplies fallback colors and numeric tints for unset stroke, arrows, marks, and label `textColor`; explicit `stroke`/`textColor` still take precedence) to Light/Dark.
+- **Light / Dark mechanics:** `theme.mode:'light'|'dark'` (default `'light'`); `theme.dark` layers dark overrides onto `theme.tokens`; CLI `--theme light|dark` overrides `theme.mode`. Built-in `theme.defaults` adapts node (`fill`/`stroke`/`textColor` set) and path (`stroke` omitted, so `path.style.color` supplies fallback colors and numeric tints for unset stroke, arrows, marks, and label `textColor`; explicit `stroke`/`textColor` still take precedence) to Light/Dark.
 - **Size `theme` to the diagram:**
   - Put scene-wide font, stroke, `lineCap`/`lineJoin`, padding, or arrow/label baselines in `theme.defaults` (`style`, `position`, `node`, `path`, plus opt-in `namespace:type` composite channels; no `reset`). Inside `defaults.path` and `classes.<name>.path`, decoration keys are **singular** (`label`, `arrow`, `mark` — never `marks`) and set default style/placement for existing decorations without creating missing ones.
-  - Add `theme.classes` only when a multi-property role (e.g., `plain`, `dot`, repeated nodes, shared `radialGradient` fills) actually repeats enough to beat inline styling—small or mostly unique diagrams can omit `theme.classes` and rely on `theme.defaults` + inline `$color.*`/`$palette.*`. Class entries take `{style?,position?,node?,path?}` (plus opt-in `namespace:type`), applied via `class:'role'` or `class:['base','accent']` (last wins, then inline); keep unique one-offs inline rather than inventing single-use classes or tokens.
+  - Add `theme.classes` only when a multi-property role (e.g., `plain`, `dot`, repeated nodes, shared `radialGradient` fills) actually repeats enough to beat inline styling—small or mostly unique diagrams can omit `theme.classes` and rely on `theme.defaults` + inline styles/tokens. Class entries take `{style?,position?,node?,path?}` (plus opt-in `namespace:type`), applied via `class:'role'` or `class:['base','accent']` (last wins, then inline); keep unique one-offs inline rather than inventing single-use classes or tokens.
   - Use `scope.defaults` for subtree overrides (`reset:true` or `reset:['node'|'path'|'position'|'namespace:type']` falls back to `theme.defaults`). See [scopes and class order](references/scopes.md).
 
 ## Drawing recipes
@@ -25,13 +28,13 @@ Configure styling once on `scene.theme` (`mode?`, `name?`, `tokens?`, `dark?`, `
 - **Layers.** Default `zIndex` is `0`; higher integer `zIndex` paints above siblings (prefer natural child order without `zIndex`, or ensure foreground text has higher `zIndex` than any background panel). Supports `style.shadow` (`'$shadow.sm'`–`'$shadow.2xl'`, `'none'`, or `{offsetX,offsetY,blur?,color?,opacity?}`), `blendMode`, `opacity` (0–1 or overall/fill/stroke), `fillRule:'evenodd'`, and local `scope.clip:{kind:'rect',params:{x,y,width,height}}`.
 - **Contours.** ≥2 steps per path (or one self-contained `rectangle` step): start with `move`, then `line` (`to:[x,y]`, `{id,anchor,offset}`, `{relative:[dx,dy]}`, `{relativeAccumulate:[dx,dy]}`), `curve` (`control`), `cubic` (`control1`,`control2`), `smooth` (`points:[...targets]`, optional `tension`), or `bend` (`to`, `bendAngle`, `bendDirection:'left'|'right'`, or `outAngle`/`inAngle` with `looseness`). **Use `smooth` (~16–28 knots; closed loop: `move` to `p[0]` → `smooth` through `[...p.slice(1),p[0]]` → `cycle`, noting repeating `p[0]` can leave a slight seam corner—use `cubic` for exact smooth seams) or `cubic` for curves/contours instead of dense `line` polylines.** Put measured extrema at endpoints; close fills with `cycle`. For `circlePath`/`ellipsePath`, move to center first (`closed:'open'|'chord'|'sector'`; omit angles/closed for full circle; ellipse `radius:{x,y}`). `arc` defaults center to cursor; `rectangle` takes `from`/`to`; `axis-line` and `fold` (2-leg `via:'-|'|'|-'`, or 3-leg `'-|-'|'|-|'` with optional `fraction`); `path.cornerRadius` rounds line-to-line joints.
 - **Annotations.** Node `label:{text:'A',position:'top',distance:'$spacing.lg',pin:true}` (`placement:'inside'|'outside'`, `align`, `rotate`; `pin` outside only). Path `marks:[{position:0.5,shape:'stealth'}]` (`normal`, `open`, `stealth`, `openStealth`, `circle`, `openCircle`, `times`, `plus`, `check`, `star`; `length`/`width` scale with `strokeWidth`×`scale`); `arrow.start`/`arrow.end` for endpoints. Path/step `label`: `position` (0–1 or named like `'midway'`), `side` (`top`/`right`/`bottom`/`left`/`center`), `distance` (number or `$spacing.*`), optional `sloped:true`, `interrupt:true,gap:'$spacing.sm'` (unfilled built-in `stroke` path only), `positionMode:'step'|'length'`.
-- **Shapes and placement.** Shapes: `rectangle`, `circle`, `ellipse`, `diamond`, `{type:'polygon',params:{sides:6}}` (`shape.params.cornerRadius` accepts number or `$radius.*` on `rectangle`/`diamond`/`polygon` only—not `circle`/`ellipse`). Positions: `[x,y]`, polar `{origin,angle,radius}`, relative `{of,direction,distance}` or `{of,offset:[dx,dy]}`, midpoint `{between:[{id:'a'},{id:'b'}],fraction:0.5}`. Anchors: directions, degrees, or `{side,fraction}`. Layout: `width`, `minimumSize:{width,height}` (no `layout.height`), `padding`/`margin` (number, `$spacing.*`, or `{default,x,y,top,right,bottom,left}`), `maxTextWidth`, `textWrap:'wrap'|'nowrap'`, `lineHeight`. Right/down positive; angles clockwise in degrees.
+- **Shapes and placement.** Shapes: `rectangle`, `circle`, `ellipse`, `diamond`, `{type:'polygon',params:{sides:6}}` (`shape.params.cornerRadius` accepts number or `$radius.*` on `rectangle`/`diamond`/`polygon` only—not `circle`/`ellipse`). Positions: `[x,y]`, polar `{origin,angle,radius}`, relative `{of,direction,distance}` or `{of,offset:[dx,dy]}`, midpoint `{between:[{id:'a'},{id:'b'}],fraction:0.5}`. Anchors: directions, degrees, or `{side,fraction}`. Layout: `width`, `minimumSize:{width,height}` (no `layout.height`), `padding`/`margin` (number, `$spacing.*`, or `{default,x,y,top,right,bottom,left}`), `maxTextWidth`, `textWrap:'wrap'|'nowrap'`, `textAlign:'start'|'middle'|'end'`, `lineHeight` (all under `layout`, never `style`). Right/down positive; angles clockwise in degrees.
 
 ## Generate one scene
 
 Write a tight, direct UTF-8 ESM script (`.mjs`, `import` only) focused strictly on requested elements—skip unrequested sidebars, Q&A boxes, or redundant bottom summary strips.
 
-- Hoist scene-wide baselines to `theme.defaults` and genuinely repeated roles to `theme.classes` (skip `classes` when reuse is minimal); keep one-offs inline with `$color.*`/`$palette.*`.
+- Hoist scene-wide baselines to `theme.defaults` and genuinely repeated roles to `theme.classes` (skip `classes` when reuse is minimal); only add semantic `$color.*` tokens and `theme.dark` when theme switching is requested.
 - Round computed coordinates to 1 decimal (`const r = n => Math.round(n * 10) / 10`) and use `smooth` (~16–28 knots) for curves.
 - Merge disjoint same-style strokes (gridlines, ticks, guides, repeated tails/hatches) into one `path` via repeated `move`+`line`/`cubic` pairs.
 
@@ -44,18 +47,19 @@ const scene = {
   viewBox: { x: 0, y: 0, width: 360, height: 100 },
   theme: {
     tokens: {
-      color: { foreground: { primary: '#183b39' }, custom: { surface: '#e5f2f1' } },
-      palette: { bands: ['#e8f4f2', '#9cd3c8', '#2f8a7d'] },
       font: { sans: '"Microsoft YaHei", "PingFang SC", system-ui, sans-serif' },
+      color: { custom: { surface: '#e5f2f1', accentBorder: '#2f8a7d' } },
       radius: 8,
       stroke: 2,
     },
+    // Include `dark` only when light/dark switching is requested:
+    dark: { color: { custom: { surface: '#163533', accentBorder: '#5eead4' } } },
     defaults: {
       node: {
         shape: { type: 'rectangle', params: { cornerRadius: '$radius.md' } },
         layout: { minimumSize: { width: 96, height: 40 } },
         style: {
-          fill: '$color.custom.surface',
+          fill: '$color.background.surface',
           stroke: '$color.foreground.primary',
           strokeWidth: '$stroke.normal',
           textColor: '$color.foreground.primary',
@@ -80,7 +84,7 @@ const scene = {
     },
     classes: {
       accent: {
-        node: { style: { fill: '$palette.bands.0', stroke: '$palette.bands.2', textColor: '$palette.bands.2' } },
+        node: { style: { fill: '$color.custom.surface', stroke: '$color.custom.accentBorder' } },
       },
     },
   },
