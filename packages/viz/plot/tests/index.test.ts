@@ -75,6 +75,15 @@ const CORE_SCENE_TREE_SYMBOLS = new Set([
 
 const LINEAGE_ALLOWED_SCENE_SYMBOLS = new Set(['IRChild']);
 
+const SHARED_PARSE_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set([
+  'CssColorSchema',
+  'FontWeightKeyword',
+  'NodeLabelPlacement',
+  'NodeLabelPosition',
+  'PathLabelPosition',
+  'ShapeValueSchema',
+  'Side',
+]);
 const GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['commandArcPointAt', 'commandArcSweep']);
 const PROVIDERS_ALLOWED_CORE_RUNTIME_SYMBOLS = new Set(['pathLabelPositionRatioOf']);
 
@@ -478,6 +487,8 @@ describe('@retikz/plot 公开接口', () => {
     'PATH_HOST_PROPERTY_KEYS',
     'PATH_STYLE_KEYS',
     'PATH_STATIC_STYLE_KEYS',
+    'isValidCssColor',
+    'isValidShapeValue',
     'parsePlotFontWeight',
     'parsePlotContextualColor',
     'createMarkValueResolver',
@@ -1115,8 +1126,13 @@ describe('@retikz/plot 公开接口', () => {
         }
       }
 
-      // 2. geometry/ 仅允许 Core 纯值弧几何原语，providers/ 仅允许纯值原语 pathLabelPositionRatioOf；其余零 Core 运行时区域禁止直接 Core 运行时导入
-      if (topLayer === 'geometry') {
+      // 2. shared/parse.ts 仅允许 Core 纯值枚举与叶子 Schema，geometry/ 仅允许 Core 纯值弧几何原语，providers/ 仅允许纯值原语 pathLabelPositionRatioOf；其余零 Core 运行时区域禁止直接 Core 运行时导入
+      if (rel === 'shared/parse.ts') {
+        const disallowed = coreRuntimeImports.filter(symbol => !SHARED_PARSE_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
+        if (disallowed.length > 0) {
+          coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);
+        }
+      } else if (topLayer === 'geometry') {
         const disallowed = coreRuntimeImports.filter(symbol => !GEOMETRY_ALLOWED_CORE_RUNTIME_SYMBOLS.has(symbol));
         if (disallowed.length > 0) {
           coreRuntimeViolations.push(`${rel}: ${disallowed.join(', ')}`);

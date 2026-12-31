@@ -3,8 +3,7 @@ import { isFiniteNumber } from '@retikz/math';
 
 import type { AnyChannelDefinition } from '../../contract';
 import { defineChannel } from '../../contract';
-import { parsePlotContextualColor } from '../../schemas';
-import { LegendForm } from '../../shared';
+import { LegendForm, parsePlotContextualColor } from '../../shared';
 
 /** `opacity` 通道连续映射的默认最小不透明度，避免最小值完全透明 */
 export const OPACITY_MIN = 0.2;

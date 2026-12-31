@@ -10,8 +10,7 @@ import type {
 } from '../../contract';
 import { RetikzPlotError, RetikzPlotErrorCode } from '../../error';
 import type { IRPlotLegendGuide, IRPlotMark, IRPlotScaleOperation } from '../../schemas';
-import { isValidCssColor } from '../../schemas';
-import { LegendForm } from '../../shared';
+import { isValidCssColor, LegendForm } from '../../shared';
 import { requireScaleDefinition } from '../scale';
 
 /** 图例收集阶段包装的通道描述符与所属图元的样本默认色 */
