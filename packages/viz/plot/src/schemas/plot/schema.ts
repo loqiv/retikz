@@ -4,12 +4,19 @@ import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { infer as ZodInfer, input as ZodInput, RefinementCtx, ZodArray, ZodObject, ZodUnion } from 'zod';
 import { array, literal, strictObject, union } from 'zod';
 
-import { PlotCoordinateOperationSchema } from '../coordinate';
+import type { IRPlotCoordinateOperation } from '../coordinate';
+import {
+  BuiltinPlotCoordinate,
+  PlotCoordinateOperationSchema,
+  Polar2DCellProjectionOptionsSchema,
+  Polar2DSegmentProjectionOptionsSchema,
+} from '../coordinate';
 import { GuideSchema, PlotGuide } from '../guide';
-import { MarkSchema } from '../mark';
+import type { IRPlotMark } from '../mark';
+import { MarkSchema, PlotMark } from '../mark';
 import { PlotScaleOperationSchema } from '../scale';
 import { PlotAxisRulesSchema, PlotDefaultsSchema } from '../theme';
-import { collectPlotViewIds, PlotViewSchema } from '../view';
+import { collectPlotViewEntries, collectPlotViewIds, PlotViewSchema } from '../view';
 import { PLOT_NAMESPACE, PlotType } from './constants';
 
 /** 校验同一 Plot 内比例尺名称唯一性 */
@@ -61,6 +68,73 @@ const refinePlotCoordinateViews = (
         code: 'custom',
         path: ['guides', index, 'coordinateView'],
         message: `coordinateView "${guide.coordinateView}" does not reference a registered coordinate view`,
+      });
+    }
+  });
+};
+
+/** 校验内置坐标系下图元的 projectionOptions 合法性；自定义坐标系留待编译期按运行时 CoordinateDefinition 校验 */
+const refinePlotProjectionOptions = (
+  spec: {
+    coordinate?: IRPlotCoordinateOperation;
+    view?: ZodInfer<typeof PlotViewSchema>;
+    marks: ReadonlyArray<IRPlotMark>;
+  },
+  ctx: RefinementCtx,
+): void => {
+  let viewCoordinateMap: Map<string, IRPlotCoordinateOperation> | undefined;
+  const findBoundCoordinate = (coordinateView: string | undefined): IRPlotCoordinateOperation | undefined => {
+    if (spec.coordinate !== undefined) {
+      return coordinateView === undefined || coordinateView === 'default' ? spec.coordinate : undefined;
+    }
+    if (spec.view === undefined) return undefined;
+    if (viewCoordinateMap === undefined) {
+      viewCoordinateMap = new Map(collectPlotViewEntries(spec.view).map(entry => [entry.id, entry.coordinate]));
+    }
+    return viewCoordinateMap.get(coordinateView ?? spec.view.defaultView);
+  };
+
+  spec.marks.forEach((mark, index) => {
+    if (mark.type === PlotMark.Point) return;
+    const projectionOptions = mark.properties?.projectionOptions;
+    if (projectionOptions === undefined) return;
+
+    const coordinate = findBoundCoordinate(mark.coordinateView);
+    if (coordinate === undefined) return;
+
+    const target = mark.type === PlotMark.Interval ? 'cell' : 'segment';
+    let schema: typeof Polar2DCellProjectionOptionsSchema | typeof Polar2DSegmentProjectionOptionsSchema | null;
+    switch (coordinate.type) {
+      case BuiltinPlotCoordinate.Cartesian2D:
+      case BuiltinPlotCoordinate.Cartesian1D:
+        schema = null;
+        break;
+      case BuiltinPlotCoordinate.Polar1D:
+        schema = target === 'segment' ? Polar2DSegmentProjectionOptionsSchema : null;
+        break;
+      case BuiltinPlotCoordinate.Polar2D:
+        schema = target === 'cell' ? Polar2DCellProjectionOptionsSchema : Polar2DSegmentProjectionOptionsSchema;
+        break;
+      default:
+        return;
+    }
+
+    if (schema === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['marks', index, 'properties', 'projectionOptions'],
+        message: `${target} projection options are not supported under "${coordinate.type}" coordinate`,
+      });
+      return;
+    }
+
+    const parsed = schema.safeParse(projectionOptions);
+    if (parsed.success) return;
+    for (const issue of parsed.error.issues) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['marks', index, 'properties', 'projectionOptions', ...issue.path],
+        message: `invalid ${target} projection options for "${coordinate.type}" coordinate: ${issue.message}`,
       });
     }
   });
@@ -150,6 +224,7 @@ export const PlotSchema: ZodUnion<readonly [typeof CoordinatePlotSchema, typeof 
   .superRefine((spec, ctx) => {
     refinePlotScaleNames(spec.scales, ctx);
     refinePlotCoordinateViews('view' in spec ? spec : { ...spec, view: undefined }, ctx);
+    refinePlotProjectionOptions(spec, ctx);
   })
   .describe(
     'Plot IR root: a JSON-serializable, data-free grammar-of-graphics composite node (namespace "plot"); bound to external data and lowered to core Scope/Node/Path/Step/Coordinate at compile time via createPlotCompositeDefinitions',

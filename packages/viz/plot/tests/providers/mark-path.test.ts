@@ -688,7 +688,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
   });
 
   it('笛卡尔路径与 from/to 链接拒绝 projectionOptions 覆盖，polar2D 下 from/to 遵循标记插值覆盖', () => {
-    const cartPath = PlotSchema.parse({
+    const cartPath: IRPlot = {
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'series' },
@@ -704,7 +704,8 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
           properties: { projectionOptions: { interpolation: 'polar' } },
         },
       ],
-    });
+    };
+    expect(PlotSchema.safeParse(cartPath).success).toBe(false);
     expect(() =>
       firstLayer(
         cartPath,
@@ -718,7 +719,7 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
       ),
     ).toThrow(/projection.*not supported|cartesian2D/i);
 
-    const cartLink = PlotSchema.parse({
+    const cartLink: IRPlot = {
       namespace: 'plot',
       type: 'plot',
       data: { reference: 'd' },
@@ -737,8 +738,9 @@ describe('PathMark 极坐标折线采样、雷达与极坐标面积', () => {
           properties: { projectionOptions: { interpolation: 'chord' } },
         },
       ],
-    });
+    };
     const rows = [{ x0: 0, y0: 5, x1: 9, y1: 10 }];
+    expect(PlotSchema.safeParse(cartLink).success).toBe(false);
     expect(() => firstLayer(cartLink, { d: rows }, cartOpts)).toThrow(/projection.*not supported|cartesian2D/i);
 
     const makePolarLink = (coordInterpolation: 'polar' | 'chord', markInterpolation?: 'polar' | 'chord') =>

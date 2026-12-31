@@ -376,41 +376,44 @@ describe('极坐标 interval projection 覆盖与边界校验', () => {
   });
 
   it('笛卡尔 interval 拒绝 projectionOptions 覆盖，极坐标拒绝非法 projectionOptions 字段与值', () => {
-    const cartProjection = PlotSchema.parse({
+    const cartProjection = {
       ...cartesianBarSpec(),
       marks: [
         {
-          type: 'interval',
+          type: 'interval' as const,
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
-          properties: { projectionOptions: { interpolation: 'chord' } },
+          properties: { projectionOptions: { interpolation: 'chord' as const } },
         },
       ],
-    });
+    };
+    expect(PlotSchema.safeParse(cartProjection).success).toBe(false);
     expect(() => firstLayer(cartProjection, { d: [{ m: 'A', v: 3 }] }, cartOpts)).toThrow(
       /projection.*not supported|cartesian2D/i,
     );
 
-    const badInterpolation = PlotSchema.parse({
+    const badInterpolation = {
       ...polarBarSpec(),
       marks: [
         {
-          type: 'interval',
+          type: 'interval' as const,
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
           properties: { projectionOptions: { interpolation: 'spline' } },
         },
       ],
-    });
-    const unknownKey = PlotSchema.parse({
+    };
+    const unknownKey = {
       ...polarBarSpec(),
       marks: [
         {
-          type: 'interval',
+          type: 'interval' as const,
           encodings: { position: { x: { field: 'm' }, y: { field: 'v' } } },
           properties: { projectionOptions: { unknownOption: 1 } },
         },
       ],
-    });
+    };
 
+    expect(PlotSchema.safeParse(badInterpolation).success).toBe(false);
+    expect(PlotSchema.safeParse(unknownKey).success).toBe(false);
     expect(() => firstLayer(badInterpolation, { d: [{ m: 'A', v: 3 }] }, cartOpts)).toThrow(
       /invalid cell projection.*polar2D/i,
     );
