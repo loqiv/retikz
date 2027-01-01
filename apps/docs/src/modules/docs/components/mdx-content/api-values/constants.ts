@@ -15,7 +15,6 @@ import {
   NodeTextAlign,
   CirclePathCloseMode,
   PathFillRule,
-  BuiltinPath,
   PathLineCap,
   PathLineJoin,
   BuiltinPatternShape,
@@ -226,9 +225,6 @@ export const API_VALUE_REGISTRY = {
   },
   PathFillRule: {
     values: Object.values(PathFillRule),
-  },
-  BuiltinPath: {
-    values: Object.values(BuiltinPath),
   },
   PathLineCap: {
     values: Object.values(PathLineCap),

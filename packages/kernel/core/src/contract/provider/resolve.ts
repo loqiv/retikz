@@ -2,7 +2,7 @@ import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { ClipDefinition } from '../clip';
 import type { AnyCompositeDefinition } from '../composite';
 import type { BoundaryDefinition, ShapeDefinition } from '../node';
-import type { AnyPathDefinition, ArrowDefinition, MarkDefinition } from '../path';
+import type { ArrowDefinition, MarkDefinition } from '../path';
 import type { PatternDefinition } from '../pattern';
 import type {
   AnyCoreDependencyProvider,
@@ -38,7 +38,6 @@ type MutableCoreProviderDefinitions = {
   arrows: Array<ArrowDefinition>;
   marks: Array<MarkDefinition>;
   patterns: Array<PatternDefinition>;
-  paths: Array<AnyPathDefinition>;
   composites: Array<AnyCompositeDefinition>;
 };
 
@@ -46,11 +45,22 @@ type DefinitionIndex = ProviderKeyedIndex<CoreProviderDefinition>;
 
 type CoreDefinitionCollection = ReadonlyArray<CoreProviderDefinition> | undefined;
 
+const VALID_PROVIDER_CAPABILITIES = new Set<string>(Object.values(ProviderCapability));
+
 /** 把完整 key 格式化为面向作者的诊断名称 */
 const formatProviderKey = (key: CoreProviderKey): string =>
   key.capability === ProviderCapability.Composite
     ? `${key.capability}:${key.namespace}.${key.type}`
-    : `${key.capability}:${key.name}`;
+    : `${String(key.capability)}:${String((key as { name?: unknown }).name ?? '<unnamed>')}`;
+
+const assertProviderKeyCapability = (key: CoreProviderKey): void => {
+  if (!VALID_PROVIDER_CAPABILITIES.has(key.capability)) {
+    throw new RetikzCoreError(
+      RetikzCoreErrorCode.Contract,
+      `resolveCoreProviderDependencies: unknown provider capability '${String((key as { capability?: unknown }).capability)}' for ${formatProviderKey(key)}`,
+    );
+  }
+};
 
 /** 判断两个提供者完整键是否标识同一能力实体 */
 const isProviderKeyEqual = (left: CoreProviderKey, right: CoreProviderKey): boolean =>
@@ -100,10 +110,15 @@ const buildProviderIndex = (
   const roots: Array<CoreProviderKey> = [];
 
   for (const contribution of options.contributions) {
-    roots.push(...contribution.roots);
+    for (const root of contribution.roots) {
+      assertProviderKeyCapability(root);
+      roots.push(root);
+    }
 
     for (const provider of contribution.providers) {
+      assertProviderKeyCapability(provider.key);
       const dependencies = provider.dependencies ?? [];
+      for (const dependency of dependencies) assertProviderKeyCapability(dependency);
       const existing = findInProviderIndex(index, provider.key);
       if (existing === undefined) {
         const entry: ProviderEntry = {
@@ -210,8 +225,6 @@ const readDefinitionIdentity = (
       return { capability, name: (definition as ArrowDefinition).name };
     case ProviderCapability.Pattern:
       return { capability, name: (definition as PatternDefinition).name };
-    case ProviderCapability.Path:
-      return { capability, name: (definition as AnyPathDefinition).name };
     case ProviderCapability.Composite: {
       const composite = definition as AnyCompositeDefinition;
       return { capability, namespace: composite.namespace, type: composite.type };
@@ -247,9 +260,6 @@ const appendDefinition = (
       case ProviderCapability.Pattern:
         definitions.patterns.push(definition as PatternDefinition);
         return;
-      case ProviderCapability.Path:
-        definitions.paths.push(definition as AnyPathDefinition);
-        return;
       case ProviderCapability.Composite:
         definitions.composites.push(definition as AnyCompositeDefinition);
     }
@@ -283,7 +293,6 @@ const appendExplicitDefinitions = (
     [ProviderCapability.Arrow, explicit.arrows],
     [ProviderCapability.Mark, explicit.marks],
     [ProviderCapability.Pattern, explicit.patterns],
-    [ProviderCapability.Path, explicit.paths],
     [ProviderCapability.Composite, explicit.composites],
   ];
 
@@ -301,7 +310,6 @@ const freezeResolvedDefinitions = (definitions: MutableCoreProviderDefinitions):
     ...(definitions.arrows.length > 0 ? { arrows: Object.freeze(definitions.arrows) } : {}),
     ...(definitions.marks.length > 0 ? { marks: Object.freeze(definitions.marks) } : {}),
     ...(definitions.patterns.length > 0 ? { patterns: Object.freeze(definitions.patterns) } : {}),
-    ...(definitions.paths.length > 0 ? { paths: Object.freeze(definitions.paths) } : {}),
     ...(definitions.composites.length > 0 ? { composites: Object.freeze(definitions.composites) } : {}),
   };
   return Object.freeze(result);
@@ -330,7 +338,6 @@ export const resolveCoreProviderDependencies = (
     arrows: [],
     marks: [],
     patterns: [],
-    paths: [],
     composites: [],
   };
   const definitionIndex: DefinitionIndex = {

@@ -3,29 +3,29 @@ title: 扩展 / 能力依赖
 description: 结合具体场景渐进拆解 CoreDependencyProvider 依赖闭包、拓扑物化与参数聚合，掌握带传递依赖的 Composite 装配与官方包 Provider 约定
 ---
 
-**在[能力注册](/kernel/packages/core/definitions)开放横向能力拓展的基础上，Core 通过依赖图解析与拓扑物化支持任意复杂的 Composite 纵向封装**。在真实场景中，高层领域组件往往层层复用其他 Composite 与基础图形能力——例如 `example/linkPair` 展开后会用到子组件 `example/badge` 与自定义箭头 `arrow:diamond`；即使不涉及 Composite，同一张图里也可能出现多条各自带不同宽度函数的 `Ribbon` 路径，需要聚合到同一个 `path:ribbon` 定义。如果让调用方手工拼齐全部 `shapes`、`arrows`、`clips`、`paths`、`composites` 数组，既脆弱又容易漏项。
+**在[能力注册](/kernel/packages/core/definitions)开放横向能力拓展的基础上，Core 通过依赖图解析与拓扑物化支持任意复杂的 Composite 纵向封装**。在真实场景中，高层领域组件往往层层复用其他 Composite 与基础图形能力——例如 `example/linkPair` 展开后会用到子组件 `example/badge` 与自定义箭头 `arrow:diamond`；同一张图里也可能出现多个各自带不同运行时参数的 `composite:example/plot` 实例，需要聚合到同一个定义。如果让调用方手工拼齐全部 `shapes`、`arrows`、`clips`、`patterns`、`composites` 数组，既脆弱又容易漏项。
 
-Core 因此把能力装配分成三个清晰对象：**Definition** 是可执行的能力实现；<ApiSourceLink label="CoreDependencyProvider" path="packages/kernel/core/src/contract/provider/types.ts" startLine={80}>`CoreDependencyProvider`</ApiSourceLink> 是声明依赖与工厂的装配单元；**Registry** 是编译期按键查找的运行表。
+Core 因此把能力装配分成三个清晰对象：**Definition** 是可执行的能力实现；<ApiSourceLink label="CoreDependencyProvider" path="packages/kernel/core/src/contract/provider/types.ts" startLine={76}>`CoreDependencyProvider`</ApiSourceLink> 是声明依赖与工厂的装配单元；**Registry** 是编译期按键查找的运行表。
 
 ## 五步流水线：从贡献到冻结定义
 
-每个 <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={105}>`CoreProviderContribution`</ApiSourceLink> 申报两件事：本次场景实际要用的入口键 `roots`，以及可供查找的候选目录 `providers`。函数 <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={317}>`resolveCoreProviderDependencies`</ApiSourceLink> 沿以下五步将其装配为冻结的编译定义集合：
+每个 <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={101}>`CoreProviderContribution`</ApiSourceLink> 申报两件事：本次场景实际要用的入口键 `roots`，以及可供查找的候选目录 `providers`。函数 <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={325}>`resolveCoreProviderDependencies`</ApiSourceLink> 沿以下五步将其装配为冻结的编译定义集合：
 
 <ComponentPreview files="provider-overview" mode="simple" type="flow" />
 
-下面假设同一张图里同时出现三类输入——**依赖子组件与自定义箭头的 `example/linkPair`**、**两条分别带参数 `p1` / `p2` 的 `path:ribbon`**，以及**目录里顺手携带但本次用不到的 `clip:unused`**——逐步跟踪这五步究竟做了什么：
+下面假设同一张图里同时出现三类输入——**依赖子组件与自定义箭头的 `example/linkPair`**、**两条分别带参数 `p1` / `p2` 的 `composite:example/plot`**，以及**目录里顺手携带但本次用不到的 `clip:unused`**——逐步跟踪这五步究竟做了什么：
 
 <DocSteps>
 <DocStep title="汇总贡献并建索引（先做全目录一致性检查）">
 
-遍历所有 `contributions`，把 `roots` 并集记录为 `[example/linkPair, path:ribbon]`，同时按 <ApiSourceLink label="CoreProviderKey" path="packages/kernel/core/src/contract/provider/types.ts" startLine={43}>`CoreProviderKey`</ApiSourceLink> 索引整张 `providers` 目录：
+遍历所有 `contributions`，把 `roots` 并集记录为 `[example/linkPair, example/plot]`，同时按 <ApiSourceLink label="CoreProviderKey" path="packages/kernel/core/src/contract/provider/types.ts" startLine={42}>`CoreProviderKey`</ApiSourceLink> 索引整张 `providers` 目录：
 
 ```text
 # 索引后的逻辑视图（同一 key 合并收集 params）
 composite:example/linkPair -> { deps: [badge, arrow:diamond], params: [] }
 composite:example/badge    -> { deps: [], params: [] }
 arrow:diamond              -> { deps: [], params: [] }
-path:ribbon                -> { deps: [], params: [p1, p2] }  # 两条贡献聚合
+composite:example/plot     -> { deps: [], params: [p1, p2] }  # 两条贡献聚合
 clip:unused                -> { deps: [], params: [] }        # 目录冗余项
 ```
 
@@ -39,7 +39,7 @@ clip:unused                -> { deps: [], params: [] }        # 目录冗余项
 ```text
 # 可达路径展开
 example/linkPair -> [example/badge, arrow:diamond]
-path:ribbon      -> []
+example/plot     -> []
 # clip:unused 不在任何可达链上 → 跳过，后续不会执行它的工厂
 ```
 
@@ -48,23 +48,22 @@ path:ribbon      -> []
 </DocStep>
 <DocStep title="按拓扑序物化并传入聚合参数">
 
-按“**依赖先于消费方**”的后序顺序依次调用 `makeDefinition(frozenParams)`：先物化 `example/badge` 与 `arrow:diamond`，再物化 `example/linkPair`，最后以只读数组 `[p1, p2]` 一次性调用 `path:ribbon` 的工厂：
+按“**依赖先于消费方**”的后序顺序依次调用 `makeDefinition(frozenParams)`：先物化 `example/badge` 与 `arrow:diamond`，再物化 `example/linkPair`，最后以只读数组 `[p1, p2]` 一次性调用 `example/plot` 的工厂：
 
 ```ts
 // 工厂只收到针对自身键收集的只读参数数组，不接收依赖项的返回值
-makeRibbonDefinition(Object.freeze([p1, p2])); // 只执行一次，产出唯一的 Ribbon PathDefinition
+makePlotDefinition(Object.freeze([p1, p2])); // 只执行一次，产出唯一的 CompositeDefinition
 ```
 
 </DocStep>
 <DocStep title="校验返回身份并按能力分桶">
 
-核对每个工厂返回的 Definition 身份（`name` / `kind` / `{ namespace, type }`）是否与声明的 key 完全一致，防止工厂张冠李戴，随后按 <ApiSourceLink label="ProviderCapability" path="packages/kernel/core/src/contract/provider/types.ts" startLine={10}>`ProviderCapability`</ApiSourceLink> 分拣进对应数组：
+核对每个工厂返回的 Definition 身份（`name` / `{ namespace, type }`）是否与声明的 key 完全一致，防止工厂张冠李戴，随后按 <ApiSourceLink label="ProviderCapability" path="packages/kernel/core/src/contract/provider/types.ts" startLine={10}>`ProviderCapability`</ApiSourceLink> 分拣进对应数组：
 
 ```ts
 const bucketed = {
   arrows: [diamondArrow],
-  paths: [ribbonPath],
-  composites: [badge, linkPair],
+  composites: [badge, linkPair, plot],
 };
 ```
 
@@ -259,21 +258,20 @@ console.log(scene);
 
 ```ts
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { createRibbonProviderContribution, pathClipProvider } from '@retikz/extension';
+import { diamondArrowProvider, pathClipProvider } from '@retikz/extension';
 import { surfaceProvider } from '@retikz/standard/presentation';
 import { compileToScene } from '@retikz/vanilla';
 
-// 1. 直接复用官方导出的单例 provider 与带参 contribution 工厂
+// 1. 直接复用官方导出的单例 provider
 const definitions = resolveCoreProviderDependencies({
   contributions: [
     // surfaceProvider 内部已声明 dependencies: [pathClipProvider.key]
     { roots: [surfaceProvider.key], providers: [surfaceProvider, pathClipProvider] },
-    // createRibbonProviderContribution 内部复用模块级单例 makeDefinition，多次调用不冲突
-    createRibbonProviderContribution(),
+    { roots: [diamondArrowProvider.key], providers: [diamondArrowProvider] },
   ],
 });
 
-// 2. 一次性交给编译器，无需手工拆拼 clips / paths / composites
+// 2. 一次性交给编译器，无需手工拆拼 clips / arrows / composites
 const { scene } = compileToScene(
   {
     version: 1,

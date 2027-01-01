@@ -16,7 +16,7 @@ Every Kernel primitive component is a side-effect-free function component that r
 | Node       | `<Node>`       | `NodeProps`                   | Node primitive; accepts `text` prop or JSX children, mixing `<Text>` and `<NodeLabel>`                                                |
 |            | `<Text>`       | `TextProps`                   | Single-line text override inside `<Node>` with per-line `fill`, `opacity`, and `font`                                                 |
 |            | `<NodeLabel>`  | `NodeLabelProps`              | Declarative label attached to `<Node>` with content passed as `children`                                                              |
-| Path       | `<Path>`       | `PathProps`                   | Explicit step-based path composing `<Step>` and `<PathLabel>`; custom `kind` may omit steps                                           |
+| Path       | `<Path>`       | `PathProps`                   | Explicit step-based path composing `<Step>` and `<PathLabel>`; requires at least one `<Step>`                                         |
 |            | `<Step>`       | `StepProps` (13-branch union) | Path step; supports `<StepLabel>`, defaulting omitted `kind` to `move` on step 0 and `line` afterward                                 |
 |            | `<PathLabel>`  | `PathLabelProps`              | Label attached to an entire `<Path>` or `<Draw>`                                                                                      |
 |            | `<StepLabel>`  | `StepLabelProps`              | Segment label inside a `<Step>`; `children` must be a `string`                                                                        |
@@ -53,7 +53,7 @@ export const RichNode = () => (
 
 - **Default `<Step>` `kind`**: Inside `<Path>`, omitting `kind` on the first `<Step>` collects as `move` (which only moves the cursor and ignores segment labels); omitting `kind` on subsequent steps collects as `line`.
 - **`<StepLabel>` precedence**: If a `<Step>` specifies both `label` and `<StepLabel>`, the **explicit `label` prop wins**. Multiple `<StepLabel>` children inside one `<Step>` keep only the first and emit a development warning.
-- **Custom path `kind`**: Standard `<Path>` declarations (omitted `kind` or `kind="stroke"`) require at least one `<Step>` (empty `children`, `null`, `false`, or empty fragments are rejected consistently). Registered custom path definitions (`kind !== 'stroke'`) may supply geometry without steps (allowing only `<PathLabel>` or empty `children`) and support string `arrow` shorthands and `authoring` metadata on par with Vanilla (`authoring` is recorded and stripped before Core IR).
+- **Required steps**: `<Path>` requires at least one `<Step>` (empty `children`, `null`, `false`, or empty fragments are rejected consistently), and supports string `arrow` shorthands and `authoring` metadata on par with Vanilla (`authoring` is recorded and stripped before Core IR).
 
 ## Sugar components and custom function wrappers
 
@@ -209,11 +209,11 @@ When authoring embeddable components and prop bridges, reuse the root-exported t
 
 Authoring violations caught by `@retikz/react` throw `RetikzReactError` (a subclass of `@retikz/foundation`'s `RetikzError`), categorized by `RetikzReactErrorCode`:
 
-| Error code constant            | String value           | Typical trigger                                                                                                                                                                                                                                                                |
-| ------------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `RetikzReactErrorCode.Kernel`  | `'REACT_KERNEL_ERROR'` | Class component inside `<Layout>`; `<Node>` providing both `text` and JSX text content; standard `<Path>` missing `<Step>` (or stepless custom Path with a string `arrow` shorthand or the `authoring` prop); component marked `isTier2Embeddable` without `inputEmbedAdapter` |
-| `RetikzReactErrorCode.Sugar`   | `'REACT_SUGAR_ERROR'`  | Passing `<Step>` children inside `<Draw>` (`<Draw>` declares steps via `way` and accepts only `<PathLabel>` children)                                                                                                                                                          |
-| `RetikzReactErrorCode.Default` | `'REACT_ERROR'`        | General React adapter error not covered above                                                                                                                                                                                                                                  |
+| Error code constant            | String value           | Typical trigger                                                                                                                                                                     |
+| ------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RetikzReactErrorCode.Kernel`  | `'REACT_KERNEL_ERROR'` | Class component inside `<Layout>`; `<Node>` providing both `text` and JSX text content; `<Path>` missing `<Step>`; component marked `isTier2Embeddable` without `inputEmbedAdapter` |
+| `RetikzReactErrorCode.Sugar`   | `'REACT_SUGAR_ERROR'`  | Passing `<Step>` children inside `<Draw>` (`<Draw>` declares steps via `way` and accepts only `<PathLabel>` children)                                                               |
+| `RetikzReactErrorCode.Default` | `'REACT_ERROR'`        | General React adapter error not covered above                                                                                                                                       |
 
 Native HTML / SVG tags (such as `<div>` or `<span>`) and unrecognized elements inside `<Layout>` do not throw; the collector ignores them and emits a development warning.
 

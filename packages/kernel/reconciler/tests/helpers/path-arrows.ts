@@ -1,4 +1,4 @@
-import type { IRArrowDetail, IRArrowStyle, IRPathBase } from '@retikz/core';
+import type { IRArrowDetail, IRArrowStyle, IRPath } from '@retikz/core';
 
 type PathArrowDirection = 'none' | '->' | '<-' | '<->';
 
@@ -21,10 +21,10 @@ const pathArrow = (detail: TestArrowDetail | undefined, endpoint: 'start' | 'end
 export const pathArrows = (
   arrow: PathArrowDirection,
   detail?: IRArrowDetail | TestArrowDetail,
-): NonNullable<IRPathBase['arrow']> => {
+): NonNullable<IRPath['arrow']> => {
   if (arrow === 'none') return {};
 
-  const arrows: NonNullable<IRPathBase['arrow']> = {};
+  const arrows: NonNullable<IRPath['arrow']> = {};
   if (arrow === '<-' || arrow === '<->') arrows.start = pathArrow(detail, 'start');
   if (arrow === '->' || arrow === '<->') arrows.end = pathArrow(detail, 'end');
 

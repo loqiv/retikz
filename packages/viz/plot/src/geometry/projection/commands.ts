@@ -2,7 +2,6 @@ import type { PathCommand } from '@retikz/core';
 import type { Position } from '@retikz/math';
 import { DEFAULT_EPSILON, isFinitePoint, point } from '@retikz/math';
 
-import { RetikzPlotError } from '../../error';
 import { calculateArcCommandGeometry, isZeroSweepArc } from './curve';
 
 type DirectedOp =
@@ -342,32 +341,4 @@ export const appendReturnPathCommands = (
     ...openBottom.slice(bottomStart.restStartIndex),
     { kind: 'close' },
   ];
-};
-
-/** 在下沉优化前校验 `ribbon` 链接源命令为单一连续可绘开放子路径（禁止空序列、仅 `move`、多子路径或 `close` 闭合） */
-export const assertRibbonCommandsCompatible = (commands: ReadonlyArray<PathCommand>): void => {
-  let subpathStarted = false;
-  for (const command of commands) {
-    if (command.kind === 'close') {
-      throw new RetikzPlotError(
-        'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
-      );
-    }
-    if (command.kind === 'move') {
-      if (subpathStarted) {
-        throw new RetikzPlotError(
-          'plot: ribbon link requires a single continuous open centerline without multiple subpaths or close commands',
-        );
-      }
-      subpathStarted = true;
-    } else if (command.kind === 'arc' || command.kind === 'ellipseArc') {
-      const arc = calculateArcCommandGeometry(command);
-      if (arc !== null && !isZeroSweepArc(arc)) subpathStarted = true;
-    }
-  }
-  if (!hasDrawablePathCommands(commands)) {
-    throw new RetikzPlotError(
-      'plot: ribbon link requires a single continuous open centerline with at least one drawable segment',
-    );
-  }
 };

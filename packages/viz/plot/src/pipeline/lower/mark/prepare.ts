@@ -7,7 +7,7 @@ import type { MarkChannels, MarkInstance } from '../../../contract';
 import { PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
 import { expandLabelEntries, reportChannelRowFailure, resolveLabelText } from '../../../resolve';
-import { LinkMarkKind, PlotMark } from '../../../schemas';
+import { PlotMark } from '../../../schemas';
 import type { CompiledLinkEndpoint, CompiledLinkMark, CompiledMark, CompiledPathMark } from '../../compile';
 import { evaluateMarkPaint } from '../../compile';
 import { pathCommandsToSteps } from '../path-commands';
@@ -74,7 +74,6 @@ const prepareLinkItems = (
 ): Array<PreparedLinkItem> => {
   const { mark } = compiled;
   const diagnostics = context?.diagnostics;
-  const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
 
   const buildEndpointTarget = (
     endpoint: CompiledLinkEndpoint,
@@ -140,7 +139,7 @@ const prepareLinkItems = (
   }
 
   for (const item of compiled.items) {
-    const lowered = pathCommandsToSteps(item.commands, isRibbon ? { standaloneFullArc: false } : undefined);
+    const lowered = pathCommandsToSteps(item.commands);
     if (lowered === null) {
       throw new RetikzPlotError('Link endpoints require valid mapped-role projection');
     }

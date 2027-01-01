@@ -5,7 +5,7 @@ description: Understand Standard capabilities, package layout, design scope, and
 
 Standard is Retikz's standard drawing component library. When your goal is already a familiar drawing object—a circle, a structured card, an array or tree snapshot, or a reference grid and legend—describe that object directly and let the component handle outlines, cell arrangement, or surrounding chrome.
 
-The diagram below shows `@retikz/standard`'s upstream dependencies, four subpath entries, and representative sub-module exports:
+The diagram below shows `@retikz/standard`'s upstream dependencies, five subpath entries, and representative sub-module exports:
 
 <ComponentPreview
   files={['standard-package-overview', 'standard-package-overview.i18n.ts']}
@@ -17,12 +17,13 @@ Here **IR** is the JSON-serializable scene representation, a **Definition** expa
 
 ## Express common drawing tasks as components
 
-Standard organizes reusable drawing objects into four semantic families. Every component lowers to ordinary Core `Node`, `Path`, and `Scope` primitives, so they mix seamlessly with Kernel primitives in the same scene and share the same SVG / Canvas rendering pipeline:
+Standard organizes reusable drawing objects into five semantic families. Every component lowers to ordinary Core `Node`, `Path`, and `Scope` primitives, so they mix seamlessly with Kernel primitives in the same scene and share the same SVG / Canvas rendering pipeline:
 
 | Family       | Drawing task                                         | Members                                                              |
 | ------------ | ---------------------------------------------------- | -------------------------------------------------------------------- |
 | Shapes       | Independent outlines from center, size, or angles    | `Circle`, `Ellipse`, `Rectangle`, `Polygon`, `Star`, `Arc`, `Sector` |
 | Presentation | Reference lines, borders, backgrounds, and legends   | `Grid`, `Axes`, `Surface`, `Legend`                                  |
+| Ribbon       | Variable-width flow bands along spines and end caps  | `Ribbon`                                                             |
 | Blocks       | Addressable cards with headers, sections, and fields | Base `Block` family and 8 code entity presets (`TypeBlock`, etc.)    |
 | Collections  | Sequential, keyed, 2D, LIFO/FIFO, or tree structures | `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`          |
 
@@ -39,14 +40,14 @@ Standard focuses on **domain-neutral drawing expression**: `Axes` renders author
 | Task                                                     | Choose                          | Why                                                                |
 | -------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------ |
 | Draw common shapes, structured blocks, collections, axes | Standard                        | Preserve object intent without hand-building paths and coordinates |
-| Customize outlines, arrows, clips, ribbons, or motion    | [Extension](/library/extension) | Extend existing `Node`, `Path`, and `Scope` drawing styles         |
+| Customize outlines, arrows, clips, patterns, or motion   | [Extension](/library/extension) | Extend existing `Node`, `Path`, and `Scope` drawing styles         |
 | Arrange arbitrary child drawings                         | [Layout](/library/layout)       | Organize any children with sizing proposals and layout solvers     |
 | Map data domains to visual channels and auto ticks       | [Plot](/viz/plot)               | Own data domains, scales, and chart coordinate systems             |
 | Build arbitrary custom paths, nodes, and connections     | Kernel `Node` / `Path`          | Control foundational primitives directly                           |
 
 ## Three packages and four equivalent forms
 
-React bindings live in `@retikz/standard-react`, Vanilla factories in `@retikz/standard-vanilla`, and JSON-serializable contracts and `Definition` objects in `@retikz/standard`. All three packages expose the same four subpaths: `/shape`, `/block`, `/collection`, and `/presentation`.
+React bindings live in `@retikz/standard-react`, Vanilla factories in `@retikz/standard-vanilla`, and JSON-serializable contracts and `Definition` objects in `@retikz/standard`. All three packages expose the same five subpaths: `/shape`, `/presentation`, `/ribbon`, `/block`, and `/collection`.
 
 - **React + JSX / Vanilla API**: components and factories automatically collect their required `Definition` and provider dependencies.
 - **React + IR / Vanilla + IR**: suited for persistence, transport, and codegen; pass the required `Definition` or `Provider` explicitly at compile time.

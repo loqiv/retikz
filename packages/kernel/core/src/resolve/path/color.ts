@@ -1,8 +1,8 @@
 import type { PropertyPath } from '@retikz/foundation';
 
 import type { CanonicalTheme } from '../../contract';
-import type { IRMarkStyle, IRPathBase, IRPathLabel, IRStep } from '../../schemas';
-import type { CssColorValue, PlainCssColorValue } from '../../shared';
+import type { IRMarkStyle, IRPath, IRPathLabel, IRStep } from '../../schemas';
+import type { PlainCssColorValue } from '../../shared';
 import { resolveContextualColor, resolveContextualPaintValue } from '../style';
 import { resolveTextLineColors } from '../text';
 import { resolveColorToken } from '../theme-tokens';
@@ -105,7 +105,7 @@ const resolveMarkColors = (
 };
 
 /** 确定路径标签的文字主色，并据此解析行级与片段颜色 */
-export const resolvePathLabelColors = (
+const resolvePathLabelColors = (
   label: IRPathLabel,
   masterColor: PlainCssColorValue | undefined,
   theme: CanonicalTheme,
@@ -131,23 +131,8 @@ export const resolvePathLabelColors = (
   };
 };
 
-/** 按需解析标签默认主色（显式非数值 `textColor` 覆盖时跳过默认色求值） */
-export const resolveLazyPathLabelColors = (
-  label: IRPathLabel,
-  labelDefaultColor: string | undefined,
-  fallbackMaster: CssColorValue | undefined,
-  theme: CanonicalTheme,
-  fieldPath: PropertyPath,
-): PathLabelColorSource => {
-  const needsMaster = label.textColor === undefined || typeof label.textColor === 'number';
-  const rawMaster = needsMaster ? (labelDefaultColor ?? fallbackMaster) : fallbackMaster;
-  const masterColor =
-    rawMaster === undefined ? undefined : resolveColorToken(rawMaster, theme.tokens, [...fieldPath, 'textColor']);
-  return resolvePathLabelColors(label, masterColor, theme, fieldPath);
-};
-
 /** 解析路径、标签、箭头及沿线标记中的颜色 Token 与数值权重 */
-export const resolvePathContextualColors = (path: IRPathBase, context: PathContextualColorContext): PathColorSource => {
+export const resolvePathContextualColors = (path: IRPath, context: PathContextualColorContext): PathColorSource => {
   const { theme, irPath, labelDefaultColor, hasInstanceColor } = context;
   const { style, children, label, marks, arrow, ...source } = path;
   const { color, fill, stroke, ...visual } = style ?? {};
@@ -178,6 +163,17 @@ export const resolvePathContextualColors = (path: IRPathBase, context: PathConte
             const labelPath: PropertyPath = [...irPath, 'label'];
             return resolvePathLabelColors(label, resolveLabelMaster(label, labelPath), theme, labelPath);
           })();
+
+  const stepColorContext: StepLabelColorContext = { resolveLabelMaster, theme, irPath };
+  let resolvedChildren: Array<StepColorSource> | undefined;
+  for (let index = 0; index < children.length; index += 1) {
+    const step = children[index];
+    const resolved = resolveStepLabelColors(step, index, stepColorContext);
+    if (resolved !== step && resolvedChildren === undefined) {
+      resolvedChildren = children.slice(0, index) as Array<StepColorSource>;
+    }
+    resolvedChildren?.push(resolved);
+  }
 
   return {
     ...source,
@@ -227,13 +223,7 @@ export const resolvePathContextualColors = (path: IRPathBase, context: PathConte
             }),
           }),
     },
-    ...(children === undefined
-      ? {}
-      : {
-          children: children.map((step, index) =>
-            resolveStepLabelColors(step, index, { resolveLabelMaster, theme, irPath }),
-          ),
-        }),
+    children: resolvedChildren ?? (children as Array<StepColorSource>),
     ...(resolvedHostLabel === undefined ? {} : { label: resolvedHostLabel }),
     ...(marks === undefined
       ? {}

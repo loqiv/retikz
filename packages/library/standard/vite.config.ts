@@ -10,6 +10,7 @@ export default defineRetikzLibraryConfig({
     'src/presentation/index.ts',
     'src/collection/index.ts',
     'src/block/index.ts',
+    'src/ribbon/index.ts',
   ],
   test: {
     environment: 'node',

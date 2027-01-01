@@ -14,7 +14,7 @@ describe('Scope 递归子项接线', () => {
   it('总入口递归解析内核与组合子项，并保留扩展负载', () => {
     const children = [
       { type: 'node', position: [0, 0] },
-      { type: 'path', kind: 'custom', kindOptions: { weight: 2 } },
+      { type: 'path', children: [{ type: 'step', kind: 'rectangle', from: [0, 0], to: [2, 3] }] },
       { type: 'coordinate', id: 'A', position: [1, 2] },
       { namespace: 'example', type: 'badge', extra: { text: 'kept' } },
     ];

@@ -1,5 +1,5 @@
 import {
-  PathBaseSchema,
+  PathSchema,
   DrawableInstanceSchema,
   PathGeometrySchema,
   PathTransformSchema,
@@ -18,7 +18,7 @@ export const ShapePathSchema = strictObject({
   ...PathTransformSchema.shape,
   cornerRadius: PathGeometrySchema.shape.cornerRadius,
   ...PathDecorationSchema.shape,
-  style: PathBaseSchema.shape.style,
+  style: PathSchema.shape.style,
 });
 
 /** 局部弧段轮廓闭合策略 */

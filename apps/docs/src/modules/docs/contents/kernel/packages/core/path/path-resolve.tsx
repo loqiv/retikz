@@ -24,12 +24,11 @@ const PathResolve: FC<PathResolveProps> = props => {
               <TypeBlock
                 id="pr-ir"
                 size={{ x: { kind: 'fixed', value: 270 } }}
-                name="IRPathBase"
+                name="IRPath"
                 description={t.irDesc}
                 sectionTitles={{ attributes: 'Attributes (part)' }}
                 attributes={[
-                  { name: 'kind?', type: 'string' },
-                  { name: 'children?', type: 'IRStep[]' },
+                  { name: 'children', type: 'IRStep[]' },
                   { name: 'style?', type: 'IRPathStyle' },
                   { name: 'arrow?', type: 'IRPathArrow' },
                   { name: 'label?', type: 'IRPathLabel | IRPathLabel[]' },
@@ -47,9 +46,9 @@ const PathResolve: FC<PathResolveProps> = props => {
                 attributes={[
                   { name: 'scopeDefaults?', type: 'MergedStyleDefaults' },
                   { name: 'theme?', type: 'CanonicalTheme' },
-                  { name: 'pathRegistry', type: 'ProviderRegistry' },
                   { name: 'arrowRegistry', type: 'ProviderRegistry' },
                   { name: 'markRegistry?', type: 'ProviderRegistry' },
+                  { name: 'patternRegistry', type: 'ProviderRegistry' },
                 ]}
               />
             </FlexLayoutItem>
@@ -65,7 +64,7 @@ const PathResolve: FC<PathResolveProps> = props => {
             sectionIds={{ returns: 'pr-ret-sec' }}
             sectionFieldDirections={{ body: 'column' }}
             params={[
-              { id: 'rp-in', name: 'path', type: 'IRPathBase' },
+              { id: 'rp-in', name: 'path', type: 'IRPath' },
               { id: 'rp-ctx', name: 'context', type: 'PathResolveContext' },
             ]}
             body={[...t.rpBody]}
@@ -79,12 +78,12 @@ const PathResolve: FC<PathResolveProps> = props => {
               <FunctionBlock
                 id="fn-def"
                 size={{ x: { kind: 'fixed', value: 270 } }}
-                name="resolvePathDefinition"
+                name="resolvePathDecorations"
                 description={t.defDesc}
                 hiddenSectionTitles={true}
                 params={[
-                  { name: 'path', type: 'kind? / fields' },
-                  { name: 'context', type: 'pathRegistry' },
+                  { name: 'path', type: 'CanonicalPath' },
+                  { name: 'context', type: 'arrow / markRegistry' },
                 ]}
                 body={[...t.defBody]}
               />
@@ -97,9 +96,9 @@ const PathResolve: FC<PathResolveProps> = props => {
                 description={t.outDesc}
                 hiddenSectionTitles
                 attributes={[
-                  { name: 'canon', type: 'CanonicalPath' },
-                  { name: 'definition', type: 'AnyPathDefinition' },
-                  { name: 'stroke?', type: 'StrokeProviderBindings' },
+                  { name: 'canonicalPath', type: 'CanonicalPath' },
+                  { name: 'arrowMap', type: 'ReadonlyMap<...>' },
+                  { name: 'markMap', type: 'ReadonlyMap<...>' },
                 ]}
               />
             </FlexLayoutItem>

@@ -1,31 +1,19 @@
 export * from './compile';
+export * from './emit';
+export { samplePathRoute } from './geometry';
 export { placePathLabel } from './label';
-export type { PlacedPathLabel } from './label';
-export { samplePathRoute } from './stroke';
-export type {
-  LoweredStrokeBody,
-  LoweredStrokePathGeometry,
-  PreparedStrokeArrowEmit,
-  PreparedStrokeLabelEmit,
-  PreparedStrokeLabelLayout,
-  PreparedStrokeMarkEmit,
-  PreparedStrokeMarkLayout,
-  PreparedStrokePathCompilation,
-  PreparedStrokePathEmit,
-  PreparedStrokePathLayout,
-  StrokeLabelPlacement,
-  StrokeMarkPlacement,
-  StrokePathLayout,
-} from './stroke';
+export type { PlacedPathLabel, PreparedPathLabelEmit, PreparedPathLabelLayout } from './label';
+export { layoutPath } from './layout';
 export { bindPathTarget, bindPathTargets, createPathTargetResolver } from './target';
+export type { BoundPathResolution, PathTargetResolver, TargetResolution } from './target';
 export type {
-  BoundPathResolution,
   CompiledPath,
+  CompiledPathLayout,
   InputPathCompilation,
   PathCompileContext,
   PathEmitOutput,
-  PathTargetResolver,
+  PathLayoutResult,
   PreparedPathCompilation,
+  PreparedPathEmit,
   PreparedPathLayout,
-  TargetResolution,
 } from './types';

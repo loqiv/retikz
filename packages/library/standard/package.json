@@ -1,6 +1,6 @@
 {
   "name": "@retikz/standard",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-rc.1",
   "retikz": {
     "domain": "library",
     "releaseGroup": "standard",
@@ -53,6 +53,10 @@
     "./block": {
       "types": "./src/block/index.ts",
       "default": "./src/block/index.ts"
+    },
+    "./ribbon": {
+      "types": "./src/ribbon/index.ts",
+      "default": "./src/ribbon/index.ts"
     }
   },
   "publishConfig": {
@@ -84,6 +88,11 @@
         "types": "./dist/types/block/index.d.ts",
         "import": "./dist/block/index.js",
         "default": "./dist/block/index.js"
+      },
+      "./ribbon": {
+        "types": "./dist/types/ribbon/index.d.ts",
+        "import": "./dist/ribbon/index.js",
+        "default": "./dist/ribbon/index.js"
       }
     }
   },

@@ -7,7 +7,7 @@ description: 理解 CompileRuntime 如何把跨次共享配置、单次场景输
 
 ## 运行环境全景：env、context 与 CompileState
 
-收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={33}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读根环境 <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileEnv`</ApiSourceLink>、单次执行上下文 <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink> 与可变状态 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={24}>`CompileState`</ApiSourceLink> 三部分：
+收到根声明后，<ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={33}>`createCompileRuntime`</ApiSourceLink> 创建整份运行环境 `CompileRuntime`，顶层按读写职责分为只读根环境 <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={79}>`SharedCompileEnv`</ApiSourceLink>、单次执行上下文 <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={148}>`ExecutionCompileContext`</ApiSourceLink> 与可变状态 <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={24}>`CompileState`</ApiSourceLink> 三部分：
 
 <DocColumns cols={2}>
 <DocColumn title="env & context" description="编译期间保持只读的根环境、宿主服务与单次场景输入">
@@ -48,7 +48,7 @@ CompileState
 
 ```text showLineNumbers={false}
 SharedCompileEnv
-├── registries (9 类已合并定义表)
+├── registries (8 类已合并定义表)
 ├── host (measureText / lowerTex)
 ├── layout (round)
 └── limits (maxCompositeDepth / maxClipDepth)
@@ -110,7 +110,7 @@ state.composite
 
 ## 共享环境：跨次复用的能力与规则
 
-共享环境 <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileEnv`</ApiSourceLink> 由入口工厂 <ApiSourceLink label="buildSharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={98}>`buildSharedCompileEnv`</ApiSourceLink> 构造，一次性完成参数校验、默认值补齐与注册表合并。若 `precision` 或两个深度上限不合法，会在此直接抛出契约错误，避免错误配置穿透到遍历深处（默认字号与方向定位间距已归口主题 `theme.tokens.font.size` 与 `defaults.position.distance`）。
+共享环境 <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={79}>`SharedCompileEnv`</ApiSourceLink> 由入口工厂 <ApiSourceLink label="buildSharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={94}>`buildSharedCompileEnv`</ApiSourceLink> 构造，一次性完成参数校验、默认值补齐与注册表合并。若 `precision` 或两个深度上限不合法，会在此直接抛出契约错误，避免错误配置穿透到遍历深处（默认字号与方向定位间距已归口主题 `theme.tokens.font.size` 与 `defaults.position.distance`）。
 
 ```ts showLineNumbers={false}
 type SharedCompileEnv = Readonly<{
@@ -121,7 +121,7 @@ type SharedCompileEnv = Readonly<{
 }>;
 ```
 
-其中 <ApiSourceLink label="CompileEnvLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={69}>`layout`</ApiSourceLink> 与 <ApiSourceLink label="CompileEnvLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={75}>`limits`</ApiSourceLink> 结构直接，分别固化默认几何尺度与展开上限，另外两项在下文分别展开：
+其中 <ApiSourceLink label="CompileEnvLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={65}>`layout`</ApiSourceLink> 与 <ApiSourceLink label="CompileEnvLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={71}>`limits`</ApiSourceLink> 结构直接，分别固化默认几何尺度与展开上限，另外两项在下文分别展开：
 
 <DocColumns cols={2}>
 <DocColumn title="CompileEnvLayout" description="输出坐标舍入函数（由 precision 生成）">
@@ -147,7 +147,7 @@ type CompileEnvLimits = Readonly<{
 
 ### registries：按声明标识查找实现
 
-定义索引集合 <ApiSourceLink label="CompileEnvRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={39}>`CompileEnvRegistries`</ApiSourceLink> 把内置定义与调用方扩展合并为九张只读索引表，遍历时直接按标识查找：
+定义索引集合 <ApiSourceLink label="CompileEnvRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={37}>`CompileEnvRegistries`</ApiSourceLink> 把内置定义与调用方扩展合并为八张只读索引表，遍历时直接按标识查找：
 
 ```ts showLineNumbers={false}
 type CompileEnvRegistries = Readonly<{
@@ -157,20 +157,19 @@ type CompileEnvRegistries = Readonly<{
   arrowRegistry: ReadonlyMap<string, ArrowDefinition>;
   markRegistry: ReadonlyMap<string, MarkDefinition>;
   patternRegistry: ReadonlyMap<string, PatternDefinition>;
-  pathRegistry: ReadonlyMap<string, AnyPathDefinition>;
   compositeRegistry: CompositeRegistry;
   themeRegistry: ReadonlyMap<string, ThemeDefinition>;
 }>;
 ```
 
-- **图形与样式定义**：[`shapeRegistry`](/kernel/components/node/custom-shape)、[`boundaryRegistry`](/kernel/components/node/custom)、[`clipRegistry`](/kernel/components/scope/custom)、[`arrowRegistry`](/kernel/components/path/custom-arrow)、[`markRegistry`](/kernel/components/path/custom-mark)、[`patternRegistry`](/kernel/visual/style/custom-pattern)、[`pathRegistry`](/kernel/components/path/custom-path)。由于路径标记可以直接复用箭头形状作为装饰，因此 `markRegistry` 与 `arrowRegistry` 共享同一份已解析的箭头定义。
+- **图形与样式定义**：[`shapeRegistry`](/kernel/components/node/custom-shape)、[`boundaryRegistry`](/kernel/components/node/custom)、[`clipRegistry`](/kernel/components/scope/custom)、[`arrowRegistry`](/kernel/components/path/custom-arrow)、[`markRegistry`](/kernel/components/path/custom-mark)、[`patternRegistry`](/kernel/visual/style/custom-pattern)。由于路径标记可以直接复用箭头形状作为装饰，因此 `markRegistry` 与 `arrowRegistry` 共享同一份已解析的箭头定义。
 - **高层与主题定义**：[`compositeRegistry`](/kernel/components/design/composite) 按命名空间与组件类型索引复合定义；[`themeRegistry`](/kernel/components/design/theme) 保存可供解析的命名主题。
 
 需要注意 `registries.clipRegistry` 与后文 `workspace.clipRegistry` 的职责差异：前者保存“如何把某种裁剪声明降级为几何路径”的**定义表**，跨次复用；后者保存“本次编译实际生成了哪些裁剪路径并分配了什么资源 ID”的**产物表**，随单次计算创建。
 
 ### host：把宿主服务接入单次缓存
 
-宿主能力接口 <ApiSourceLink label="CompileEnvHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={61}>`CompileEnvHost`</ApiSourceLink> 接入两项宿主服务：`measureText`（未提供时回退到 Core 的 `fallbackMeasurer`）与可选的 `lowerTex`（TeX 表达式降级钩子）。
+宿主能力接口 <ApiSourceLink label="CompileEnvHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={57}>`CompileEnvHost`</ApiSourceLink> 接入两项宿主服务：`measureText`（未提供时回退到 Core 的 `fallbackMeasurer`）与可选的 `lowerTex`（TeX 表达式降级钩子）。
 
 ```ts showLineNumbers={false}
 type CompileEnvHost = Readonly<{
@@ -190,7 +189,7 @@ type CompileEnvHost = Readonly<{
 
 ## 执行上下文：当前场景带来的输入
 
-单次上下文 <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink> 与 `SharedCompileEnv` 同级挂载在 `CompileRuntime` 上，描述当前这棵 `IRScene` 带来的执行输入：
+单次上下文 <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={148}>`ExecutionCompileContext`</ApiSourceLink> 与 `SharedCompileEnv` 同级挂载在 `CompileRuntime` 上，描述当前这棵 `IRScene` 带来的执行输入：
 
 ```ts showLineNumbers={false}
 type ExecutionCompileContext = {

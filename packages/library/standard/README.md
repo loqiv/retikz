@@ -6,6 +6,7 @@ Subpath entries:
 
 - `@retikz/standard`: shared namespace constant and `RetikzStandardError`
 - `@retikz/standard/shape`: `Rectangle`, `Circle`, `Ellipse`, `Polygon`, `Star`, `Arc`, `Sector`
+- `@retikz/standard/ribbon`: `Ribbon`
 - `@retikz/standard/presentation`: `Grid`, `Axes`, `Legend`, `Surface`
 - `@retikz/standard/collection`: `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`
 - `@retikz/standard/block`: `Block`, `Block*` structural parts, built-in code entities (`ObjectBlock`, `TypeBlock`, `ClassBlock`, `InstanceBlock`, `FunctionBlock`, `LogicBlock`, `PackageBlock`, `ModuleBlock`), and `defineCodeBlock`
@@ -29,6 +30,6 @@ import { createGrid, gridDefinition } from '@retikz/standard/presentation';
 
 Imports do not mutate a global registry. Pass the selected `Definition` or `*ProviderContribution` values explicitly through Core compile options.
 
-Optional node shapes, arrows, boundaries, marks, clips, patterns, ribbons, and animation presets are provided by `@retikz/extension`.
+Optional node shapes, arrows, boundaries, marks, clips, patterns, and animation presets are provided by `@retikz/extension`.
 
 See the [Standard documentation](https://pionpill.github.io/retikz/library/standard) for components, persisted IR, and direct-definition loading examples.

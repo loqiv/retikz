@@ -12,7 +12,7 @@ import {
 
 import { pathStrokeGeometryI18n } from './path-stroke-geometry.i18n';
 
-/** stroke 几何降级与按需弧长流程图的语言 */
+/** 路径几何降级与按需弧长流程图的语言 */
 export type PathStrokeGeometryProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
@@ -20,7 +20,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
-/** 展示 lowerStrokePathGeometry 的游标降级、连接面裁剪、圆角双命令缓冲与按需弧长定位模型 */
+/** 展示 lowerPathGeometry 的游标降级、连接面裁剪、圆角双命令缓冲与按需弧长定位模型 */
 const PathStrokeGeometry: FC<PathStrokeGeometryProps> = props => {
   const { lang = 'zh' } = props;
   const t = pathStrokeGeometryI18n[lang];

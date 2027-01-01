@@ -7,7 +7,7 @@ import { calculateArcCommandGeometry, isZeroSweepArc } from '../../geometry';
 
 /** `pathCommandsToSteps` 下沉选项 */
 export type PathCommandsToStepsOptions = Readonly<{
-  /** 是否允许规范顺时针整圈圆 / 轴对齐整椭圆折叠为 `circlePath` / `ellipsePath`；闭合区域拼合半边与 Ribbon 中心线传 `false` 以保留精确方向与 `close` 拓扑 */
+  /** 是否允许规范顺时针整圈圆 / 轴对齐整椭圆折叠为 `circlePath` / `ellipsePath`；拼合闭合区域的两条边时传 `false` 以保留精确方向与 `close` 拓扑 */
   standaloneFullArc?: boolean;
 }>;
 

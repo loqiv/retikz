@@ -4,7 +4,7 @@ import {
   defineComposite,
   naturalLayoutProposal,
 } from '@retikz/core';
-import type { CompositeCompileScopeProperties, IRChild, IRPathBase } from '@retikz/core';
+import type { CompositeCompileScopeProperties, IRChild, IRPath } from '@retikz/core';
 import type { CompileProvenanceSnapshot } from '@retikz/reconciler';
 import { SceneReconciler } from '@retikz/reconciler';
 import { describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,7 @@ import { NamespaceStack } from '../../../src/execute/runtime/state/namespace';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 import { emptyFixtureLayout, fixtureVisual } from '../../helpers/layout-fixture';
 
-const line: IRPathBase = {
+const line: IRPath = {
   type: 'path',
   id: 'handle',
   children: [
@@ -99,7 +99,7 @@ describe('Composite 输出参与策略', () => {
   });
 
   it('纯绘制的相对游标和局部插值与普通路径相同', () => {
-    const path: IRPathBase = {
+    const path: IRPath = {
       type: 'path',
       children: [
         { type: 'step', kind: 'move', to: [30, 20] },
@@ -343,7 +343,7 @@ describe('Composite 输出参与策略', () => {
           children: [
             ctx.createScope(
               { key: 'marks', paintOnly: ctx.runtimeInput ? true : undefined },
-              ctx.runtimeInput === 'bad' ? [{ type: 'path', kind: 'missing' }] : items,
+              ctx.runtimeInput === 'bad' ? [{ ...line, arrow: { end: { shape: 'missing' } } }] : items,
             ),
           ],
         };
@@ -393,7 +393,7 @@ describe('Composite 输出参与策略', () => {
   });
   it('纯绘制元素读取正常节点，节点移动后重新绘制但不发布自身尺寸', () => {
     const anchor = (x: number): IRChild => ({ type: 'node', id: 'anchor', position: [x, 12] });
-    const path: IRPathBase = {
+    const path: IRPath = {
       ...line,
       paintOnly: true,
       pointerEvents: 'none',
@@ -430,7 +430,7 @@ describe('Composite 输出参与策略', () => {
       paintOnly,
       children: [{ type: 'node' as const, id: 'inner', aliasIds: ['alias'], position: [20, 10] as [number, number] }],
     });
-    const path: IRPathBase = {
+    const path: IRPath = {
       ...line,
       children: [
         { type: 'step', kind: 'move', to: { id: 'alias', anchor: 'center' } },
@@ -465,7 +465,7 @@ describe('Composite 输出参与策略', () => {
       paintOnly,
       children: [{ type: 'coordinate' as const, id: 'point', position: [120, 80] as [number, number] }],
     });
-    const path: IRPathBase = {
+    const path: IRPath = {
       ...line,
       children: [
         { type: 'step', kind: 'move', to: { id: 'point' } },
@@ -668,7 +668,7 @@ describe('Composite 输出参与策略', () => {
       layout: emptyFixtureLayout,
       compose: () => ({ children: [{ type: 'node', id: 'gen', position: [50, 50], text: 'hi' }] }),
     });
-    const path: IRPathBase = {
+    const path: IRPath = {
       ...line,
       children: [
         { type: 'step', kind: 'move', to: { id: 'gen' } },

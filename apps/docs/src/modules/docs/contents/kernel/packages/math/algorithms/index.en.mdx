@@ -130,7 +130,7 @@ When passing a cached `totalLength` via `CurveParameterAtDistanceOptions`, make 
 
 `curve.parameterAtDistance` works great for **one-off lookups**. When you need dozens of labels, tick marks, or animation frames along the same Bézier or elliptical arc, re-integrating from scratch on every lookup wastes work.
 
-The <ApiSourceLink label="curveMetrics" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={221}>`curveMetrics`</ApiSourceLink> module provides **prepare-once, query-many** arc-length measurement:
+The <ApiSourceLink label="curveMetrics" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={291}>`curveMetrics`</ApiSourceLink> module provides **prepare-once, query-many** arc-length measurement:
 
 - **Build the model**: Call `curveMetrics.prepare(segment)` to build a readonly <ApiSourceLink label="CurveLengthModel" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={6}>`CurveLengthModel`</ApiSourceLink> (`{ segment, parameters, distances, length, tolerance }`). Lines and arcs resolve analytically; Béziers and elliptical arcs build a monotonic `(parameters, distances)` table via **adaptive 5-point Gauss-Legendre quadrature**. Returns `null` for non-finite inputs or if subdivision exceeds budget (65,536 boundaries / depth 24).
 - **Forward distance lookup**: Call `curveMetrics.distanceAt(model, parameter)` to binary-search the table and run a single local 5-point Gauss integral within the matched sub-interval. Out-of-range `parameter` clamps to `[0, 1]` (returning `0` or `model.length`).

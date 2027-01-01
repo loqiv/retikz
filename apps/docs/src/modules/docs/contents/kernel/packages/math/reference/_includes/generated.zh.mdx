@@ -2093,7 +2093,7 @@ export type CurveLengthModel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"curveMetrics"} path={"packages/kernel/math/src/algorithms/curve-metrics.ts"} startLine={221}>curveMetrics</ApiSourceLink>
+#### <ApiSourceLink label={"curveMetrics"} path={"packages/kernel/math/src/algorithms/curve-metrics.ts"} startLine={291}>curveMetrics</ApiSourceLink>
 
 与 `curve.approximateLength` 的单次折线近似不同，本工具集先通过自适应积分预建累计表，再支持对同一曲线进行 O(log n) 的高精度距离/参数互查。调用方须在模型生命周期内保持输入曲线不变；`prepare` 在非有限结果或细分预算耗尽时返回 `null`，`distanceAt` / `parameterAt` 会钳制越界输入并在零长度曲线上返回 `0`
 

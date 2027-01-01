@@ -29,6 +29,7 @@ import { packageBlockSuite } from './package-block/suite';
 import { polygonSuite } from './polygon/suite';
 import { queueSuite } from './queue/suite';
 import { rectangleSuite } from './rectangle/suite';
+import { ribbonSuite } from './ribbon/suite';
 import { sectorSuite } from './sector/suite';
 import { stackSuite } from './stack/suite';
 import { starSuite } from './star/suite';
@@ -44,6 +45,7 @@ export const suites = [
   polygonSuite,
   starSuite,
   sectorSuite,
+  ribbonSuite,
   gridSuite,
   axesSuite,
   surfaceSuite,

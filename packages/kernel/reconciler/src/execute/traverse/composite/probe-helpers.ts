@@ -10,7 +10,7 @@ import type {
   IRTransform,
   Transform,
 } from '@retikz/core';
-import { BuiltinCompileWarningCode, BuiltinPath, EMPTY_STYLE_DEFAULTS, createBoundaryStore } from '@retikz/core';
+import { BuiltinCompileWarningCode, EMPTY_STYLE_DEFAULTS, createBoundaryStore } from '@retikz/core';
 
 import { RetikzReconcilerError, RetikzReconcilerErrorCode } from '../../../error';
 import type { CompileRuntime, NamespaceStack } from '../../runtime';
@@ -49,15 +49,12 @@ export const needsPublishedTargets = (child: IRChild): boolean => {
       readsName(child.position) || !!child.transforms?.some(readsName) || child.children.some(needsPublishedTargets)
     );
   if (child.type === 'path') {
-    if (child.kind !== undefined && child.kind !== BuiltinPath.Stroke) return true;
-    return (
-      child.children?.some(
-        step =>
-          ('to' in step && readsName(step.to)) ||
-          ('from' in step && readsName(step.from)) ||
-          ('center' in step && readsName(step.center)) ||
-          ('points' in step && step.points.some(readsName)),
-      ) ?? false
+    return child.children.some(
+      step =>
+        ('to' in step && readsName(step.to)) ||
+        ('from' in step && readsName(step.from)) ||
+        ('center' in step && readsName(step.center)) ||
+        ('points' in step && step.points.some(readsName)),
     );
   }
   return readsName(child.position);

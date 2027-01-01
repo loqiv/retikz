@@ -20,7 +20,7 @@
 
 <ZodSchema
   name="PathPropertiesSchema"
-  description="有序轨迹与闭合区域路径的静态属性，不含端点连接或丝带字段；properties.projectionOptions 由当前坐标系定义校验（polar2D 见 Polar2DSegmentProjectionOptionsSchema）。"
+  description="有序轨迹与闭合区域路径的静态属性，不含端点连接字段；properties.projectionOptions 由当前坐标系定义校验（polar2D 见 Polar2DSegmentProjectionOptionsSchema）。"
 />
 
 ## PathBaselineEncodingSchema
@@ -43,7 +43,7 @@
     side: '相对标签锚点的标准侧。',
     sloped: '是否沿采样切线旋转。',
     keepUpright: '是否在 sloped 为 true 且切向朝左时先翻转 180° 保持文字正立再按 side 偏移；默认 true。',
-    interrupt: '是否请求在兼容宿主的描边中形成断口；省略时由宿主策略决定。',
+    interrupt: '是否请求在路径描边中形成断口；省略时由默认策略决定。',
     gap: '断口两侧的额外留白，单位为用户单位，默认 4。',
     placement: '外侧偏移或区域 host 内部放置。',
     distance: '标签侧向偏移距离。',

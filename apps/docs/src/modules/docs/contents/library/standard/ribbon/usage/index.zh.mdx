@@ -1,0 +1,315 @@
+---
+title: 使用指南
+description: 按配置维度掌握 Ribbon 的位置端点、端帽、路径曲线、宽度描边与标签，以及桑基图、分段流向与和弦图等常见应用场景
+---
+
+`Ribbon` 通过必填的起止端点 `start` / `end`、可选中间经由点 `via` 与弧长带宽描述变宽流带。最简只需传入 `[x, y]` 坐标简写，默认 `width` 为 `24`、默认 `s-curve` 按主位移轴自动水平或竖直进出；完整类型与字段校验请查阅 [API 参考](/library/standard/ribbon/reference)。
+
+## 接入方式
+
+[安装与首次渲染](/library/standard/get-start)后，从三个包的 `/ribbon` 子入口导入。四种写法编译为完全一致的 `Scene`；React 与 Vanilla 入口自动挂载 `ribbonProvider`，直接 IR 需要显式注册 `ribbonDefinition`。
+
+<ComponentPreview files="/library/standard/ribbon/entry" mode="simple" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { Ribbon } from '@retikz/standard-react/ribbon';
+
+export const Example = () => (
+  <Layout>
+    <Ribbon
+      start={{ position: [0, 0], width: 24 }}
+      end={{ position: [180, 48], width: 14 }}
+      style={{ fill: '#3b82f6', opacity: 0.72 }}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { createRibbon, ribbonDefinition } from '@retikz/standard/ribbon';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createRibbon({
+      start: { position: [0, 0], width: 24 },
+      end: { position: [180, 48], width: 14 },
+      style: { fill: '#3b82f6', opacity: 0.72 },
+    }),
+  ],
+};
+export const Example = () => <Layout ir={ir} composites={[ribbonDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { ribbon } from '@retikz/standard-vanilla/ribbon';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    ribbon({
+      start: { position: [0, 0], width: 24 },
+      end: { position: [180, 48], width: 14 },
+      style: { fill: '#3b82f6', opacity: 0.72 },
+    }),
+  ],
+});
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { createRibbon, ribbonDefinition } from '@retikz/standard/ribbon';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createRibbon({
+      start: { position: [0, 0], width: 24 },
+      end: { position: [180, 48], width: 14 },
+      style: { fill: '#3b82f6', opacity: 0.72 },
+    }),
+  ],
+};
+const svg = renderToSvg(compileToScene(ir, { compile: { composites: [ribbonDefinition] } }).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+## 组件用法
+
+### 位置与端点
+
+一条流带的骨架位置由必填的 `start` / `end` 和可选的中间经由点 `via` 共同决定。三者都支持 `[x, y]` 坐标元组简写，也可以展开为对象按需配置局部属性：
+
+| 位置字段 | 简写形式 | 可配置对象字段                                                         | 作用说明                                                 |
+| -------- | -------- | ---------------------------------------------------------------------- | -------------------------------------------------------- |
+| `start`  | `[x, y]` | `position`、`width`、`tangent`、`direction`、`cap`                     | 起点位置、起端带宽、出射切向、截口方向与起端端帽         |
+| `via[i]` | `[x, y]` | `position`、`width`、`tangent`、`curve`、`tension`                     | 中间经由点，将路径拆分为多段并可单独覆写该段入曲线       |
+| `end`    | `[x, y]` | `position`、`width`、`tangent`、`direction`、`cap`、`curve`、`tension` | 终点位置、末端带宽、入射切向、截口方向、端帽与末段入曲线 |
+
+- **截口方向**（`direction`）：仅在 `start` / `end` 生效，默认 `'auto'`（随端面切线正交自动推导）；需要与竖直条、水平线或任意角度对齐时，可设为 `'vertical'`、`'horizontal'`、角度（度）或非零二维向量。
+- **切线覆写**（`tangent`）：显式指定关键点处的骨架切向向量，用于精确控制 `s-curve`、`smooth`、`arc` 的进出角度。
+
+<ComponentPreview
+  files={[
+    'ribbon-endpoints',
+    'ribbon-endpoints.preview.tsx',
+    'ribbon-endpoints.controls.ts',
+    'ribbon-endpoints.i18n.ts',
+  ]}
+  size="lg"
+  caption="切换起止截口方向、出射切向或开关 via 中间点并拖动坐标，观察端面与分段骨架的变化。"
+  defaultSourceFile="ribbon-endpoints.preview.tsx"
+/>
+
+### 端帽配置
+
+`start.cap` 与 `end.cap` 控制首尾截口的外形，内置 6 种断面，其中 5 种无参形态支持字符串简写：
+
+| 断面      | 简写        | 典型用途                                                                                 |
+| --------- | ----------- | ---------------------------------------------------------------------------------------- |
+| `flat`    | `'flat'`    | 平直截口，默认形态                                                                       |
+| `square`  | `'square'`  | 沿端面外法向矩形外延（默认半带宽，可设 `length`）                                        |
+| `round`   | `'round'`   | 半圆外延，轮廓极值精确计入包围盒与端点标签支撑线                                         |
+| `arc`     | 无简写      | 互斥支持 `center`（圆心弧）、`bulge`（有符号拱高）或 `radius`（定半径 + `bend`/`sweep`） |
+| `arrow`   | `'arrow'`   | 带翼箭头；`tip: 'align'` 内缩箭身使尖端对齐端点，`tip: 'extend'` 向外延伸                |
+| `chevron` | `'chevron'` | 向带内凹入的 V 形折角（默认深度为带宽的 35%）                                            |
+
+下面平铺展示 6 类端帽形态（同时结合了 `strokeSides="edges"` 双边描边与 `width.stops` 中段束腰）：
+
+<ComponentPreview files={['ribbon-caps', 'ribbon-caps.i18n.ts']} size="sm" />
+
+### 路径连接
+
+路径连接决定关键点之间如何连成中心骨架，以及截面方向如何沿骨架展开：
+
+- **默认曲线**（`curve`）：支持 `'line'`（直线段）、`'s-curve'`（默认，在 `direction: 'auto'` 下按主位移轴自动推导水平或竖直切线）、`'smooth'`（多点向心样条）与 `'chord'`（指向 `focus` 的和弦曲线）。
+- **单段覆写**（`via[i].curve` / `end.curve` / `tension`）：在默认曲线之外额外支持 `'arc'` 单段圆弧；`tension` 控制 `s-curve`、`smooth` 与 `chord` 的弯曲松紧度。
+- **截面展开**（`crossSection`）：默认 `'normal'` 沿局部法向等厚展开；设为 `'section'` 时沿首尾端面轴短角插值展开，避免陡斜折弯处厚度失真或自交。
+
+<ComponentPreview files={['ribbon-curves', 'ribbon-curves.i18n.ts']} size="sm" />
+
+### 路径对齐
+
+`align` 控制带宽相对骨架前进方向（`start → end`）的左右分配方式：骨架线本身保持穿过 `start` / `via` / `end` 不动，默认 `'center'` 居中均分，`'left'` 与 `'right'` 将带体整体偏置到骨架一侧以便贴齐基准线或轨道，端帽（含箭头尖端）同步跟随带体中心对称展开。
+
+<ComponentPreview
+  files={['ribbon-align', 'ribbon-align.preview.tsx', 'ribbon-align.controls.ts', 'ribbon-align.i18n.ts']}
+  size="lg"
+  caption="切换 align、曲线路径、带宽与首尾端帽，对照灰色骨架虚线观察带体与端帽相对骨架的对齐变化。"
+  defaultSourceFile="ribbon-align.preview.tsx"
+/>
+
+### 宽度描边
+
+流带的变宽与描边范围可以与端帽、路径自由组合：
+
+- **变宽控制**（`width`）：全局默认 `24`，可直接传数字，或展开为 `{ value?, stops?, interpolation? }`——其中 `value` 为回退带宽（默认 `24`），`stops` 按严格递增的全带弧长比例（`offset ∈ [0, 1]`）覆写局部带宽，`interpolation` 在 `'smooth'`（默认）、`'linear'`、`'step'` 间切换；也可以在 `start` / `end` / `via` 上单独覆写 `width`。
+- **描边范围**（`strokeSides`）：`'all'` 描绘整条闭合轮廓，`'edges'` 只描两条开放侧边，`'caps'` 只描首尾两个端帽。
+
+使用右侧控制面板实时调节曲线、`crossSection`、三点宽度、`width.interpolation`、端帽与 `strokeSides`，对照灰色参考虚线观察轮廓变化：
+
+<ComponentPreview
+  files={[
+    'ribbon-playground',
+    'ribbon-playground.preview.tsx',
+    'ribbon-playground.controls.ts',
+    'ribbon-playground.i18n.ts',
+  ]}
+  size="lg"
+  caption="切换 crossSection、width.interpolation、end.cap 与 strokeSides，观察端面参考线与轮廓变化。"
+  defaultSourceFile="ribbon-playground.preview.tsx"
+/>
+
+### 标签配置
+
+`label` 支持传入单个对象或非空数组，按三种互斥分支定位：
+
+| 分支       | `position`                      | `placement`                    | 专有字段           | 典型用途                       |
+| ---------- | ------------------------------- | ------------------------------ | ------------------ | ------------------------------ |
+| 沿带带内   | `0..1` 或 `{ segment, offset }` | `'inside'`（默认）             | 无                 | 在带体中心标注流量或步骤名称   |
+| 沿带外侧   | `0..1` 或 `{ segment, offset }` | `'outside'`                    | `side`、`distance` | 沿左侧或右侧边缘外留白标注     |
+| 端点支撑线 | `'start'` 或 `'end'`            | `'outside'`（默认）/`'inside'` | `distance`         | 在端帽最外侧支撑线外或内侧标注 |
+
+三个分支共用 `align`（`'start' | 'middle' | 'end'`）、`rotate`（`'none' | 'tangent' | 'radial'` 或顺时针角度）与 `keepUpright`（默认 `true`，自动翻转倒置文字）。其中 `position` 为数字时按全带累计弧长比例定位，为 `{ segment, offset }` 时按第 `segment` 段的局部弧长比例定位。
+
+<ComponentPreview
+  files={['ribbon-labels', 'ribbon-labels.preview.tsx', 'ribbon-labels.controls.ts', 'ribbon-labels.i18n.ts']}
+  size="lg"
+  caption="切换三种互斥锚定分支、位置比例、外侧方向、对齐与旋转方式，观察标签如何贴合带体或端面支撑线。"
+  defaultSourceFile="ribbon-labels.preview.tsx"
+/>
+
+## 应用场景
+
+`Ribbon` 只负责带体本身与附着标签；实际可视化通常将其与同级的 `Rectangle`、`Sector` 等图元组合构建完整图表。
+
+### 桑基图与冲积图
+
+桑基图和冲积图在陡斜跨层连接处要求竖直截面始终等高且不自交。将 `crossSection` 设为 `'section'`，默认 `s-curve` 会按横向主位移自动生成竖直截口并平行展开；左中右三列节点竖条由外部 `<Rectangle>` 组合。
+
+<ComponentPreview files={['ribbon-sankey', 'ribbon-sankey.i18n.ts']} size="sm" />
+
+### 径向分段流向图
+
+从外圈扇环先平直引出一段承托外侧对齐标签，再平滑收束到右侧目标列。下面通过 `via` 混用曲线类型：第 `0` 段使用 `curve: 'line'` 水平直出并放置 `position: { segment: 0, offset: 0.04 }` 外侧标签，末段切为 `curve: 's-curve'` 自动继承直段出口切线，实现 $C^1$ 平滑衔接。
+
+<ComponentPreview files={['ribbon-multisegment', 'ribbon-multisegment.i18n.ts']} size="sm" />
+
+### 和弦图
+
+`start` 与 `end` 同时使用圆心型圆弧端帽（`cap: { kind: 'arc', center, side: 'inner' }`）并设 `curve="chord"` 时，两端共享同一圆心即可省略 `focus` 自动推断焦点。在无中段变宽约束时，组件会直接输出由两段圆弧与两条三次贝塞尔侧边组成的精确 4 命令解析轮廓，配合外部 `<Sector>` 扇环与 `rotate="radial"` 端点标签即可构成和弦图。
+
+<ComponentPreview files={['ribbon-chord', 'ribbon-chord.i18n.ts']} size="sm" />
+
+## 错误与限制
+
+- **互斥结构约束**：`start` 不接受 `curve` / `tension`，中间经由点 `via[i]` 不接受 `direction` / `cap`；`arc` 断面只能选择 `center`、`bulge`、`radius` 之一；`label` 严格区分为“沿带带内（无 `side` / `distance`）”、“沿带外侧（有 `side` 与 `distance`）”和“端点支撑线（`position: 'start' | 'end'`，无 `side`）”三个互斥分支。
+- **几何退化与越界**：相邻关键点或起止点重合、直段截口平行于骨架、`chord` 缺少显式或共享圆心 `focus`、零宽配 `arc(radius)`、圆弧半径小于半弦长、内凹断面或对齐箭头穿透带身、以及标签 `segment` 越界，均在编译期显式报错并附带字段路径。
+
+## 相关属性
+
+完整类型定义、Vanilla / Standard 工厂及全部子 Schema 见 [API 参考](/library/standard/ribbon/reference)。
+
+<ComponentProps
+  items={[
+    {
+      name: 'start / end',
+      kind: 'property',
+      type: 'IRRibbonStart / IRRibbonEnd',
+      description:
+        '必填起止端点：支持 `[x, y]` 简写或 `{ position, width?, tangent?, direction?, cap? }`；`end` 还支持 `curve` 与 `tension` 覆写末段连接。',
+      required: true,
+    },
+    {
+      name: 'via',
+      kind: 'property',
+      type: 'Array<IRRibbonVia>',
+      description: '起止点之间可选的中间经由点，支持 `[x, y]` 或 `{ position, width?, tangent?, curve?, tension? }`。',
+    },
+    {
+      name: 'curve',
+      kind: 'property',
+      type: "'line' | 's-curve' | 'smooth' | 'chord'",
+      description: '流带中心线的默认连接方式；单段还可在 `via[i]` 或 `end` 上使用 `arc`。',
+      defaultValue: "'s-curve'",
+    },
+    {
+      name: 'crossSection',
+      kind: 'property',
+      type: "'normal' | 'section'",
+      description: '带宽展开方向：`normal` 沿局部法向等厚，`section` 沿首尾端面轴短角插值展开。',
+      defaultValue: "'normal'",
+    },
+    {
+      name: 'width',
+      kind: 'property',
+      type: 'IRRibbonWidth',
+      description:
+        '全局带宽（默认 `24`）：支持数值简写或 `{ value?, stops?, interpolation? }`（含递增弧长停靠点与 `linear`/`smooth`/`step` 插值）；可由 `start`/`end`/`via` 局部 `width` 覆写。',
+      defaultValue: '24',
+    },
+    {
+      name: 'align',
+      kind: 'property',
+      type: "'center' | 'left' | 'right'",
+      description: '相对骨架前进方向的带宽分配方式。',
+      defaultValue: "'center'",
+    },
+    {
+      name: 'strokeSides',
+      kind: 'property',
+      type: "'all' | 'edges' | 'caps'",
+      description: '描边范围：`all` 描绘整条闭合轮廓，`edges` 只描绘两条开放侧边，`caps` 只描绘首尾两端帽。',
+      defaultValue: "'all'",
+    },
+    {
+      name: 'label',
+      kind: 'property',
+      type: 'IRRibbonLabel | Array<IRRibbonLabel>',
+      description: '沿带带内、沿带外侧或端点支撑线附着标签，支持单个对象或数组。',
+    },
+  ]}
+/>
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '实现原理',
+      description: '了解端点与路径几何拆解、normal 与 section 差异及拟合管线',
+      url: '/library/standard/ribbon/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅 React、Vanilla、Standard 公开导出与全部 Zod Schema',
+      url: '/library/standard/ribbon/reference',
+    },
+    {
+      title: 'Arc / Sector · 圆弧与扇形',
+      description: '与和弦流带组合构建外环扇区',
+      url: '/library/standard/shape/arc-sector',
+    },
+  ]}
+/>

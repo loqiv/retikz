@@ -93,7 +93,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 ## Path 阶段复用
 
-路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={187}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={70}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
+路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={202}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={69}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 
@@ -114,8 +114,6 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 | 几何与弧长（`geometry`）             | 目标绑定有效且圆角半径未变                                     | 跳过曲线离散、弧长采样与路径坐标计算                           |
 | 路径标签与标记（`labels` / `marks`） | 按宿主标签、步骤标签与标记顺序逐槽比对文案、透明度与几何       | 逐槽复用文字测量、标签定位与未变标签组图元                     |
 | 主体描边与箭头（`body` / `arrows`）  | 几何与非填色属性未变复用主体几何；描边与填充色也未变则复用图元 | 纯换色不重算曲线打断与主体几何；仅改标签时不重绘主体描边与箭头 |
-
-自定义路径定义可能不走标准描边发射流程，此时 Weave 会主动清空描边图元切片与对应的资源恢复列表，避免把未消费的旧绘制资源提前写进工作区。
 
 ## Scope 阶段复用
 

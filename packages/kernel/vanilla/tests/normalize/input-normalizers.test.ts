@@ -1,8 +1,7 @@
-import type { IRPathBase } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import type { InputNode, InputPath, InputScene } from '../../src';
-import { normalizeScene } from '../../src';
+import { normalizeScene, RetikzVanillaErrorCode } from '../../src';
 import { normalizeNode, normalizePath } from '../../src/normalize';
 
 describe('Vanilla 输入标准化器', () => {
@@ -184,25 +183,9 @@ describe('Vanilla 输入标准化器', () => {
     });
   });
 
-  it('保留不含 children 的 boundary ribbon Source IR，不将其误作 InputPath', () => {
-    const path: IRPathBase = {
-      type: 'path',
-      id: 'band',
-      kind: 'ribbon',
-      kindOptions: {
-        mode: 'boundary',
-        upper: [
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [20, 0] },
-        ],
-        lower: [
-          { type: 'step', kind: 'move', to: [0, 10] },
-          { type: 'step', kind: 'line', to: [20, 10] },
-        ],
-      },
-    };
-    const input: InputScene = { type: 'scene', children: [path] };
-
-    expect(normalizeScene(input).ir.children).toEqual(input.children);
+  it('同时省略 children 与 way 时在归一化阶段快速失败', () => {
+    expect(() => normalizeScene({ type: 'scene', children: [{ type: 'path' } as unknown as InputPath] })).toThrow(
+      expect.objectContaining({ code: RetikzVanillaErrorCode.Normalize }),
+    );
   });
 });

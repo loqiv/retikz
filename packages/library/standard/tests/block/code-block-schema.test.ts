@@ -83,17 +83,17 @@ describe('代码块 Source 契约', () => {
       note: 'v0.1.0',
       dependencies: ['@retikz/core', { id: 'dep-math', name: '@retikz/math', value: 'geometry' }],
       entries: [{ id: 'entry-root', name: '.', value: 'extensionContribution' }],
-      modules: [{ id: 'mod-ribbon', name: 'ribbon', value: '变宽带状路径', direction: 'column' as const }],
+      modules: [{ id: 'mod-arrow', name: 'arrow', value: '端点箭头扩展', direction: 'column' as const }],
       exports: [{ id: 'exp-contrib', name: 'extensionContribution' }],
     };
     const mod = {
       namespace: 'standard' as const,
       type: 'moduleBlock' as const,
-      name: 'ribbon',
+      name: 'arrow',
       imports: ['@retikz/core', '@retikz/math'],
-      modules: ['profiles/', 'caps/'],
-      exports: [{ id: 'exp-cap', name: 'functions', value: 'defineRibbonCap, defineRibbonWidthProfile' }],
-      internals: ['sampleCenterline'],
+      modules: ['definitions/', 'geometry/'],
+      exports: [{ id: 'exp-arrow', name: 'functions', value: 'defineArrow, extensionArrowDefinitions' }],
+      internals: ['buildArrowHead'],
     };
 
     expect(Standard.PackageBlockSchema.parse(JSON.parse(JSON.stringify(pkg)))).toEqual(pkg);

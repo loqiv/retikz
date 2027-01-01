@@ -135,7 +135,9 @@ describe('path scale（等比 / 非等比）', () => {
   });
 
   it('transform projection 产生非有限坐标时抛出，避免 Infinity 进入 Scene', () => {
-    expect(() => compileTestResult(linePath({ scale: Number.MAX_VALUE })).scene).toThrow(/finite|Infinity|NaN/i);
+    expect(() => compileTestResult(linePath({ scale: Number.MAX_VALUE })).scene).toThrow(
+      /children\[0\].*rotate \/ scale.*non-finite bounds point at index \d+/i,
+    );
   });
 });
 

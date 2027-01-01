@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { literal } from 'zod';
 
 import {
@@ -6,8 +6,6 @@ import {
   NodeSchema,
   createCompositeContextKey,
   defineComposite,
-  definePath,
-  PathBaseSchema,
   naturalLayoutProposal,
 } from '../../../../core/src';
 import type {
@@ -16,6 +14,7 @@ import type {
   CompositeLayoutResult,
   LayoutChildHandle,
 } from '../../../../core/src';
+import * as pathGeometry from '../../../../core/src/compile/path/geometry/lower';
 import { compileTestResult } from '../../helpers/compilation';
 
 const schema = <const T extends string>(type: T) =>
@@ -470,16 +469,9 @@ it('输出查询不授予正式产物权限，选中后才补建产物', () => {
 });
 
 it('带名称读取的选中 Path 在同一坐标系只布局一次', () => {
-  let runs = 0;
-  const path = definePath({
-    name: 'named',
-    schema: PathBaseSchema.extend({ kind: literal('named') }),
-    layout: ctx => {
-      runs++;
-      const part = ctx.layoutStroke();
-      return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
-    },
-    emit: (ctx, part) => ctx.emitPart(part),
+  const layout = vi.spyOn(pathGeometry, 'lowerPathGeometry');
+  onTestFinished(() => {
+    layout.mockRestore();
   });
   const parent = defineComposite({
     namespace: 'selection',
@@ -488,7 +480,6 @@ it('带名称读取的选中 Path 在同一坐标系只布局一次', () => {
     prepare: (_, ctx) =>
       ctx.getOrCreateChild('line', () => ({
         type: 'path',
-        kind: 'named',
         children: [
           { type: 'step', kind: 'move', to: [0, 0] },
           { type: 'step', kind: 'line', to: { id: 'p' } },
@@ -507,10 +498,10 @@ it('带名称读取的选中 Path 在同一坐标系只布局一次', () => {
   });
   const result = compileTestResult(
     { ...scene, children: [{ type: 'coordinate', id: 'p', position: [70, 0] }, ...scene.children] },
-    { composites: [parent], paths: [path] },
+    { composites: [parent] },
   );
   expect(result.scene.primitives).toHaveLength(1);
-  expect(runs).toBe(1);
+  expect(layout).toHaveBeenCalledTimes(1);
 });
 
 it.each([true, false])('局部名称可向外读取，但放置时同名遮蔽必须重核：%s', shadow => {

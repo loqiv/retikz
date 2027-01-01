@@ -17,7 +17,7 @@ export const createSceneJsx = (ir: IRScene) =>
           style={child.style}
         />
       );
-    if (child.type !== 'path' || !child.children) throw new Error('共享整图只接受 Node 或直线 Path');
+    if (child.type !== 'path') throw new Error('共享整图只接受 Node 或直线 Path');
     return (
       <Path key={child.id} itemKey={child.id} id={child.id} style={child.style}>
         {child.children.map((step, index) => {

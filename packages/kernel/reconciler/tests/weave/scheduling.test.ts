@@ -1,4 +1,4 @@
-import type { IRNode, IRPathBase, IRScene, IRScope } from '@retikz/core';
+import type { IRNode, IRPath, IRScene, IRScope } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { ReconcilerMode, SceneReconciler } from '../../src';
@@ -192,7 +192,7 @@ describe('Weave 更新调度', () => {
     const a: IRNode = { type: 'node', id: 'a', position: [0, 0] };
     const b: IRNode = { type: 'node', id: 'b', position: [40, 0] };
     const c: IRNode = { type: 'node', id: 'c', position: [80, 0] };
-    const edge = (target: string): IRPathBase => ({
+    const edge = (target: string): IRPath => ({
       type: 'path',
       children: [
         { type: 'step', kind: 'move', to: { id: 'a' } },
@@ -210,7 +210,7 @@ describe('Weave 更新调度', () => {
           {
             kind: 'update',
             target: { kind: 'child', scopeId: session.root.scopeId, index: 0 },
-            input: { ...edge('c'), kind: 'unregistered' },
+            input: { ...edge('c'), arrow: { end: { shape: 'unregistered' } } },
           },
           { kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'c' }, input: changed },
         ],

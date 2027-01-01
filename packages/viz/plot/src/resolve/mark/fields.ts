@@ -190,8 +190,6 @@ export const collectMarkFields = (mark: IRPlotMark, fields: PlotFieldCollector):
       forEachLinkMarkTarget(mark, (_role, target) => {
         if ('field' in target.key) fields.addField(target.key.field);
       });
-      fields.addChannel(mark.encodings.ribbon?.width);
-      fields.addChannel(mark.encodings.ribbon?.endWidth);
       return;
     case PlotMark.Interval:
       collectIntervalSpecificFields(mark, fields);

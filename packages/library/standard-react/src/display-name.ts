@@ -36,6 +36,8 @@ export const StandardDisplayName = {
   Queue: 'RetikzStandardQueue',
   QueueItem: 'RetikzStandardQueueItem',
   Rectangle: 'RetikzStandardRectangle',
+  /** 流带组件在 React 开发工具与诊断中的名称 */
+  Ribbon: 'RetikzStandardRibbon',
   Sector: 'RetikzStandardSector',
   Stack: 'RetikzStandardStack',
   StackItem: 'RetikzStandardStackItem',

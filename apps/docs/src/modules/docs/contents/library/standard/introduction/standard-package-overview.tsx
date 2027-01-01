@@ -10,7 +10,7 @@ import { standardPackageOverviewI18n } from './standard-package-overview.i18n';
 /** Standard 包结构总览图的语言参数 */
 export type StandardPackageOverviewProps = { lang?: Lang };
 
-/** 用 PackageBlock 与 ModuleBlock 展示 @retikz/standard 的上游依赖、四个子入口与代表子模块 */
+/** 用 PackageBlock 与 ModuleBlock 展示 @retikz/standard 的上游依赖、五个子入口与代表子模块 */
 const StandardPackageOverview: FC<StandardPackageOverviewProps> = props => {
   const { lang = 'zh' } = props;
   const t = standardPackageOverviewI18n[lang];
@@ -71,9 +71,10 @@ const StandardPackageOverview: FC<StandardPackageOverviewProps> = props => {
             }}
             entries={[
               { id: 'std-shape', name: '/shape', value: t.entryShape, direction: 'column' },
+              { id: 'std-presentation', name: '/presentation', value: t.entryPresentation, direction: 'column' },
+              { id: 'std-ribbon', name: '/ribbon', value: t.entryRibbon, direction: 'column' },
               { id: 'std-block', name: '/block', value: t.entryBlock, direction: 'column' },
               { id: 'std-collection', name: '/collection', value: t.entryCollection, direction: 'column' },
-              { id: 'std-presentation', name: '/presentation', value: t.entryPresentation, direction: 'column' },
             ]}
             exports={[
               { name: 'Contracts', value: t.expContracts, direction: 'column' },

@@ -19,7 +19,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
-/** 展示 resolvePath 四步概念主链、各步外部来源依赖与核心步骤 */
+/** 展示 resolvePath 三步概念主链、各步外部来源依赖与核心步骤 */
 const PathResolveFlow: FC<PathResolveFlowProps> = props => {
   const { lang = 'zh' } = props;
   const t = pathResolveFlowI18n[lang];
@@ -39,22 +39,6 @@ const PathResolveFlow: FC<PathResolveFlowProps> = props => {
             items={[
               { id: 'src-theme', text: lines(t.srcTheme), style: logicFigureNodeStyle.secondary },
               { id: 'style-policy', text: lines(t.stylePolicy), style: logicFigureNodeStyle.important },
-            ]}
-          />
-        </FlowLayout>
-
-        <FlowLayout
-          id="col-def"
-          kind="linear"
-          direction="down"
-          gap={18}
-          align="center"
-          excludeFromBounds={['src-path-reg']}
-        >
-          <FlowNodes
-            items={[
-              { id: 'src-path-reg', text: lines(t.srcPathReg), style: logicFigureNodeStyle.secondary },
-              { id: 'bind-def', text: lines(t.bindDef), style: logicFigureNodeStyle.important },
             ]}
           />
         </FlowLayout>
@@ -100,11 +84,6 @@ const PathResolveFlow: FC<PathResolveFlowProps> = props => {
             style: logicFigureEdgeStyle.secondary,
           },
           {
-            source: { id: 'src-path-reg', side: 'bottom' },
-            target: { id: 'bind-def', side: 'top' },
-            style: logicFigureEdgeStyle.secondary,
-          },
-          {
             source: { id: 'src-paint', side: 'bottom' },
             target: { id: 'canon-paint', side: 'top' },
             style: logicFigureEdgeStyle.secondary,
@@ -114,8 +93,7 @@ const PathResolveFlow: FC<PathResolveFlowProps> = props => {
             target: { id: 'bind-decor', side: 'top' },
             style: logicFigureEdgeStyle.secondary,
           },
-          { source: 'style-policy', target: 'bind-def' },
-          { source: 'bind-def', target: 'canon-paint' },
+          { source: 'style-policy', target: 'canon-paint' },
           { source: 'canon-paint', target: 'bind-decor' },
         ]}
       />

@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ZodError, literal, strictObject, toJSONSchema, union } from 'zod';
 
 import {
-  BoundaryLabelSchema,
   CompositeBaseSchema,
-  PathBaseSchema,
   RetikzCoreError,
   RetikzCoreErrorCode,
   StyleDefaultsSchema,
@@ -13,7 +11,6 @@ import {
   compileNode,
   createRootScopeInheritance,
   defineComposite,
-  definePath,
   defineShape,
   fallbackMeasurer,
   getDefaultCoreThemeDefaults,
@@ -24,7 +21,6 @@ import {
   resolveMarkRegistry,
   resolveNode,
   resolvePath,
-  resolvePathRegistry,
   resolvePatternRegistry,
   resolveScopeInheritance,
   resolveShapeRegistry,
@@ -32,7 +28,6 @@ import {
   resolveThemeRegistry,
 } from '../../src';
 import type { IRScene, IRTheme, PlainCssColorValue, ThemeDefinition } from '../../src';
-import { createPathLabelCallbacks } from '../../src/compile/path/label/callbacks';
 import { parseProviderPayload } from '../../src/resolve/provider';
 import { AtPositionSchema } from '../../src/schemas/position/position';
 
@@ -162,7 +157,7 @@ describe('theme audit regressions', () => {
     expect(reset.defaults.node?.label?.pin).toEqual({ stroke: '#ff0000', strokeWidth: 2 });
   });
 
-  it('resolvePath 在颜色 Token 解析为 none 时将 isStrokeEnabled 设为 false', () => {
+  it('resolvePath 保留颜色 Token 解析出的 none 描边', () => {
     const theme = resolveTheme({ tokens: { color: { custom: { off: 'none' } } } });
     const resolution = resolvePath(
       {
@@ -177,12 +172,10 @@ describe('theme audit regressions', () => {
         theme,
         round: value => value,
         isInlineMathEnabled: false,
-        pathRegistry: resolvePathRegistry(),
         arrowRegistry: resolveArrowRegistry(),
         patternRegistry: resolvePatternRegistry(),
       },
     );
-    expect(resolution.canonicalPath.isStrokeEnabled).toBe(false);
     expect(resolution.canonicalPath.stroke).toBe('none');
   });
 
@@ -298,7 +291,6 @@ describe('theme audit regressions', () => {
       theme,
       arrowRegistry,
       markRegistry,
-      pathRegistry: resolvePathRegistry(),
       patternRegistry: resolvePatternRegistry(),
       round: (v: number) => v,
       isInlineMathEnabled: false,
@@ -374,7 +366,7 @@ describe('theme audit regressions', () => {
     });
   });
 
-  it('Node.label.pin 默认线宽消费 theme.tokens.stroke.normal，经 BoundaryLabelSchema 解析的边界标签继承 path.label.distance', () => {
+  it('Node.label.pin 默认线宽消费 theme.tokens.stroke.normal，路径标签继承 path.label.distance', () => {
     const theme = resolveTheme({
       tokens: { stroke: 2.5, spacing: 5 },
       defaults: { path: { label: { distance: '$spacing.lg' } } },
@@ -393,37 +385,24 @@ describe('theme audit regressions', () => {
       },
     );
     expect(canonical.labels[0].pin).toMatchObject({ strokeWidth: 2.5 });
-
-    const customPath = definePath({
-      name: 'custom-ribbon',
-      schema: PathBaseSchema.extend({ kind: literal('custom-ribbon') }),
-      layout: () => ({ boundsPoints: [], outputInput: undefined }),
-      emit: () => [],
-    });
-    const resolution = resolvePath(
-      { type: 'path', kind: 'custom-ribbon' },
+    const path = resolvePath(
+      {
+        type: 'path',
+        children: [
+          { type: 'step', kind: 'move', to: [0, 0] },
+          { type: 'step', kind: 'line', to: [10, 0] },
+        ],
+        label: { text: 'B' },
+      },
       {
         theme,
         arrowRegistry: resolveArrowRegistry(),
-        pathRegistry: resolvePathRegistry([customPath]),
         patternRegistry: resolvePatternRegistry(),
-        round: v => v,
+        round: Math.round,
         isInlineMathEnabled: false,
-        irPath: [],
       },
     );
-    const callbacks = createPathLabelCallbacks(
-      { ...resolution, canonicalPath: resolution.canonicalPath, targetMap: new Map() },
-      { theme, measureText: fallbackMeasurer, round: v => v },
-      () => {},
-    );
-    // 经真实 BoundaryLabelSchema.parse 解析，省略 distance 时不得被静态默认值 4 覆盖
-    const parsedLabel = BoundaryLabelSchema.parse({ text: 'B' });
-    const placed = callbacks.layoutBoundaryLabels([
-      { label: parsedLabel, point: [10, 0], outward: [0, -1], sourcePath: ['label'] },
-    ]);
-    // theme.tokens.spacing.lg = 5 * 3 = 15
-    expect(placed[0].label.distance).toBe(15);
+    expect(path.canonicalPath.label?.[0].distance).toBe(15);
   });
 
   it('parseProviderPayload 复用 unwrapZodIssue 展开嵌套 union 字段路径并输出精炼错误文案', () => {

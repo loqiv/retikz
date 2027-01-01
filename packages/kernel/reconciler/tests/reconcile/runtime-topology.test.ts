@@ -12,16 +12,15 @@ import {
   BuiltinCompileWarningCode,
   CompositeBaseSchema,
   defineComposite,
-  definePath,
   LayoutChildProbeKind,
   naturalLayoutProposal,
-  PathBaseSchema,
 } from '@retikz/core';
 import { readPropertyPath } from '@retikz/foundation';
 import type { CompileOptions, SceneIdentity } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
 import { literal } from 'zod';
 
+import { BUILTIN_SHAPES } from '../../../core/src/providers/shape/shape';
 import { resolveSceneTopology } from '../../src/execute';
 import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';
 import { emptyFixtureLayout } from '../helpers/layout-fixture';
@@ -92,35 +91,18 @@ describe('Core 规范 Runtime 拓扑', () => {
       type: 'group',
       children: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10 }],
     };
-    const repeated = definePath({
+    const repeated = {
+      ...BUILTIN_SHAPES.get('rectangle')!,
       name: 'repeated',
-      schema: PathBaseSchema.extend({ kind: literal('repeated') }),
-      layout: () => ({
-        boundsPoints: [
-          [0, 0],
-          [10, 10],
-        ],
-        outputInput: undefined,
-      }),
       emit: () => [sharedPrimitive, sharedPrimitive],
-    });
+    };
     const compiled = compileWithTopology(
       {
         version: 1,
         type: 'scene',
-        children: [
-          {
-            type: 'path',
-            id: 'repeated-path',
-            kind: 'repeated',
-            children: [
-              { type: 'step', kind: 'move', to: [0, 0] },
-              { type: 'step', kind: 'line', to: [10, 0] },
-            ],
-          },
-        ] as IRScene['children'],
+        children: [{ type: 'node', shape: 'repeated', position: [0, 0] }],
       },
-      { paths: [repeated] },
+      { shapes: [repeated] },
       { candidateRevision: runtimeRevision },
     );
     const [first, second] = compiled.result.scene.primitives;

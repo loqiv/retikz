@@ -3,16 +3,10 @@ import { RetikzError } from '@retikz/foundation';
 
 /** 扩展包用于区分错误类别的结构化错误码常量 */
 export const RetikzExtensionErrorCode = {
-  /** 声明的扩展参数或配置不满足约束 */
-  AuthoringInvalid: 'EXTENSION_AUTHORING_INVALID',
-  /** 扩展几何计算输入无效，例如边界留白导致非正尺寸或轮廓、宽度、采样与端帽参数非法 */
+  /** 扩展几何计算输入无效，例如边界留白导致非正尺寸或形状轮廓计算产生非有限值 */
   GeometryInvalid: 'EXTENSION_GEOMETRY_INVALID',
   /** 扩展编译管线的内部不变量被破坏 */
   PipelineInvariant: 'EXTENSION_PIPELINE_INVARIANT',
-  /** 扩展定义注册名重复或存在冲突 */
-  RegistryConflict: 'EXTENSION_REGISTRY_CONFLICT',
-  /** 扩展在解析上下文或引用目标时遇到非法输入 */
-  ResolveInvalid: 'EXTENSION_RESOLVE_INVALID',
   /** 扩展参数 Schema 定义或校验结果违反内部不变量 */
   SchemaInvariant: 'EXTENSION_SCHEMA_INVARIANT',
 } as const;

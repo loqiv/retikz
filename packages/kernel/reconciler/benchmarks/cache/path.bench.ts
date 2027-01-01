@@ -1,4 +1,4 @@
-import type { IRPathBase, IRStep } from '@retikz/core';
+import type { IRPath, IRStep } from '@retikz/core';
 
 import { defineCacheRow, replaceRoot } from './_matrix';
 
@@ -31,7 +31,7 @@ for (const axis of ['路径线段', '路径标记', '打断标签'] as const) {
             to: [((i + 1) * 10000) / count, i % 2],
           })),
         ];
-        const path: IRPathBase = { type: 'path', style: { stroke: 'red' }, children: steps };
+        const path: IRPath = { type: 'path', style: { stroke: 'red' }, children: steps };
         if (axis === '路径标记')
           path.marks = Array.from({ length: n }, (_, i) => ({ shape: 'star', position: (i + 0.5) / n }));
         const labels =
@@ -40,7 +40,7 @@ for (const axis of ['路径线段', '路径标记', '打断标签'] as const) {
             : undefined;
         if (labels) path.label = labels;
         const mid = Math.floor(n / 2);
-        const next: IRPathBase =
+        const next: IRPath =
           op === '换色'
             ? { ...path, style: { stroke: 'blue' } }
             : op === '移动端点'
@@ -53,11 +53,11 @@ for (const axis of ['路径线段', '路径标记', '打断标签'] as const) {
           observe(entries) {
             const entry = entries[0];
             if (entry.type !== 'path') throw Error('Expected Path');
-            const stroke = entry.current!.compile!.value.stroke!;
-            if (op === '标签改字') return { values: stroke.layout!.labels!.host!.map(l => l.measurement), hits: n - 1 };
-            if (op === '移动标记') return { values: stroke.emit!.marks!.map(m => m.content), hits: n };
+            const { layout, emit } = entry.current!.compile!.value;
+            if (op === '标签改字') return { values: layout.labels!.host!.map(l => l.measurement), hits: n - 1 };
+            if (op === '移动标记') return { values: emit.marks!.map(m => m.content), hits: n };
             return {
-              values: [op === '换色' ? stroke.layout!.body : stroke.layout!.geometry],
+              values: [op === '换色' ? layout.body : layout.geometry],
               hits: op === '换色' ? 1 : 0,
             };
           },

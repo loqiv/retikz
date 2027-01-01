@@ -1,6 +1,4 @@
-import type { IRScene } from '@retikz/core';
 import { CURRENT_IR_VERSION, resolveCoreProviderDependencies, RetikzCoreErrorCode } from '@retikz/core';
-import { BuiltinRibbonWidthProfile, ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
 import type { PlotDefinitions, PlotImplementations, PlotLowerOptions } from '../../src/pipeline';
@@ -83,45 +81,12 @@ describe('Plot Provider Contribution 稳定面', () => {
     );
   });
 
-  it('明确贡献 Standard 色带路径及其配置参数', () => {
+  it('以 Plot 为唯一根依赖，解析所需的形状、轨道布局与图例', () => {
     const contribution = createPlotProviderContribution({});
-
-    expect(contribution.roots).toContainEqual({ capability: 'path', name: 'ribbon' });
-
-    const ribbonProvider = contribution.providers.find(
-      provider => provider.key.capability === 'path' && provider.key.name === 'ribbon',
-    );
-
-    expect(ribbonProvider).toBeDefined();
-    expect(ribbonProvider?.params).toMatchObject({
-      profiles: [expect.objectContaining({ name: BuiltinRibbonWidthProfile.Bulge })],
-    });
+    expect(contribution.roots).toEqual([{ capability: 'composite', namespace: 'plot', type: 'plot' }]);
 
     const definitions = resolveCoreProviderDependencies({ contributions: [contribution] });
-    const ribbonDefinitions = definitions.paths?.filter(definition => definition.name === 'ribbon') ?? [];
-
-    expect(ribbonDefinitions).toHaveLength(1);
-    expect(ribbonDefinitions[0]?.schema).toBe(ribbonPathDefinition.schema);
-
-    const ir: IRScene = {
-      version: CURRENT_IR_VERSION,
-      type: 'scene',
-      children: [
-        {
-          type: 'path',
-          kind: 'ribbon',
-          kindOptions: {
-            width: { kind: 'profile', name: 'bulge', params: { base: 4, peak: 8 } },
-            sampling: { kind: 'fixed', samples: 3 },
-          },
-          children: [
-            { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [40, 0] },
-          ],
-        },
-      ],
-    };
-
-    expect(() => compileTestResult(ir, { ...definitions, padding: 0 })).not.toThrow();
+    expect(definitions.shapes?.map(shape => shape.name)).toEqual(['sector', 'contour']);
+    expect(definitions.composites?.map(item => item.type)).toEqual(['track', 'legend', 'plot']);
   });
 });

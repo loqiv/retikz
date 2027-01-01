@@ -69,6 +69,7 @@ import * as blocks from '@retikz/standard-vanilla/block';
 import { tree, queue, stack, chain, matrix, array, map } from '@retikz/standard-vanilla/collection';
 import type { InputChainItem } from '@retikz/standard-vanilla/collection';
 import { axes, grid, legend, surface } from '@retikz/standard-vanilla/presentation';
+import { ribbon } from '@retikz/standard-vanilla/ribbon';
 import { arc, circle, ellipse, polygon, rectangle, sector, star } from '@retikz/standard-vanilla/shape';
 import { isBlockPart, mapBlockChildren, CodeEntitySchema } from '@retikz/standard/block';
 import type { FunctionBodyItem } from '@retikz/standard/block';
@@ -102,6 +103,7 @@ import {
   surfaceDefinition,
   SurfaceSchema,
 } from '@retikz/standard/presentation';
+import { ribbonDefinition, RibbonSchema } from '@retikz/standard/ribbon';
 import {
   CircleSchema,
   circleDefinition,
@@ -241,6 +243,7 @@ type StandardKind =
   | 'axes'
   | 'surface'
   | 'legend'
+  | 'ribbon'
   | 'queue'
   | 'tree'
   | 'stack'
@@ -552,6 +555,13 @@ const convertStandardChild = (child: CompositeChild, state: LibraryConversionSta
         child: convertPreviewChild(nested, state),
       });
     }
+    case 'ribbon': {
+      const { namespace: _namespace, type: _type, ...input } = RibbonSchema.parse(child);
+      void _namespace;
+      void _type;
+
+      return ribbon(input);
+    }
     default:
       throw new Error(`Unsupported Standard composite "${child.namespace}.${child.type}".`);
   }
@@ -701,6 +711,7 @@ const standardDefinitionByName = {
   mapDefinition,
   surfaceDefinition,
   legendDefinition,
+  ribbonDefinition,
 } as const;
 
 const layoutDefinitionByName = {

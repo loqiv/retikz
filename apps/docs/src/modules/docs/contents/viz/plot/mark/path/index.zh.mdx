@@ -5,7 +5,7 @@ description: 用 PathMark 按顺序连接数据位置，绘制折线、多系列
 
 `PathMark` 把多行数据的位置按顺序连成路径。`x`、`y` 决定路径经过哪里，`order` 决定先连哪个点，`series` 可以把数据拆成多条独立路径。折线、雷达轮廓和闭合区域都可以用它表达。
 
-本页从一条折线开始，再介绍分组、曲线、闭合和缺失值。需要按每行独立绘制端点连线、图元目标连接、显式步骤或中心线流带时，使用 [LinkMark](/viz/plot/mark/link)。字段绑定见[通道绑定](/viz/plot/channel/binding)，安装和宿主接入见[快速开始](/viz/plot/get-start)。
+本页从一条折线开始，再介绍分组、曲线、闭合和缺失值。需要按每行独立绘制端点连线、图元目标连接或显式步骤路径时，使用 [LinkMark](/viz/plot/mark/link)。字段绑定见[通道绑定](/viz/plot/channel/binding)，安装和宿主接入见[快速开始](/viz/plot/get-start)。
 
 ## 接入方式
 
@@ -310,7 +310,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 - `color` 用于分类颜色，不接受连续或时间字段。
 - 闭合或填充路径不能给 `connectNulls` 传描边对象；改用 boolean。
 - 一段路径需要至少两个有效位置；孤立点应使用 [PointMark](/viz/plot/mark/point) 展示。
-- 成对端点连接（`from` / `to`）、显式步骤（`steps`）与流带（`ribbon`）属于 [LinkMark](/viz/plot/mark/link)，`PathMark` 会直接拒绝这些字段。
+- 成对端点连接（`from` / `to`）与显式步骤（`steps`）属于 [LinkMark](/viz/plot/mark/link)，`PathMark` 会直接拒绝这些字段。
 - `resolveLabel` 是运行时回调，必须同时提供图元 `id`，不会存入 Source IR。
 
 ## 实现原理
@@ -379,7 +379,7 @@ document.getElementById('plot')!.innerHTML = renderPlot(spec, { rows }, { layout
 
 <LinkedSections
   items={[
-    { title: 'link · 链接图元', description: '用端点、步骤与流带绘制逐行连接。', url: '/viz/plot/mark/link' },
+    { title: 'link · 链接图元', description: '用端点与显式步骤绘制逐行连接。', url: '/viz/plot/mark/link' },
     { title: 'point · 点图元', description: '在路径的数据位置叠加节点。', url: '/viz/plot/mark/point' },
     { title: '坐标系', description: '理解位置投影与极坐标插值。', url: '/viz/plot/coordinate' },
   ]}

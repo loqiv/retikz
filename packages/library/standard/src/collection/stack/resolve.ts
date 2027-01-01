@@ -27,7 +27,7 @@ export type CanonicalStack = Omit<
   /** 分别补齐的入向与出向箭头配置 */
   arrow: ReturnType<typeof resolveCollectionArrows>;
   /** 补齐默认描边与填充后的三边开放边框路径属性；为 `undefined` 时隐藏边框 */
-  border?: Omit<IRPath, 'type' | 'id' | 'children' | 'kind' | 'kindOptions'>;
+  border?: Omit<IRPath, 'type' | 'id' | 'children'>;
 };
 
 /** 将栈声明解析为规范化栈模型，展开显式单元格、JSON 数据或骨架输入，合并单元格默认样式并补齐布局、内边距与边框默认值 */

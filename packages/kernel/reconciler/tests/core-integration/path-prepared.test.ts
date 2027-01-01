@@ -1,10 +1,9 @@
 import type {
-  IRPathBase,
+  CompiledArrowEnd,
+  IRPath,
+  IRScene,
   IRStep,
   PathCompileContext,
-  PathDefinitionLayoutContext,
-  PathLayoutPart,
-  PathDefinitionEmitContext,
   ScenePrimitive,
   IRPosition,
 } from '@retikz/core';
@@ -12,39 +11,25 @@ import {
   compilePath,
   layoutPath,
   composeScopeTransform,
-  definePath,
   defineMark,
   definePattern,
   defineArrow,
-  PathBaseSchema,
   resolvePath,
-  resolveScopeInheritance,
+  RetikzCoreError,
+  RetikzCoreErrorCode,
 } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
-import { literal } from 'zod';
 
-import { buildSharedCompileEnv, createWorkspaceCompileState } from '../../src/execute';
+import {
+  buildSharedCompileEnv,
+  compileScene,
+  createCompileRuntime,
+  createWorkspaceCompileState,
+} from '../../src/execute';
+import { flattenPrims } from '../helpers/flatten';
 
-const fixture = (
-  produce: (context: PathDefinitionLayoutContext) => PathLayoutPart<'stroke' | 'labels'> | null = context =>
-    context.layoutStroke(),
-  options: Parameters<typeof buildSharedCompileEnv>[0] = {},
-  emit: (context: PathDefinitionEmitContext, part: PathLayoutPart<'stroke' | 'labels'>) => Iterable<ScenePrimitive> = (
-    context,
-    part,
-  ) => context.emitPart(part),
-) => {
-  const compile = vi.fn((context: PathDefinitionLayoutContext) => {
-    const part = produce(context);
-    return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
-  });
-  const definition = definePath({
-    name: 'prepared',
-    schema: PathBaseSchema.extend({ kind: literal('prepared') }),
-    layout: compile,
-    emit,
-  });
-  const shared = buildSharedCompileEnv({ ...options, paths: [definition, ...(options.paths ?? [])] });
+const fixture = (options: Parameters<typeof buildSharedCompileEnv>[0] = {}) => {
+  const shared = buildSharedCompileEnv(options);
   const workspace = createWorkspaceCompileState(shared);
   const pointOfTarget = vi.fn(
     (target: Parameters<PathCompileContext['targetResolver']['pointOfTarget']>[0]): IRPosition | null =>
@@ -54,40 +39,34 @@ const fixture = (
   const context: PathCompileContext = {
     ...shared.layout,
     ...shared.host,
-    registries: shared.registries,
-    irPath: ['children', 0],
     scopeChain: [],
-    scopeDefaults: {},
-    theme: resolveScopeInheritance({}).theme,
     targetResolver: { pointOfTarget },
     boundaryStore: workspace.boundaryStore,
     registerPaint,
-    resources: () => ({ paints: workspace.paintRegistry.getResources(), clips: [] }),
     onWarn: workspace.diagnosticCollector.collect,
     resolveTransform: composeScopeTransform,
   };
-  const resolve = (input: IRPathBase) =>
+  const resolve = (input: IRPath) =>
     resolvePath(input, {
       ...shared.registries,
       ...shared.layout,
       isInlineMathEnabled: false,
       scopeDefaults: {},
-      irPath: context.irPath,
+      irPath: ['children', 0],
     });
-  const input: IRPathBase = {
+  const input: IRPath = {
     type: 'path',
-    kind: 'prepared',
     children: [
       { type: 'step', kind: 'move', to: { id: 'a' } },
       { type: 'step', kind: 'line', to: { relative: [20, 10] } },
       { type: 'step', kind: 'line', to: { relativeAccumulate: [40, 20] } },
     ],
   };
-  return { compile, shared, workspace, context, pointOfTarget, registerPaint, resolve, input };
+  return { shared, workspace, context, pointOfTarget, registerPaint, resolve, input };
 };
 
 describe('Path prepared 复用', () => {
-  it('完整命中跳过目标、Definition 与资源登记，并保留已有目标', () => {
+  it('完整命中跳过目标、布局与资源登记，并保留已有目标', () => {
     const f = fixture();
     const canon = f.resolve({ ...f.input, style: { fill: { kind: 'pattern', shape: 'lines' } } });
     const first = compilePath(canon, f.context);
@@ -97,16 +76,13 @@ describe('Path prepared 复用', () => {
     const restored = createWorkspaceCompileState(f.shared);
     resources.forEach(resource => restored.paintRegistry.importResource(resource));
     const registerPaint = vi.fn(restored.paintRegistry.register);
-    f.compile.mockClear();
     f.pointOfTarget.mockClear();
-    const next = compilePath(
-      canon,
-      { ...f.context, registerPaint, resources: () => ({ paints: restored.paintRegistry.getResources(), clips: [] }) },
-      first,
-    );
+    const next = compilePath(canon, { ...f.context, registerPaint }, first);
     expect(next.emit).toBe(first.emit);
     expect(next.targetMap).toBe(first.targetMap);
-    expect(f.compile).not.toHaveBeenCalled();
+    expect(next.layout).toBe(first.layout);
+    expect(next.emit.overall).toBe(first.emit.overall);
+    expect(next.layout.overall).toBe(first.layout.overall);
     expect(f.pointOfTarget).not.toHaveBeenCalled();
     expect(registerPaint).not.toHaveBeenCalled();
     expect(restored.paintRegistry.getResources()).toEqual(resources);
@@ -118,21 +94,20 @@ describe('Path prepared 复用', () => {
   it('目标复用保留相对坐标语义，并重新消费当前样式和步骤标签', () => {
     const f = fixture();
     const first = compilePath(f.resolve(f.input), f.context);
-    const input: IRPathBase = {
+    const input: IRPath = {
       ...f.input,
       style: { stroke: 'red' },
-      children: f.input.children?.map(step => (step.kind === 'line' ? { ...step, label: { text: 'new' } } : step)),
+      children: f.input.children.map(step => (step.kind === 'line' ? { ...step, label: { text: 'new' } } : step)),
     };
     const canon = f.resolve(input);
     const expected = compilePath(canon, f.context);
     f.pointOfTarget.mockClear();
-    f.compile.mockClear();
     const next = compilePath(canon, f.context, { targetMap: first.targetMap });
-    expect(next.emit).toEqual(expected.emit);
-    expect(next.emit).not.toEqual(first.emit);
+    expect(next.emit.overall).toEqual(expected.emit.overall);
+    expect(next.emit.overall).not.toEqual(first.emit.overall);
     expect(next.targetMap).toBe(first.targetMap);
     expect(f.pointOfTarget).not.toHaveBeenCalled();
-    expect(f.compile).toHaveBeenCalledTimes(1);
+    expect(next.layout.overall).not.toBe(first.layout.overall);
   });
 
   it.each<Array<IRStep>>([
@@ -156,76 +131,51 @@ describe('Path prepared 复用', () => {
     const first = compilePath(canon, f.context);
     f.pointOfTarget.mockClear();
     const next = compilePath(canon, f.context, { targetMap: first.targetMap });
-    expect(next.emit).toEqual(first.emit);
+    expect(next.emit.overall).toEqual(first.emit.overall);
     expect(f.pointOfTarget).not.toHaveBeenCalled();
   });
 
-  it('null 与空 Map 都是已计算结果，空数组输出仍区别于 null', () => {
-    const f = fixture(() => null);
-    const canon = f.resolve({ type: 'path', kind: 'prepared' });
-    const first = compilePath(canon, f.context);
+  it('null 与空 Map 都是已计算结果，完整命中不重复报告短路径', () => {
+    const f = fixture();
+    const canon = f.resolve({ type: 'path', children: [] });
+    const onWarn = vi.fn();
+    const context = { ...f.context, onWarn };
+    const first = compilePath(canon, context);
     expect(first.targetMap.size).toBe(0);
-    expect(first.emit).toBeNull();
-    f.compile.mockClear();
-    expect(compilePath(canon, f.context, first).emit).toBeNull();
-    expect(f.compile).not.toHaveBeenCalled();
-    const emptyTargets = compilePath(canon, f.context, { targetMap: first.targetMap });
+    expect(first.layout.overall).toBeNull();
+    expect(first.emit.overall).toBeNull();
+    expect(onWarn).toHaveBeenCalledTimes(1);
+    const reused = compilePath(canon, context, first);
+    expect(reused.layout).toBe(first.layout);
+    expect(reused.emit).toBe(first.emit);
+    expect(reused.emit.overall).toBeNull();
+    const partial = compilePath(canon, context, { targetMap: first.targetMap, layout: { geometry: null } });
+    expect(partial.layout.overall).toBeNull();
+    expect(partial.emit.overall).toBeNull();
+    expect(onWarn).toHaveBeenCalledTimes(1);
+    const emptyTargets = compilePath(canon, context, { targetMap: first.targetMap });
     expect(emptyTargets.targetMap).toBe(first.targetMap);
-    expect(f.compile).toHaveBeenCalledTimes(1);
-    const direct = fixture(c => c.layoutHostLabels({ labels: [], samples: [], sourcePath: [] }));
-    expect(compilePath(direct.resolve({ type: 'path', kind: 'prepared' }), direct.context).emit).toEqual({
-      primitives: [],
-      boundsPoints: [],
-    });
-  });
-
-  it('自定义 kind 的一次性迭代器被快照，整体可重复复用', () => {
-    const primitive: ScenePrimitive = { type: 'rect', x: 0, y: 0, width: 8, height: 6, fill: 'blue' };
-    const f = fixture(
-      context =>
-        context.layoutStroke({
-          type: 'path',
-          children: [
-            { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [8, 6] },
-          ],
-        }),
-      {},
-      function* () {
-        yield primitive;
-      },
-    );
-    const canon = f.resolve({ type: 'path', kind: 'prepared' });
-    const first = compilePath(canon, f.context);
-    expect(first.emit).toEqual({
-      primitives: [primitive],
-      boundsPoints: [
-        [0, 0],
-        [8, 6],
-      ],
-    });
-    const second = compilePath(canon, f.context, first);
-    expect(compilePath(canon, f.context, second).emit).toBe(first.emit);
-    expect(f.compile).toHaveBeenCalledTimes(1);
+    expect(onWarn).toHaveBeenCalledTimes(2);
   });
 });
 
 describe('Path 原子阶段复用', () => {
-  it('返回可回传的描边产物，几何复用后消费当前标签', () => {
+  it('返回可回传的路径产物，几何复用后消费当前标签', () => {
     const f = fixture();
-    const input = { ...f.input, kind: 'stroke', label: { text: 'before', interrupt: false } };
+    const input = { ...f.input, label: { text: 'before', interrupt: false } };
     const first = compilePath(f.resolve(input), f.context);
-    expect(first.stroke?.layout?.geometry).toBeDefined();
-    expect(first.stroke?.layout?.overall).toBeDefined();
-    expect(first.stroke?.emit?.overall).toBeDefined();
+    expect(first.layout.geometry).toBeDefined();
+    expect(first.layout.overall).toBeDefined();
+    expect(first.emit.overall).toBeDefined();
     const nextInput = { ...input, label: { text: 'after', interrupt: false } };
     const expected = compilePath(f.resolve(nextInput), f.context);
     const next = compilePath(f.resolve(nextInput), f.context, {
       targetMap: first.targetMap,
-      stroke: { layout: { geometry: first.stroke?.layout?.geometry, metrics: first.stroke?.layout?.metrics } },
+      layout: { geometry: first.layout.geometry, metrics: first.layout.metrics },
     });
-    expect(next.emit).toEqual(expected.emit);
-    expect(next.stroke?.layout?.geometry).toBe(first.stroke?.layout?.geometry);
+    expect(next.emit.overall).toEqual(expected.emit.overall);
+    expect(next.layout.geometry).toBe(first.layout.geometry);
+    expect(next.layout.metrics).toBe(first.layout.metrics);
     expect(JSON.stringify(next.emit)).toContain('after');
     expect(JSON.stringify(next.emit)).not.toContain('before');
   });
@@ -234,7 +184,7 @@ describe('Path 原子阶段复用', () => {
     const f = fixture();
     const measureText = vi.fn(f.context.measureText);
     const context = { ...f.context, measureText };
-    const input = { ...f.input, kind: 'stroke', label: { text: 'label', interrupt: true } };
+    const input = { ...f.input, label: { text: 'label', interrupt: true } };
     const first = compilePath(f.resolve(input), context);
     const before = JSON.stringify(first);
     const nextInput = {
@@ -246,30 +196,24 @@ describe('Path 原子阶段复用', () => {
     };
     const expected = compilePath(f.resolve(nextInput), context);
     measureText.mockClear();
-    const previousLabel = first.stroke?.layout?.labels?.host?.[0];
-    const previousEmit = first.stroke?.emit?.labels?.host?.[0];
+    const previousLabel = first.layout.labels?.host?.[0];
+    const previousEmit = first.emit.labels?.host?.[0];
     const next = compilePath(f.resolve(nextInput), context, {
-      stroke: {
-        layout: { labels: { host: [{ measurement: previousLabel?.measurement }] } },
-        emit: { labels: { host: [{ content: previousEmit?.content }] } },
-      },
+      layout: { labels: { host: [{ measurement: previousLabel?.measurement }] } },
+      emit: { labels: { host: [{ content: previousEmit?.content }] } },
     });
-    expect(next.emit).toEqual(expected.emit);
+    expect(next.emit.overall).toEqual(expected.emit.overall);
     expect(measureText).not.toHaveBeenCalled();
-    expect(next.stroke?.layout?.labels?.host?.[0]?.measurement).toBe(previousLabel?.measurement);
-    expect(next.stroke?.emit?.labels?.host?.[0]?.content).toBe(previousEmit?.content);
+    expect(next.layout.labels?.host?.[0]?.measurement).toBe(previousLabel?.measurement);
+    expect(next.emit.labels?.host?.[0]?.content).toBe(previousEmit?.content);
     expect(JSON.stringify(first)).toBe(before);
   });
 
   it('绘制外观变化可复用整体布局和主线几何', () => {
     const f = fixture();
-    const first = compilePath(
-      f.resolve({ ...f.input, kind: 'stroke', label: { text: 'x', interrupt: true } }),
-      f.context,
-    );
+    const first = compilePath(f.resolve({ ...f.input, label: { text: 'x', interrupt: true } }), f.context);
     const resolution = f.resolve({
       ...f.input,
-      kind: 'stroke',
       style: { stroke: 'red' },
       label: { text: 'x', interrupt: true },
     });
@@ -280,39 +224,145 @@ describe('Path 原子阶段复用', () => {
       { ...f.context, measureText },
       {
         targetMap: first.targetMap,
-        stroke: { layout: first.stroke?.layout },
+        layout: first.layout,
       },
     );
-    expect(next.emit).toEqual(expected.emit);
-    expect(next.stroke?.layout?.overall).toBe(first.stroke?.layout?.overall);
-    expect(next.stroke?.layout?.body).toBe(first.stroke?.layout?.body);
+    expect(next.emit.overall).toEqual(expected.emit.overall);
+    expect(next.layout.overall).toBe(first.layout.overall);
+    expect(next.layout.body).toBe(first.layout.body);
     expect(measureText).not.toHaveBeenCalled();
-  });
-
-  it('显式传入其他路径的描边不消费当前路径的细分缓存', () => {
-    let alternate = false;
-    const f = fixture(context =>
-      alternate
-        ? context.layoutStroke({
-            type: 'path',
-            children: [
-              { type: 'step', kind: 'move', to: [10, 10] },
-              { type: 'step', kind: 'line', to: [90, 70] },
-            ],
-          })
-        : context.layoutStroke(),
-    );
-    const resolution = f.resolve(f.input);
-    const first = compilePath(resolution, f.context);
-    alternate = true;
-    const expected = compilePath(resolution, f.context);
-    const next = compilePath(resolution, f.context, { stroke: first.stroke });
-    expect(next.emit).toEqual(expected.emit);
-    expect(next.stroke).toBeUndefined();
   });
 });
 
 describe('Path 局部图元缓存与隔离', () => {
+  it('改写标记与倾斜标签的变换数组和成员不影响同一布局的再次绘制', () => {
+    const { resolve, input, context } = fixture({
+      marks: [
+        defineMark({
+          name: 'rotated',
+          emit: () => [
+            {
+              type: 'group',
+              transforms: [{ kind: 'rotate', degrees: 15 }],
+              children: [{ type: 'rect', x: 0, y: 0, width: 5, height: 5, fill: 'blue' }],
+            },
+          ],
+        }),
+      ],
+      lowerTex: () => ({
+        width: 10,
+        height: 10,
+        depth: 0,
+        paths: [
+          {
+            commands: [
+              { kind: 'move', to: [0, 0] },
+              { kind: 'line', to: [5, 5] },
+            ],
+            transforms: [{ kind: 'rotate', degrees: 20 }],
+            fill: { kind: 'none' },
+            stroke: { kind: 'currentColor' },
+          },
+        ],
+      }),
+    });
+    const canon = resolve({
+      ...input,
+      marks: [{ shape: 'rotated', position: 1 }],
+      label: { text: [{ segments: [{ tex: 'x' }] }], sloped: true },
+    });
+    const prepared = layoutPath(canon, context);
+    const first = compilePath(canon, context, prepared);
+    const expected = structuredClone(first.emit.overall);
+    const host = first.emit.overall?.primitives[0];
+    if (host?.type !== 'group') throw new Error('Expected a path group.');
+    const rotations: Array<number> = [];
+    for (const group of flattenPrims(host.children)) {
+      if (group.type !== 'group' || !group.transforms) continue;
+      const rotation = group.transforms.find(transform => transform.kind === 'rotate');
+      if (!rotation) continue;
+      rotations.push(rotation.degrees);
+      rotation.degrees += 90;
+      group.transforms.push({ kind: 'translate', x: 10, y: 20 });
+    }
+    // 标记和标签各自的放置旋转，以及自定义标记和公式字形的局部旋转。
+    expect(rotations).toHaveLength(4);
+    const next = compilePath(canon, context, prepared);
+    expect(next.layout.overall).toBe(prepared.layout.overall);
+    expect(next.emit.overall).toEqual(expected);
+  });
+
+  it('改写自定义标记内两端箭头的变换数组和成员不影响同一布局的再次绘制', () => {
+    const arrow = (): CompiledArrowEnd => ({
+      shape: 'normal',
+      baseSize: 10,
+      refX: 10,
+      markerWidth: 5,
+      markerHeight: 5,
+      marker: [
+        {
+          type: 'group',
+          transforms: [{ kind: 'rotate', degrees: 15 }],
+          children: [{ type: 'rect', x: 0, y: 0, width: 5, height: 5, fill: { kind: 'contextStroke' }, opacity: 0.5 }],
+        },
+      ],
+    });
+    const { resolve, input, context } = fixture({
+      marks: [
+        defineMark({
+          name: 'double-arrow',
+          emit: () => [
+            {
+              type: 'path',
+              commands: [
+                { kind: 'move', to: [0, 5] },
+                { kind: 'line', to: [10, 5] },
+              ],
+              stroke: 'blue',
+              arrowStart: arrow(),
+              arrowEnd: arrow(),
+            },
+          ],
+        }),
+      ],
+    });
+    const canon = resolve({ ...input, marks: [{ shape: 'double-arrow', position: 1, opacity: 0.4 }] });
+    const prepared = layoutPath(canon, context);
+    const first = compilePath(canon, context, prepared);
+    const path = flattenPrims(first.emit.overall!.primitives).find(p => p.type === 'path' && p.arrowStart);
+    if (path?.type !== 'path') throw new Error('Expected a path inside the mark.');
+    for (const endpoint of [path.arrowStart, path.arrowEnd]) {
+      const group = endpoint?.marker[0];
+      if (group?.type !== 'group' || group.transforms?.[0]?.kind !== 'rotate')
+        throw new Error('Expected a rotated arrow marker.');
+      group.transforms[0].degrees = 105;
+      group.transforms.push({ kind: 'translate', x: 10, y: 20 });
+    }
+    const next = compilePath(canon, context, prepared);
+    expect(next.layout.overall).toBe(prepared.layout.overall);
+    expect(next.emit.overall).toEqual(compilePath(canon, context).emit.overall);
+    expect(flattenPrims(next.emit.overall!.primitives)).toContainEqual(
+      expect.objectContaining({ type: 'path', arrowStart: arrow(), arrowEnd: arrow() }),
+    );
+  });
+
+  it('改写输出图元的旋转角度不影响同一布局的再次绘制', () => {
+    const { resolve, input, context } = fixture();
+    const canon = resolve({ ...input, rotate: 30 });
+    const first = compilePath(canon, context);
+    const group = first.emit.overall?.primitives[0];
+    if (group?.type !== 'group' || group.transforms?.[0]?.kind !== 'rotate')
+      throw new Error('Expected a rotated group.');
+    group.transforms[0].degrees = 90;
+
+    const { layout, targetMap } = first;
+    const next = compilePath(canon, context, { layout, targetMap });
+    const redrawn = next.emit.overall?.primitives[0];
+    if (redrawn?.type !== 'group') throw new Error('Expected a redrawn group.');
+    expect(redrawn.transforms).not.toBe(group.transforms);
+    expect(redrawn.transforms?.[0]).toMatchObject({ kind: 'rotate', degrees: 30 });
+  });
+
   it('路径变化复用箭头与 mark 内容，恢复资源后更新放置并保留旧缓存', () => {
     const emitArrow = vi.fn<Parameters<typeof defineArrow>[0]['emit']>(context => [
       {
@@ -329,13 +379,12 @@ describe('Path 局部图元缓存与隔离', () => {
     const emitMark = vi.fn<Parameters<typeof defineMark>[0]['emit']>(context => [
       { type: 'ellipse', cx: 5, cy: 5, rx: 3, ry: 3, fill: context.fill },
     ]);
-    const f = fixture(undefined, {
+    const f = fixture({
       arrows: [defineArrow({ name: 'cached-arrow', backX: 0, lineContactX: 0, emit: emitArrow })],
       marks: [defineMark({ name: 'cached-mark', emit: emitMark })],
     });
-    const input: IRPathBase = {
+    const input: IRPath = {
       type: 'path',
-      kind: 'stroke',
       style: { stroke: 'blue', strokeWidth: 2 },
       arrow: { end: { shape: 'cached-arrow' } },
       marks: [{ position: 0.3, shape: 'cached-mark', fill: { kind: 'pattern', shape: 'lines' } }],
@@ -347,7 +396,7 @@ describe('Path 局部图元缓存与隔离', () => {
     };
     const first = compilePath(f.resolve(input), f.context);
     const before = JSON.stringify(first);
-    const nextInput: IRPathBase = {
+    const nextInput: IRPath = {
       ...input,
       style: { stroke: 'red', strokeWidth: 2 },
       children: [
@@ -366,36 +415,32 @@ describe('Path 局部图元缓存与隔离', () => {
       {
         ...f.context,
         registerPaint: restored.paintRegistry.register,
-        resources: () => ({ paints: restored.paintRegistry.getResources(), clips: [] }),
       },
       {
-        stroke: {
-          layout: {
-            marks: first.stroke?.layout?.marks?.map(({ visual }) => ({ visual })),
-            labels: { host: [{ measurement: first.stroke?.layout?.labels?.host?.[0]?.measurement }] },
-          },
-          emit: {
-            arrows: first.stroke?.emit?.arrows,
-            marks: first.stroke?.emit?.marks?.map(mark => ({ content: mark.content })),
-            labels: { host: [{ content: first.stroke?.emit?.labels?.host?.[0]?.content }] },
-          },
+        layout: {
+          marks: first.layout.marks?.map(({ visual }) => ({ visual })),
+          labels: { host: [{ measurement: first.layout.labels?.host?.[0]?.measurement }] },
+        },
+        emit: {
+          arrows: first.emit.arrows,
+          marks: first.emit.marks?.map(mark => ({ content: mark.content })),
+          labels: { host: [{ content: first.emit.labels?.host?.[0]?.content }] },
         },
       },
     );
-    expect(next.emit).toEqual(expected.emit);
+    expect(next.emit.overall).toEqual(expected.emit.overall);
     expect(emitArrow).not.toHaveBeenCalled();
     expect(emitMark).not.toHaveBeenCalled();
-    expect(next.stroke?.emit?.arrows?.end?.content).toBe(first.stroke?.emit?.arrows?.end?.content);
-    expect(next.stroke?.emit?.marks?.[0]?.content).toBe(first.stroke?.emit?.marks?.[0]?.content);
-    expect(next.stroke?.layout?.marks?.[0]?.placement).not.toEqual(first.stroke?.layout?.marks?.[0]?.placement);
+    expect(next.emit.arrows?.end?.content).toBe(first.emit.arrows?.end?.content);
+    expect(next.emit.marks?.[0]?.content).toBe(first.emit.marks?.[0]?.content);
+    expect(next.layout.marks?.[0]?.placement).not.toEqual(first.layout.marks?.[0]?.placement);
     expect(JSON.stringify(first)).toBe(before);
   });
 
   it('复用已放置标签和主体时，宿主身份与变换包装不改写缓存', () => {
     const f = fixture();
-    const input: IRPathBase = {
+    const input: IRPath = {
       type: 'path',
-      kind: 'stroke',
       label: { text: 'label', interrupt: true },
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },
@@ -413,48 +458,22 @@ describe('Path 局部图元缓存与隔离', () => {
       resolution,
       { ...f.context, registerPaint },
       {
-        stroke: {
-          layout: first.stroke?.layout,
-          emit: { body: first.stroke?.emit?.body, labels: first.stroke?.emit?.labels },
-        },
+        layout: { ...first.layout, overall: undefined },
+        emit: { body: first.emit.body, labels: first.emit.labels },
       },
     );
     expect(registerPaint).not.toHaveBeenCalled();
-    expect(next.emit).toEqual(expected.emit);
-    expect(next.stroke?.emit?.body).toBe(first.stroke?.emit?.body);
-    expect(next.stroke?.emit?.labels?.host?.[0]?.overall).toBe(first.stroke?.emit?.labels?.host?.[0]?.overall);
+    expect(next.emit.overall).toEqual(expected.emit.overall);
+    expect(next.emit.body).toBe(first.emit.body);
+    expect(next.emit.labels?.host?.[0]?.overall).toBe(first.emit.labels?.host?.[0]?.overall);
     expect(JSON.stringify(first)).toBe(before);
-  });
-
-  it('Definition 修改宿主返回的图元时，内部缓存与后续无参数调用保持独立', () => {
-    const f = fixture(undefined, {}, (context, part) => {
-      const first = context.emitPart(part);
-      const primitives = Array.from(first);
-      const before = structuredClone(first);
-      primitives[0].id = 'provider-mutated';
-      const primitive = primitives[0];
-      if (primitive.type !== 'path') throw new Error('Expected a path');
-      const command = primitive.commands[0];
-      if (command.kind !== 'move') throw new Error('Expected a move');
-      command.to[0] = 999;
-      expect(() => {
-        part.boundsPoints[0][1] = 777;
-      }).toThrow();
-      const second = context.emitPart(part);
-      expect(second).toEqual(before);
-      expect(second[0]?.id).toBeUndefined();
-      return primitives;
-    });
-    const result = compilePath(f.resolve(f.input), f.context);
-    expect(result.emit?.primitives[0]?.id).toBe('provider-mutated');
-    expect(result.stroke?.emit?.overall?.primitives[0]?.id).toBeUndefined();
   });
 });
 
-describe('描边整体与局部布局命中', () => {
-  it('描边整体输出不能代替布局，空值同样需要配套事实', () => {
+describe('路径整体与局部布局命中', () => {
+  it('路径整体输出不能代替布局，空值同样需要配套事实', () => {
     const f = fixture();
-    const resolution = f.resolve({ ...f.input, kind: 'stroke', label: { text: 'label' } });
+    const resolution = f.resolve({ ...f.input, label: { text: 'label' } });
     const first = compilePath(resolution, f.context);
     const measureText = vi.fn(f.context.measureText);
     const registerPaint = vi.fn((paint: Parameters<PathCompileContext['registerPaint']>[0]) =>
@@ -464,19 +483,32 @@ describe('描边整体与局部布局命中', () => {
       compilePath(
         resolution,
         { ...f.context, measureText, registerPaint },
-        { targetMap: first.targetMap, stroke: { emit: { overall: first.stroke?.emit?.overall } } },
+        { targetMap: first.targetMap, emit: { overall: first.emit.overall } },
       ),
     ).toThrow(/layout/);
-    expect(() => compilePath(resolution, f.context, { stroke: { emit: { overall: null } } })).toThrow(/layout/);
+    expect(() => compilePath(resolution, f.context, { emit: { overall: null } })).toThrow(/layout/);
+    expect(() =>
+      compilePath(resolution, f.context, {
+        targetMap: first.targetMap,
+        layout: first.layout,
+        emit: { overall: null },
+      }),
+    ).toThrow('Prepared Path emit requires a matching layout.');
+    expect(() =>
+      compilePath(resolution, f.context, {
+        targetMap: first.targetMap,
+        layout: { overall: null },
+        emit: first.emit,
+      }),
+    ).toThrow('Prepared Path emit requires a matching layout.');
     expect(registerPaint).not.toHaveBeenCalled();
     expect(measureText).not.toHaveBeenCalled();
   });
 
   it('逐标签和标记放置与 body 命中时，无需反推逻辑度量', () => {
     const f = fixture();
-    const input: IRPathBase = {
+    const input: IRPath = {
       ...f.input,
-      kind: 'stroke',
       label: { text: 'gap', interrupt: true },
       marks: [{ position: 0.3, shape: 'plus' }],
     };
@@ -489,21 +521,19 @@ describe('描边整体与局部布局命中', () => {
       { ...f.context, measureText },
       {
         targetMap: first.targetMap,
-        stroke: {
-          layout: {
-            geometry: first.stroke?.layout?.geometry,
-            labels: first.stroke?.layout?.labels,
-            marks: first.stroke?.layout?.marks,
-            body: first.stroke?.layout?.body,
-          },
+        layout: {
+          geometry: first.layout.geometry,
+          labels: first.layout.labels,
+          marks: first.layout.marks,
+          body: first.layout.body,
         },
       },
     );
-    expect(next.emit).toEqual(expected.emit);
-    expect(next.stroke?.layout?.metrics).toBeUndefined();
-    expect(next.stroke?.layout?.labels?.host?.[0]?.placement).toBe(first.stroke?.layout?.labels?.host?.[0]?.placement);
-    expect(next.stroke?.layout?.marks?.[0]?.placement).toBe(first.stroke?.layout?.marks?.[0]?.placement);
-    expect(next.stroke?.layout?.body).toBe(first.stroke?.layout?.body);
+    expect(next.emit.overall).toEqual(expected.emit.overall);
+    expect(next.layout.metrics).toBeUndefined();
+    expect(next.layout.labels?.host?.[0]?.placement).toBe(first.layout.labels?.host?.[0]?.placement);
+    expect(next.layout.marks?.[0]?.placement).toBe(first.layout.marks?.[0]?.placement);
+    expect(next.layout.body).toBe(first.layout.body);
     expect(measureText).not.toHaveBeenCalled();
   });
 });
@@ -544,10 +574,9 @@ describe('沿线标记的局部资源身份', () => {
         },
       ];
     });
-    const f = fixture(undefined, { marks: [defineMark({ name: 'local-id', emit })] });
-    const input: IRPathBase = {
+    const f = fixture({ marks: [defineMark({ name: 'local-id', emit })] });
+    const input: IRPath = {
       type: 'path',
-      kind: 'stroke',
       style: { stroke: 'blue', strokeWidth: 2 },
       marks: [{ position: 0.5, shape: 'local-id', stroke: gradient(-0) as never, fill: gradient(0) as never }],
       children: [
@@ -566,8 +595,8 @@ describe('沿线标记的局部资源身份', () => {
     });
     expect(emit).toHaveBeenCalledTimes(2);
     expect(emit.mock.calls[0][0].stroke).toEqual(emit.mock.calls[1][0].stroke);
-    expect(alias.emit?.boundsPoints).toEqual(direct.emit?.boundsPoints);
-    expect(alias.stroke?.emit?.marks?.[0]?.content).toMatchObject([
+    expect(alias.emit.overall?.boundsPoints).toEqual(direct.emit.overall?.boundsPoints);
+    expect(alias.emit.marks?.[0]?.content).toMatchObject([
       { children: [{ width: 7, stroke: { id: 'alias' }, fill: { id: 'alias' }, meta: emit.mock.calls[0][0].stroke }] },
     ]);
   });
@@ -591,14 +620,14 @@ describe('沿线标记的局部资源身份', () => {
           ? { kind: 'contextStroke' }
           : undefined,
     });
-    expect(actual.stroke?.emit?.marks?.[0]?.content).toMatchObject([
+    expect(actual.emit.marks?.[0]?.content).toMatchObject([
       { children: [{ stroke: { kind: 'contextStroke' }, fill: { kind: 'contextStroke' } }] },
     ]);
   });
 
   it('标准宿主的多个沿线标记只发射一次相同图案', () => {
     const tile = vi.fn((): Array<ScenePrimitive> => []);
-    const f = fixture(undefined, {
+    const f = fixture({
       patterns: [definePattern({ name: 'counted-tile', emit: tile })],
       marks: [
         defineMark({
@@ -609,7 +638,6 @@ describe('沿线标记的局部资源身份', () => {
     });
     const canon = f.resolve({
       ...f.input,
-      kind: 'stroke',
       marks: [0.2, 0.7].map(position => ({
         position,
         shape: 'with-pattern',
@@ -617,7 +645,7 @@ describe('沿线标记的局部资源身份', () => {
       })),
     });
     const output = compilePath(canon, { ...f.context, registerPaint: f.workspace.paintRegistry.register });
-    expect(output.stroke?.emit?.marks).toHaveLength(2);
+    expect(output.emit.marks).toHaveLength(2);
     expect(f.workspace.paintRegistry.getResources()).toHaveLength(1);
     expect(tile).toHaveBeenCalledTimes(1);
   });
@@ -638,41 +666,56 @@ describe('沿线标记的局部资源身份', () => {
     pooled.id = 'alias';
     const actual = compilePath(canon, { ...context, registerPaint: p => (typeof p === 'object' ? pooled : p) });
     pooled.id = 'changed';
-    expect(actual.stroke?.emit?.marks?.[0]?.content).toMatchObject([
+    expect(actual.emit.marks?.[0]?.content).toMatchObject([
       { children: [{ stroke: { id: 'alias' }, fill: { id: 'alias' } }] },
     ]);
   });
 });
 
-it('只求路径布局时不调用绘制和资源服务，任意点集由提供者确定，空绘制也保留占位', () => {
-  const layout = vi.fn(() => ({ boundsPoints: [[2, 3] as IRPosition, [20, 30] as IRPosition], outputInput: 17 }));
-  const emit = vi.fn(() => []);
-  const path = definePath({
-    name: 'separate',
-    schema: PathBaseSchema.extend({ kind: literal('separate') }),
-    layout,
-    emit,
-  });
-  const f = fixture(undefined, { paths: [path] });
-  const canon = f.resolve({ ...f.input, kind: 'separate' });
-  const prepared = layoutPath(canon, f.context);
-  expect(layout).toHaveBeenCalledOnce();
-  expect(emit).not.toHaveBeenCalled();
-  expect(f.registerPaint).not.toHaveBeenCalled();
-  expect(prepared.layout?.boundsPoints).toEqual([
-    [2, 3],
-    [20, 30],
-  ]);
-  const final = compilePath(canon, f.context, prepared);
-  expect(final.layout).toBe(prepared.layout);
-  expect(final.emit).toEqual({
-    primitives: [],
-    boundsPoints: [
-      [2, 3],
-      [20, 30],
+it('显式 viewBox 下仍拒绝右侧标签偏移溢出的路径，并报告 IR 路径', () => {
+  const scene: IRScene = {
+    type: 'scene',
+    version: 1,
+    viewBox: { x: 0, y: 0, width: 100, height: 100 },
+    children: [
+      {
+        type: 'path',
+        children: [
+          { type: 'step', kind: 'move', to: [1e308, 0] },
+          { type: 'step', kind: 'line', to: [1e308, 100] },
+        ],
+        label: { text: 'overflow', side: 'right', distance: 1e308 },
+      },
     ],
-  });
-  expect(layout).toHaveBeenCalledOnce();
-  expect(emit).toHaveBeenCalledOnce();
-  expect(emit).toHaveBeenCalledWith(expect.anything(), 17);
+  };
+  const compile = () => compileScene(scene, createCompileRuntime(scene, { precision: 0 }));
+  expect(compile).toThrow(RetikzCoreError);
+  expect(compile).toThrow(
+    expect.objectContaining({
+      code: RetikzCoreErrorCode.Compile,
+      message: expect.stringMatching(/children\[0\].*non-finite bounds point at index \d+/),
+    }),
+  );
+});
+
+it('只求路径布局不登记绘制资源，完整布局可独立复用于绘制', () => {
+  const f = fixture();
+  const canon = f.resolve({ ...f.input, rotate: 30, label: { text: 'line' } });
+  const measureText = vi.fn(f.context.measureText);
+  const context = { ...f.context, measureText };
+  const { layout, targetMap } = layoutPath(canon, context);
+  const { overall } = layout;
+  expect(overall?.boundsPoints.length).toBeGreaterThan(1);
+  expect(measureText).toHaveBeenCalled();
+  expect(f.registerPaint).not.toHaveBeenCalled();
+  measureText.mockClear();
+  f.pointOfTarget.mockClear();
+  if (overall === null) throw new Error('Expected a nonempty path layout.');
+  const preparedLayout = { overall };
+  const final = compilePath(canon, context, { layout: preparedLayout, targetMap });
+  expect(final.layout).toBe(preparedLayout);
+  expect(final.emit.overall?.boundsPoints).toEqual(overall.boundsPoints);
+  expect(measureText).not.toHaveBeenCalled();
+  expect(f.pointOfTarget).not.toHaveBeenCalled();
+  expect(final.emit.overall).toEqual(compilePath(canon, f.context).emit.overall);
 });

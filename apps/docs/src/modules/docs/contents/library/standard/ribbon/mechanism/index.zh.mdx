@@ -1,0 +1,135 @@
+---
+title: 实现原理
+description: 从端点与路径两类几何事实拆解 Ribbon，理解 RibbonCrossSection 两种展开模式的差异、自适应侧边拟合与标签下沉管线
+---
+
+先阅读[使用指南](/library/standard/ribbon/usage)。本页解释 `Ribbon` 如何把“点坐标、端面截口、带宽与标签”确定性地算成闭合轮廓与纯文本节点，重点回答三个问题：流带如何拆解为**端点**与**路径**、为什么 `crossSection` 要区分 `normal` 与 `section`，以及两条侧边如何用最少的三次贝塞尔命令精确拟合。
+
+## 先把流带拆成「端点」与「路径」
+
+从几何本质看，一条变宽流带由两类相互独立、但在四个角点交汇的事实决定：
+
+- **端点与端面**（蓝色）：决定起止位置切口朝向（`direction`）、进出切线协商、内缩裁切距离（`pullback`）、端面闭合轮廓（`flat` / `square` / `round` / `arc` / `arrow` / `chevron`）以及端点标签支撑线（`supportPoint`）。
+- **路径与带宽**（橙色）：决定点与点之间的中心线曲线方程（`line` / `s-curve` / `smooth` / `chord` / `arc`）、累计弧长标尺，以及每个弧长位置上的宽度值 $w(s)$ 与展开轴方向。
+
+下图用同一条从竖直平口出发、以 `arrow(tip: 'align')` 收尾的 S 曲线流带，标出这两类几何事实如何分别求解并在起止左右接点汇合：
+
+<ComponentPreview files={['ribbon-anatomy', 'ribbon-anatomy.i18n.ts']} mode="simple" type="illustration" />
+
+整个计算严格单向推进：先根据路径与端面提示定出中心骨架和弧长带宽，再在裁切后的两端求端面几何与四个接点（`leftAttachment` / `rightAttachment`），最后将两端接点沿左右侧边连成闭合轮廓。这样，新增或更换端面形态不会影响中心线方程，调节带宽也不会破坏端面自身的几何定义。
+
+## 端点与端面：截口协商、内缩与统一求解
+
+### 无向截口轴与切线协商
+
+端面 `direction`（例如 `'vertical'`、`'horizontal'` 或任意角度/向量）描述的是一条**无向截口直线**，本身没有左右或正反之分。在 <ApiSourceLink label="buildSpine" path="packages/library/standard/src/ribbon/geometry/spine.ts" startLine={191}>`buildSpine`</ApiSourceLink> 建立中心线之前，组件会先为首尾两端协商切线与截口轴：
+
+- **普通截口**：取截口直线的单位法线，并与“指向相邻关键点”的向量做点积，自动选出朝向带身内部的前进切线；当流带需要做同侧 U 形回弯时，作者可直接在关键点上声明 `tangent` 显式接管该方向。
+- **圆心型圆弧断面**：当 `cap` 为 `{ kind: 'arc', center, side }` 时，以圆心指向端点的径向向量为基准，`side: 'inner'` 朝圆心出发、`side: 'outer'` 背离圆心出发，同时自动导出与半径垂直的切向截口轴。
+- **统一定向到左侧**：中心线确定后，起止截口轴会被统一翻转到流向前进方向的**左侧**（屏幕坐标系 $y$ 轴向下，局部左法线为 `[ty, -tx]`）。若截口轴与当地切线平行（斜切夹角为零），编译期立即报错。
+
+### 内缩裁切与斜切厚度补偿
+
+并不是所有端面都直接贴在原始端点上。例如 `arrow` 的 `tip: 'align'` 要求箭头尖端严格落在作者给出的终点坐标上，箭身必须提前停在箭底：
+
+1. **先裁切再采样**：在 <ApiSourceLink label="buildSections" path="packages/library/standard/src/ribbon/geometry/section.ts" startLine={349}>`buildSections`</ApiSourceLink> 中，对齐箭头先计算内缩弧长 `pullback`，沿骨架向内退回箭底 `base` 再采样当地切线、截口轴与带宽（若宽度插值为 `step` 且恰好落在末端阶跃点上，箭底主动取左极限带宽）。
+2. **斜切投影补偿**：在 `normal` 模式下，当端面轴 $\mathbf{a}$ 与中心线切线 $\mathbf{t}$ 不垂直时，端面上的实际弦长按 $\frac{w}{|\mathbf{a} \times \mathbf{t}|}$ 放大，从而保证两侧带边沿法向的真实厚度仍然是 $w$，不会在斜截口处变窄。
+
+### 统一断面契约与穿透校验
+
+6 种内置断面（`flat`、`square`、`round`、`arc`、`arrow`、`chevron`）共享同一份内部求值表，全部产出四个结果：左右接点（`leftAttachment` / `rightAttachment`）、端面路径命令（`line` / `arc`）、向带内侵占的深度 `inward`，以及最外端的标签支撑点 `supportPoint`。
+
+- **精确极值支撑线**：对 `round` 与外凸 `arc`，支撑点不取端面中点，而是将圆弧沿端面外法向投影求出真正的最大极值点，因此端点外侧标签始终紧贴圆弧最外缘，不会压进半圆内部。
+- **双重穿透防线**：对齐箭头、折角 `chevron` 与内凹圆弧既要在断面阶段检查两端的 `inward` 总和不超过入射段可用弧长（连续共线直段会合并计入可用长度），还要在轮廓生成后与实际左右带边求交，防止在急转弯内侧或窄腰处戳破带身。
+
+## 路径与宽度：分段骨架、切线继承与弧长模型
+
+### 分段曲线与 $C^1$ 切线继承
+
+`start`、可选中间经由点 `via` 与 `end` 按相邻两点逐段构建 `@retikz/math` 的 `CurveSegment`（`line`、`arc`、`cubicBezier`），从而允许一条流带在不同区间自由混用曲线模式：
+
+| 连接模式  | 内部曲线段    | 切线与控制点规则                                                                          |
+| --------- | ------------- | ----------------------------------------------------------------------------------------- |
+| `line`    | `line`        | 两点直连，端面只影响斜切截口与断面外形                                                    |
+| `s-curve` | `cubicBezier` | 沿出口/入口引导切线按 `tension` 伸出控制柄；`auto` 缺省时按主位移轴自动推导水平或竖直切线 |
+| `smooth`  | `cubicBezier` | 仅依赖当前段及前后各 1 点的局部向心 Catmull-Rom 样条，避免长程过冲                        |
+| `chord`   | `cubicBezier` | 首尾控制柄分别从起止点朝共享 `focus` 按 `tension`（默认 `2/3`）插值                       |
+| `arc`     | `arc`         | 由已知入射/出射切线的法线与弦中垂线求圆心；无切线引导时以弦为直径作半圆                   |
+
+当直段（`line`）后衔接 `s-curve`、`smooth` 或 `arc`，或者曲线段后衔接直段时，<ApiSourceLink label="buildSpine" path="packages/library/standard/src/ribbon/geometry/spine.ts" startLine={191}>`buildSpine`</ApiSourceLink> 会自动继承直段方向作为相接处的切线，使“水平直出托住标签 → 平滑转入 S 曲线”天然满足 $C^1$ 连续，无需手算中间 `tangent`。
+
+### 累计弧长与三态宽度模型
+
+每条中心线段在建立后只构造一次 `@retikz/math` 长度反解表 `CurveLengthModel`，得到整条流带的总弧长 $L$。<ApiSourceLink label="buildWidths" path="packages/library/standard/src/ribbon/geometry/width.ts" startLine={39}>`buildWidths`</ApiSourceLink> 将所有显式宽度源统一换算到绝对弧长结点：
+
+- 端点与中间点宽度（`start.width` / `via[i].width` / `end.width`）落在对应段边界弧长处；`width.stops` 按 `offset * L` 映射，同比例时 `width.stops` 优先覆盖关键点宽度；未指定端宽时回落到全局 `width`（数值或 `width.value`，默认 `24`）。
+- 常宽区间中间的冗余等宽结点会自动折叠，避免无意义切碎后续解析侧边。
+- 任意弧长 $s$ 处的宽度 <ApiSourceLink label="widthAt" path="packages/library/standard/src/ribbon/geometry/width.ts" startLine={89}>`widthAt`</ApiSourceLink> 与一阶导数 <ApiSourceLink label="widthSlope" path="packages/library/standard/src/ribbon/geometry/width.ts" startLine={100}>`widthSlope`</ApiSourceLink> 同步提供给拟合器：`linear` 导数为常数，`smooth` 采用三次平滑阶跃 $3t^2 - 2t^3$（两端导数为 0，平滑束腰无折角），`step` 保持前一段宽并在结点处右连续跳变（阶跃处两侧轮廓用直线封口）。最后按 `align`（`center` / `left` / `right`）按同一比例拆分为左右偏移量及其导数。
+
+## `RibbonCrossSection` 两种展开方式的区别
+
+在中心线上的每一个弧长位置 $s$，流带都需要一个单位向量 $\mathbf{a}(s)$ 来决定“左右两条边往哪个方向扩开”。`crossSection` 提供的 `'normal'` 与 `'section'` 正是两种截然不同的轴向量求法（实现见 <ApiSourceLink label="sectionAxis" path="packages/library/standard/src/ribbon/geometry/width.ts" startLine={123}>`sectionAxis`</ApiSourceLink>）。
+
+下图把**完全相同的起止坐标、竖直截口与恒定带宽 `34`** 分别放入两种模式，并在中点处画出了展开轴标尺与竖直参照虚线：
+
+<ComponentPreview files={['ribbon-cross-section', 'ribbon-cross-section.i18n.ts']} mode="simple" type="illustration" />
+
+对比左右两图可以直接看出它们的行为差异：
+
+| 维度                   | `crossSection: 'normal'`（默认）                         | `crossSection: 'section'`                                                           |
+| ---------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 展开轴 $\mathbf{a}(s)$ | 始终等于当地中心线单位左法线 $\mathbf{n}(s)$             | 在起点截口轴 $\mathbf{a}_0$ 与终点截口轴 $\mathbf{a}_1$ 间沿最短夹角按 $s / L$ 插值 |
+| 恒定不变量             | 垂直于中心线的**法向厚度**恒等于 $w(s)$                  | 沿截口轴方向量得的**截面高度**恒等于 $w(s)$                                         |
+| 陡斜段视觉效果         | 斜坡越陡，竖直截高 $\frac{w}{\cos\theta}$ 越大，视觉偏宽 | 首尾同为 `vertical` 时轴恒为竖直，任意 $x$ 处竖直截高严格等于 $w(s)$                |
+| 典型适用场景           | 流程线、弯曲箭头、和弦图、要求等粗笔触感的流带           | 桑基图、冲积图、平行坐标流带或首尾截口角度不同的平滑过渡带                          |
+
+### `section` 模式的翻转保护
+
+`section` 模式把展开方向与当地切线解耦，但如果中心线在某一段折回得过于剧烈，以至于切线跨过当前插值截口轴（$\mathbf{a}(s) \times \mathbf{t}(s) \le 0$），左右两侧就会相互穿越、扭成“蝴蝶结”。
+
+为此，编译器在拟合前会主动拦截翻转：对首尾截口平行的三次贝塞尔段，直接把 $\mathbf{a}_0 \times \mathbf{c}'(t)$ 展开为二次 Bernstein 多项式解析检验最小值是否严格为正；对一般曲段，先沿弧长做均匀扫查，再对最小投影邻域执行三分法局部细化，一旦发现截口不再横切骨架即抛出指向 `crossSection` 的错误。
+
+## 轮廓拟合、快速路径与按需下沉
+
+从规范化输入到最终输出 Core 图元，整个执行流严格遵循五步单向管线，没有任何回退重算：
+
+<ComponentPreview files={['ribbon-pipeline-flow', 'ribbon-pipeline-flow.i18n.ts']} mode="simple" type="flow" />
+
+### 轮廓生成的三条路径
+
+轮廓生成器 <ApiSourceLink label="buildOutline" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={576}>`buildOutline`</ApiSourceLink> 不会把所有流带都一股脑送进数值细分，而是优先命中两条精确解析路径，只在必要时退回通用自适应拟合：
+
+1. **双点同心和弦解析路径**：单段 `chord` + `normal` + 无中段变宽 + `flat`/`arc(center)` 端面时，直接从四个端面真实接点朝 `focus` 按 `tension` 拉出两条三次贝塞尔侧边，整条流带只需 **4 条路径命令**（2 段圆弧 + 2 条三次贝塞尔）。若两端弧位置导致直接连接发生交叉，引擎会依次检查绕向与曲线求交，自动尝试交换末端配对，或在不指定显式 `tension` 时仅收短折返侧控制柄以保持简单闭合轮廓。
+2. **直段保直与平行平移快速路径**：
+   - `line` 段配合固定轴与线性带宽，左右边严格仍是直线，直接输出单条 `line` 命令。
+   - 首尾截口平行的 `section` 等宽三次贝塞尔段，直接将中心线 4 个控制点沿固定截口轴整体平移 $\pm o$，零近似误差且仅用单条 `cubic` 命令。
+3. **通用自适应三次 Hermite 拟合**：其余曲段与变宽段按骨架接缝与宽度结点切分后，在每个区间端点计算左右偏移点位置与关于弧长的一阶精确导数：
+
+$$
+\mathbf{p}'(s) = \mathbf{t}(s) + o(s)\,\omega(s)\,\mathbf{a}_\perp(s) + o'(s)\,\mathbf{a}(s)
+$$
+
+其中 $\omega(s)$ 为展开轴的局部角速度，$o'(s)$ 为宽度导数。利用起止位置与导数直接构造三次 Hermite 曲线（等价转为三次贝塞尔），并在区间的 `0.25`、`0.5`、`0.75` 三个四分点同步校验左右两侧真实偏移点误差（阈值 `0.01`，可捕获中点恰好对称的 S 形偏差）。任一侧超限即在中点同步二分，直到满足精度或达到最大细分深度；拼合各段时，首尾控制柄优先对齐端面真实接点，折线转角处则求相邻偏移切线的交点完成斜接。
+
+### 侧边描边拆分与按需标签测量
+
+- **纯填充 + 局部描边拆分**：默认（`'all'`）生成一条闭合 `IRPath`；当 `strokeSides` 为 `'edges'` 或 `'caps'` 且存在可见描边时，主轮廓改为纯填充，并分别由 <ApiSourceLink label="edgeCommands" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={545}>`edgeCommands`</ApiSourceLink>（剥离端帽与端点阶跃，输出左右两条开放侧边）或 <ApiSourceLink label="capCommands" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={552}>`capCommands`</ApiSourceLink>（沿首尾端面起止接点输出两条开放端帽）合并生成一条多子路径的无填充描边 `IRPath`。
+- **零测量快速通道**：上述几何求解全部在 <ApiSourceLink label="prepareRibbon" path="packages/library/standard/src/ribbon/pipeline.ts" startLine={90}>`prepareRibbon`</ApiSourceLink> 中一次性完成。若作者未声明 `label`，<ApiSourceLink label="layoutRibbon" path="packages/library/standard/src/ribbon/pipeline.ts" startLine={117}>`layoutRibbon`</ApiSourceLink> 直接复用已建好的路径宿主，跳过所有文本测量调用。
+- **净距投影与变换枢轴**：存在 `label` 时，<ApiSourceLink label="layoutRibbonLabel" path="packages/library/standard/src/ribbon/label.ts" startLine={109}>`layoutRibbonLabel`</ApiSourceLink> 按字体与折行参数测量文本盒尺寸，并将旋转后文本盒的最近角点投影到外法向/支撑方向，精确补足 `distance` 净距；当带内标签未显式指定 `textColor` 且流带填充与主题主前景色静态一致时，自动切换为反色文字保证可读性。最终所有路径与纯文本 `IRNode` 包裹在单一宿主 `IRScope` 中，`rotate` 与 `scale` 严格围绕轮廓包围盒中心（排除标签与描边）施加。
+
+## 延伸阅读
+
+<LinkedSections
+  items={[
+    {
+      title: '使用指南',
+      description: '回到常用属性、平铺对比与交互式控制面板示例',
+      url: '/library/standard/ribbon/usage',
+    },
+    {
+      title: 'API 参考',
+      description: '查阅 React、Vanilla、Standard 完整导出与 Zod Schema',
+      url: '/library/standard/ribbon/reference',
+    },
+  ]}
+/>

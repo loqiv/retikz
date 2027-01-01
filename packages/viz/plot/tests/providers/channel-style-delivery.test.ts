@@ -646,7 +646,7 @@ describe('共享图形样式传递', () => {
     expect(paths[1].style).not.toHaveProperty('pointerEvents');
   });
 
-  it('Ribbon Link 按 Core PathStyleSchema 分桶，仅透传合法样式字段且不泄漏 Plot 专属配置', () => {
+  it('Link 按 Core PathStyleSchema 分桶，仅透传合法样式字段且不泄漏 Plot 专属配置', () => {
     const spec = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -664,8 +664,7 @@ describe('共享图形样式传递', () => {
             to: { x: { value: 1 }, y: { value: 1 } },
           },
           properties: {
-            kind: 'ribbon',
-            ribbon: { width: { kind: 'fixed', value: 6 } },
+            cornerRadius: 3,
             projection: 'screen',
             fill: '#60a5fa',
             stroke: '#1d4ed8',
@@ -691,8 +690,8 @@ describe('共享图形样式传递', () => {
       lineJoin: 'bevel',
       opacity: { overall: 0.9, fill: 0.5 },
     });
-    expect(path.style).not.toHaveProperty('kind');
-    expect(path.style).not.toHaveProperty('ribbon');
+    expect(path.cornerRadius).toBe(3);
+    expect(path.style).not.toHaveProperty('cornerRadius');
     expect(path.style).not.toHaveProperty('projection');
   });
 });

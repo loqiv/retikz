@@ -5,9 +5,9 @@ keywords: 'Ribbon、Standard、Path、Kind、ribbon、kindOptions、bulge、Ribb
 
 # ADR-024：将 Ribbon 完整迁移为 Standard Path Definition
 
-- 状态：Accepted
+- 状态：Superseded
 - 决策日期：2026-08-13
-- 后继决策：[ADR-032](./032-extension-package-boundary.md) 将本文 Ribbon 的 Standard 归属与子入口替代为 `@retikz/extension` 根入口；[Kernel ADR-043](../../../../../kernel/_notes/decisions/settled/authoring-adapters.md) 将 React 的 `paths` 接入迁至 `Layout.extensions.paths`。其余 Ribbon 契约不变
+- 后继决策：[ADR-032](./032-extension-package-boundary.md) 曾将旧 Ribbon 迁至 `@retikz/extension`；随着 Kernel v0.6 移除自定义 Path 扩展机制，本文已被 [ADR-048](./048-ribbon-composite.md)（`@retikz/standard/ribbon` 独立流带 Composite）全面替代
 - 依赖：[ADR-023](./023-core-minimal-builtins-and-standard-provider-entrypoints.md)
 - 关联：[Standard v0.1 roadmap](../../../roadmaps/standard/v0.1.md) · [alpha.3 roadmap](../../../roadmaps/standard/v0.1.md) · [Standard 拓展库设计](../../../architecture/standard-library-design.md) · [Core Path Definition ADR](../../../../../kernel/_notes/decisions/settled/path-ribbon.md) · [Core Path Generator / Ribbon Profile ADR](../../../../../kernel/_notes/decisions/settled/path-ribbon.md)
 

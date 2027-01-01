@@ -40,14 +40,13 @@ export const resolveCoreBudget = (scenario: BenchmarkScenario): BenchmarkBudget 
         ? [16, 1024].includes(count)
         : count === 1024 &&
           ((['absolute', 'interrupt-labels', 'combined'].includes(complete[1]) &&
-            ['targets', 'geometry', 'layout', 'stroke', 'all'].includes(reuseMode)) ||
+            ['targets', 'geometry', 'layout', 'local-emit', 'all'].includes(reuseMode)) ||
             (['interrupt-labels', 'combined'].includes(complete[1]) &&
               ['labels-half', 'labels-all', 'label-content', 'drawing'].includes(reuseMode)) ||
             (complete[1] === 'combined' && ['marks-placement', 'marks-content'].includes(reuseMode))));
     const update = /^update-(color|label|endpoint)-(none|partial)$/.test(variant);
-    const custom = /^custom-(iterable|double-stroke|materialized)$/.test(variant);
     const binding = variant === 'bind-targets';
-    const stage = variant === 'stroke-layout' || variant === 'stroke-emit';
+    const stage = variant === 'layout' || variant === 'emit';
     const valid =
       complete !== null
         ? completeValid
@@ -57,20 +56,15 @@ export const resolveCoreBudget = (scenario: BenchmarkScenario): BenchmarkBudget 
             ? count === 1024
             : update
               ? count === (variant.startsWith('update-color-') ? 16 : 1024)
-              : custom
-                ? variant === 'custom-iterable'
-                  ? [8, 128].includes(count)
-                  : count === (variant === 'custom-double-stroke' ? 1024 : 16)
-                : false;
+              : false;
     if (!valid) throw new Error(`Missing Core path operation budget: ${identity}`);
     // 千步骤路径属于少见的大规模负载；保留采样和复用对照，不承诺批量实时预算
     if (count === 1024) return undefined;
-    const large = count === 128;
     policy = {
-      warningMs: large ? 0.5 : binding ? 0.05 : 0.1,
-      errorMs: large ? 2 : binding ? 0.2 : 0.5,
+      warningMs: binding ? 0.05 : 0.1,
+      errorMs: binding ? 0.2 : 0.5,
       rationale:
-        '一次Core Path完整编译或明确阶段，不含Source resolve、fixture、prepared构造、调用方有效性比较/跨次资源恢复及renderer。真实目标解析器每次新建并计时，单次绑定缓存不跨样本；BoundaryStore背景与paint资源暖态。规划假设100条16步骤普通路径编译分配10/50ms；16目标绑定分配0.05/0.2ms。8/128叶图元Definition分别按普通/复杂路径，复杂叶图元分配0.5/2ms。1024步骤、过点或目标属于少见大规模负载，仅参考，不承诺批量实时更新；其完整编译、prepared更新及独立阶段仍保留对比。scale表示步骤、smooth过点或自定义叶图元，装饰为1/16个且箭头恒双端；缺少业务遥测，不代表业务硬上限或整帧保证，不按本次测量放宽',
+        '一次Core Path完整编译或明确阶段，不含Source resolve、fixture、prepared构造、调用方有效性比较/跨次资源恢复及renderer。真实目标解析器每次新建并计时，单次绑定缓存不跨样本；BoundaryStore背景与paint资源暖态。规划假设100条16步骤普通路径编译分配10/50ms；16目标绑定分配0.05/0.2ms。1024步骤、过点或目标属于少见大规模负载，仅参考，不承诺批量实时更新；其完整编译、prepared更新及独立阶段仍保留对比。scale表示步骤或smooth过点，装饰为1/16个且箭头恒双端；缺少业务遥测，不代表业务硬上限或整帧保证，不按本次测量放宽',
     };
   } else if (layer === 'compile' && family === 'scope') {
     const count = Number(scale);
@@ -401,7 +395,7 @@ export const resolveCoreBudget = (scenario: BenchmarkScenario): BenchmarkBudget 
           warningMs: 0.01,
           errorMs: 0.04,
           rationale:
-            'compile/path/stroke/marks 与 orchestration/traversal 消费；假设100个装饰或裁剪对象更新，每次生成10/40μs，对应该类工作约1/4ms，给路径几何与渲染留时',
+            'compile/path/decoration/marks 与 orchestration/traversal 消费；假设100个装饰或裁剪对象更新，每次生成10/40μs，对应该类工作约1/4ms，给路径几何与渲染留时',
         };
         break;
       case 'pattern':
@@ -434,14 +428,6 @@ export const resolveCoreBudget = (scenario: BenchmarkScenario): BenchmarkBudget 
           errorMs: 0.2,
           rationale:
             'resolve/theme 经 scene、scope、element context 消费；假设一次更新20处有效主题切换，每次配色50/200μs，阶段约1/4ms。明暗与稀疏覆盖不改变预算',
-        };
-        break;
-      case 'path':
-        policy = {
-          warningMs: 0.002,
-          errorMs: 0.01,
-          rationale:
-            'compile/element/path 的 stroke provider 委托，仅测固定宿主回调和结果捕获；假设1000条路径，委托阶段约2/10ms，单次2/10μs，不包含真实路径编译',
         };
         break;
       default:
@@ -543,7 +529,7 @@ export const resolveCoreBudget = (scenario: BenchmarkScenario): BenchmarkBudget 
               warningMs: 0.5,
               errorMs: 2,
               rationale:
-                'compile/node/content/layout、node/label/layout、path/host/label 共用文本块解析；假设单个长行块编辑（16384字符或2048混排片段），给块配置、分段及字体确定化0.5/2ms，字体测量和TeX排版另计',
+                'compile/node/content/layout、node/label/layout、path/label 共用文本块解析；假设单个长行块编辑（16384字符或2048混排片段），给块配置、分段及字体确定化0.5/2ms，字体测量和TeX排版另计',
             }
           : {
               warningMs: 0.05,

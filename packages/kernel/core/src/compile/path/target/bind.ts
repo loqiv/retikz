@@ -5,7 +5,12 @@ import type { Transform } from '../../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../error';
 import type { CanonicalPathStep, PathResolution } from '../../../resolve';
 import type { IRPosition, IRTarget } from '../../../schemas';
-import type { BoundPathResolution, PathCompileContext, PathTargetResolver, TargetResolution } from '../types';
+import type { BoundPathResolution, PathTargetResolver, TargetResolution } from './types';
+
+type PathTargetBindingContext = Readonly<{
+  scopeChain?: ReadonlyArray<Transform>;
+  targetResolver?: PathTargetResolver;
+}>;
 
 /** 优先获取目标的完整绑定；未提供绑定时读取坐标 */
 const bindTarget = (
@@ -38,8 +43,8 @@ const resolveRelativeStepTarget = (target: IRTarget, base: IRPosition | null, de
 
 /** 解析路径步骤中可确定的目标坐标并按字段路径登记；普通相对目标不更新基点、累积相对目标更新基点，经过轴向线或平滑步骤后保留给游标处理 */
 const bindPathStepTargets = (
-  steps: ReadonlyArray<CanonicalPathStep>,
-  context: Partial<Pick<PathCompileContext, 'scopeChain' | 'targetResolver'>>,
+  steps: Array<CanonicalPathStep>,
+  context: PathTargetBindingContext,
   targets: Map<string, TargetResolution>,
   prefix: PropertyPath,
 ): Array<CanonicalPathStep> => {
@@ -49,7 +54,12 @@ const bindPathStepTargets = (
   const scopeChain = context.scopeChain ?? [];
   let previous: IRPosition | null = null;
   let deferRelative = false;
-  const out: Array<CanonicalPathStep> = [];
+  let out: Array<CanonicalPathStep> | undefined;
+
+  const pushStep = (index: number, original: CanonicalPathStep, next: CanonicalPathStep): void => {
+    if (next !== original && out === undefined) out = steps.slice(0, index);
+    out?.push(next);
+  };
 
   const bindStepTarget = (
     target: IRTarget,
@@ -67,14 +77,14 @@ const bindPathStepTargets = (
     const step = steps[index];
     if (step.kind === 'cycle' || step.kind === 'circlePath' || step.kind === 'ellipsePath') {
       deferRelative = true;
-      out.push(step);
+      pushStep(index, step, step);
       continue;
     }
 
     if (step.kind === 'axis-line') {
-      const { value } = bindStepTarget(step.to, `${childrenKey},${index},"to"]`);
+      targets.set(`${childrenKey},${index},"to"]`, bindTarget(step.to, resolver, scopeChain));
       deferRelative = true;
-      out.push({ ...step, to: value as typeof step.to });
+      pushStep(index, step, step);
       continue;
     }
 
@@ -82,21 +92,24 @@ const bindPathStepTargets = (
       const center =
         step.center === undefined ? undefined : bindStepTarget(step.center, `${childrenKey},${index},"center"]`).value;
       deferRelative = true;
-      out.push(center === undefined ? step : { ...step, center });
+      pushStep(index, step, center === step.center ? step : { ...step, center });
       continue;
     }
 
     if (step.kind === 'smooth') {
       let smoothPrevious: IRPosition | null = previous;
       const pointsKey = `${childrenKey},${index},"points",`;
-      const points = step.points.map((target, pointIndex) => {
+      let points: Array<IRTarget> | undefined;
+      for (let pointIndex = 0; pointIndex < step.points.length; pointIndex += 1) {
+        const target = step.points[pointIndex];
         const { value, binding } = bindStepTarget(target, `${pointsKey}${pointIndex}]`, smoothPrevious);
+        if (value !== target && points === undefined) points = step.points.slice(0, pointIndex);
+        points?.push(value);
         if (binding.point && (Array.isArray(target) || !('relative' in target))) smoothPrevious = binding.point;
-        return value;
-      });
+      }
       previous = smoothPrevious;
       deferRelative = true;
-      out.push({ ...step, points });
+      pushStep(index, step, points === undefined ? step : { ...step, points });
       continue;
     }
 
@@ -104,18 +117,18 @@ const bindPathStepTargets = (
       const from = bindStepTarget(step.from, `${childrenKey},${index},"from"]`).value;
       const to = bindStepTarget(step.to, `${childrenKey},${index},"to"]`).value;
       deferRelative = true;
-      out.push({ ...step, from, to });
+      pushStep(index, step, from === step.from && to === step.to ? step : { ...step, from, to });
       continue;
     }
 
     const { value, binding } = bindStepTarget(step.to, `${childrenKey},${index},"to"]`);
-    out.push({ ...step, to: value });
+    pushStep(index, step, value === step.to ? step : { ...step, to: value });
     if (Array.isArray(step.to) || !('relative' in step.to)) {
       if (binding.point) previous = binding.point;
     }
   }
 
-  return out;
+  return out ?? steps;
 };
 
 /** 将缓存中已归一化的目标应用到当前步骤，保留当前标签及其余属性 */
@@ -126,58 +139,80 @@ const restorePathStepTargets = (
 ): Array<CanonicalPathStep> => {
   if (!targetMap.size) return steps;
   const childrenKey = encodePropertyPath([...prefix, 'children']).slice(0, -1);
-  return steps.map((step, index) => {
+  let out: Array<CanonicalPathStep> | undefined;
+
+  for (let index = 0; index < steps.length; index += 1) {
+    const step = steps[index];
     const targetAt = (field: string, target: IRTarget, pointIndex?: number): IRTarget => {
       const key = `${childrenKey},${index},"${field}"${pointIndex === undefined ? '' : ',' + pointIndex}]`;
       return targetMap.get(key)?.target ?? target;
     };
+    let next: CanonicalPathStep = step;
     switch (step.kind) {
       case 'cycle':
       case 'circlePath':
       case 'ellipsePath':
-        return step;
+        break;
       case 'arc':
-        return step.center === undefined ? step : { ...step, center: targetAt('center', step.center) };
-      case 'smooth':
-        return { ...step, points: step.points.map((target, pointIndex) => targetAt('points', target, pointIndex)) };
-      case 'rectangle':
-        return { ...step, from: targetAt('from', step.from), to: targetAt('to', step.to) };
-      case 'axis-line':
-        return { ...step, to: targetAt('to', step.to) as typeof step.to };
+        if (step.center !== undefined) {
+          const center = targetAt('center', step.center);
+          if (center !== step.center) next = { ...step, center };
+        }
+        break;
+      case 'smooth': {
+        let points: Array<IRTarget> | undefined;
+        for (let pointIndex = 0; pointIndex < step.points.length; pointIndex += 1) {
+          const target = step.points[pointIndex];
+          const resolved = targetAt('points', target, pointIndex);
+          if (resolved !== target && points === undefined) points = step.points.slice(0, pointIndex);
+          points?.push(resolved);
+        }
+        if (points !== undefined) next = { ...step, points };
+        break;
+      }
+      case 'rectangle': {
+        const from = targetAt('from', step.from);
+        const to = targetAt('to', step.to);
+        if (from !== step.from || to !== step.to) next = { ...step, from, to };
+        break;
+      }
+      case 'axis-line': {
+        const to = targetAt('to', step.to);
+        if (to !== step.to && (Array.isArray(to) || 'id' in to)) next = { ...step, to };
+        break;
+      }
       default: {
         const to = targetAt('to', step.to);
-        return to === step.to ? step : { ...step, to };
+        if (to !== step.to) next = { ...step, to };
+        break;
       }
     }
-  });
+    if (next !== step && out === undefined) out = steps.slice(0, index);
+    out?.push(next);
+  }
+  return out ?? steps;
 };
 
 /** 在布局引用就绪后绑定路径目标，不重复解析样式和默认值 */
 export const bindPathTargets = (
   resolution: PathResolution,
-  context: Partial<Pick<PathCompileContext, 'scopeChain' | 'targetResolver'>>,
+  context: PathTargetBindingContext,
   prepared?: ReadonlyMap<string, TargetResolution>,
 ): BoundPathResolution => {
-  if (prepared !== undefined)
+  const { canonicalPath, irPath } = resolution;
+  if (prepared !== undefined) {
+    const children = restorePathStepTargets(canonicalPath.children, prepared, irPath);
     return {
       ...resolution,
-      canonicalPath:
-        resolution.canonicalPath.children === undefined
-          ? resolution.canonicalPath
-          : {
-              ...resolution.canonicalPath,
-              children: restorePathStepTargets(resolution.canonicalPath.children, prepared, resolution.irPath),
-            },
+      canonicalPath: children === canonicalPath.children ? canonicalPath : { ...canonicalPath, children },
       targetMap: prepared,
     };
+  }
   const targetMap = new Map<string, TargetResolution>();
-  const children =
-    resolution.canonicalPath.children === undefined
-      ? undefined
-      : bindPathStepTargets(resolution.canonicalPath.children, context, targetMap, resolution.irPath);
+  const children = bindPathStepTargets(canonicalPath.children, context, targetMap, irPath);
   return {
     ...resolution,
-    canonicalPath: children === undefined ? resolution.canonicalPath : { ...resolution.canonicalPath, children },
+    canonicalPath: children === canonicalPath.children ? canonicalPath : { ...canonicalPath, children },
     targetMap,
   };
 };

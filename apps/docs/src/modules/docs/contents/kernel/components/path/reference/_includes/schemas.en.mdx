@@ -1,4 +1,4 @@
-This page contains drawing-owned input contracts. `PathSchema` is a dual-track union: the built-in stroke branch (`StrokePathSchema`, omitted `kind` or `kind: 'stroke'`) requires valid `children` (at least two steps or a single self-contained `rectangle` step) and forbids `kindOptions`; the custom branch (`CustomPathSchema`) requires a non-`'stroke'` `kind` and accepts `kindOptions`, validated at compile time by the registered definition. Custom path definitions can extend the shared host base `PathBaseSchema`.
+This page contains drawing-owned input contracts. `PathSchema` describes a path primitive and requires valid `children` (at least two steps or a single self-contained `rectangle` step).
 
 Vanilla normalizes `way` into steps. `arrow` and `marks` share the same structure in authoring APIs and persistent IR. `ArrowDetailSchema` supplies shared arrow defaults.
 

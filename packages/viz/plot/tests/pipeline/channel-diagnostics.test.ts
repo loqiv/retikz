@@ -394,7 +394,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
     });
   });
 
-  describe('Node / Path / Ribbon 视觉通道回退与图例不变式（TC-06、TC-07）', () => {
+  describe('Node / Path 视觉通道回退与图例不变式（TC-06、TC-07）', () => {
     it('TC-06: Node 通道（含 size 负值/缺测与三类 opacity 因子）回退 properties 且不污染 descriptor/legend', () => {
       const makePointSpec = (withFallbackProps: boolean) =>
         makeSpec(
@@ -455,7 +455,7 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       );
     });
 
-    it('TC-07: Path 外观回退、series+color 忽略 null 恒定校验与 Ribbon 宽度回退/跳过', () => {
+    it('TC-07: Path 外观回退、series+color 忽略 null 恒定校验', () => {
       // (a) Path 代表行脏值回退 properties
       const pathSpec = makeSpec([
         {
@@ -503,67 +503,6 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
           { x: 5, y: 5, s: 'S1', c: 'blue' },
         ]),
       ).toThrow(/not constant within series/i);
-
-      // (c) Ribbon（LinkMark）：有固定宽度时回退 fixed / taper；无固定宽度且该行非法时记录告警并跳过该丝带段
-      const ribbonFallbackSpec = makeSpec([
-        {
-          type: 'link',
-          encodings: {
-            from: { x: { field: 'x' }, y: { field: 'y' } },
-            to: { x: { value: 5 }, y: { value: 5 } },
-            ribbon: { width: 'w' },
-          },
-          properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 8 } } },
-        },
-      ]);
-      const ribbonFallback = lowerOf(ribbonFallbackSpec, [{ x: 0, y: 0, w: -2 }]);
-      expect(collectPaths(ribbonFallback.child)[0]).toMatchObject({
-        kind: 'ribbon',
-        kindOptions: { width: { kind: 'fixed', value: 8 } },
-      });
-      expect(ribbonFallback.warnings).toEqual([
-        expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'ribbon.width', count: 1 }),
-      ]);
-
-      const ribbonTaperFallbackSpec = makeSpec([
-        {
-          type: 'link',
-          encodings: {
-            from: { x: { field: 'x' }, y: { field: 'y' } },
-            to: { x: { value: 5 }, y: { value: 5 } },
-            ribbon: { width: 'w', endWidth: 'ew' },
-          },
-          properties: { kind: 'ribbon', ribbon: { width: { kind: 'taper', start: 10, end: 2 } } },
-        },
-      ]);
-      const ribbonTaperFallback = lowerOf(ribbonTaperFallbackSpec, [{ x: 0, y: 0, w: null, ew: -1 }]);
-      expect(collectPaths(ribbonTaperFallback.child)[0]).toMatchObject({
-        kind: 'ribbon',
-        kindOptions: { width: { kind: 'taper', start: 10, end: 2 } },
-      });
-      expect(ribbonTaperFallback.warnings).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'ribbon.width', count: 1 }),
-          expect.objectContaining({ code: PlotWarningCode.InvalidChannelValue, channel: 'ribbon.endWidth', count: 1 }),
-        ]),
-      );
-
-      const ribbonOnlyBindingSpec = makeSpec([
-        {
-          type: 'link',
-          encodings: {
-            from: { x: { field: 'x' }, y: { field: 'y' } },
-            to: { x: { value: 5 }, y: { value: 5 } },
-            ribbon: { width: 'w' },
-          },
-          properties: { kind: 'ribbon' },
-        },
-      ]);
-      const ribbonSkipped = lowerOf(ribbonOnlyBindingSpec, [{ x: 0, y: 0, w: null }]);
-      expect(collectPaths(ribbonSkipped.child)).toHaveLength(0);
-      expect(ribbonSkipped.warnings).toEqual([
-        expect.objectContaining({ code: PlotWarningCode.MissingChannelValue, channel: 'ribbon.width', count: 1 }),
-      ]);
     });
   });
 
@@ -1021,38 +960,6 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
         warnings: [PlotWarningCode.MissingChannelValue],
       });
       expect(b02Res.warnings).toEqual([]);
-
-      // B-03 & TC-02 细分：命名 ribbon.width 比例尺 range: [-1, 2] 静态报错；未知比例尺与不支持宿主均报错
-      const ribbonBadScaleSpec = makeSpec(
-        [
-          {
-            type: 'link',
-            encodings: {
-              from: { x: { field: 'x' }, y: { field: 'y' } },
-              to: { x: { value: 5 }, y: { value: 6 } },
-              ribbon: { width: { field: 'w', scale: 'rw' } },
-            },
-            properties: { kind: 'ribbon' },
-          },
-        ],
-        {
-          scales: [
-            { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
-            { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
-            { type: 'linear', name: 'rw', domain: [0, 10], range: [-1, 2] },
-          ],
-        },
-      );
-      expect(() =>
-        lowerOf(
-          ribbonBadScaleSpec,
-          [
-            { x: 1, y: 2, w: 3 },
-            { x: 5, y: 6, w: 7 },
-          ],
-          { warnings: [] },
-        ),
-      ).toThrow(/out-of-range|ribbon\.width/i);
 
       const unknownScaleSpec = makeSpec([
         {
@@ -1523,45 +1430,6 @@ describe('ADR-033 通道数据异常诊断与回退契约', () => {
       expect(opacityWarning).toBeDefined();
       expect(opacityWarning?.count).toBe(2);
       expect(opacityWarning?.sampleRowIndices).toEqual([0, 3]);
-    });
-
-    it('Ribbon 无有效宽度时先于标签与视觉通道求值短路跳过，不触发 label/stroke 告警或 patch 副作用', () => {
-      let labelWriterCalls = 0;
-      const probeLabelChannel = defineChannel<string>({
-        channel: 'probeLabel',
-        bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'string' ? (ctx.read(row) as string) : undefined) }),
-      });
-      const probeLabelPatch = defineMarkLower({
-        name: 'probe-ribbon-label-patch',
-        mode: 'patch',
-        marks: ['link'],
-        patch: {
-          pathLabel: (_label, ctx) => {
-            ctx.labelChannel(ctx.labelIndex, 'probeLabel');
-            labelWriterCalls += 1;
-          },
-        },
-      });
-      const spec = makeSpec([
-        {
-          type: 'link',
-          lower: 'probe-ribbon-label-patch',
-          encodings: {
-            from: { x: { field: 'x' }, y: { field: 'y' } },
-            to: { x: { value: 5 }, y: { value: 5 } },
-            ribbon: { width: 'w' },
-            stroke: 'badStroke',
-            label: { text: 'badLabel', channels: { probeLabel: 'tag' } },
-          },
-          properties: { kind: 'ribbon' },
-        },
-      ]);
-      const result = lowerOf(spec, [{ x: 0, y: 0, w: null, badStroke: null, badLabel: null, tag: 'hi' }], {
-        definitions: { channels: [probeLabelChannel], markLowers: [probeLabelPatch] },
-      });
-      expect(collectPaths(result.child)).toHaveLength(0);
-      expect(labelWriterCalls).toBe(0);
-      expect(result.warnings.map(warning => warning.channel)).toEqual(['ribbon.width']);
     });
 
     it('Core Composite 桥接自定义图元通道与自定义标签通道告警路径时保留完整 channels 键名', () => {

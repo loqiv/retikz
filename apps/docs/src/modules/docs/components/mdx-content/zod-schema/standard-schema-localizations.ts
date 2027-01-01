@@ -999,3 +999,80 @@ standardSchemaLocalizations.BlockSectionSchema = {
     footnote: '显示在分区底部的补充脚注文字',
   },
 };
+
+standardSchemaLocalizations.RibbonStartSchema = {
+  description: '流带起点：支持 [x, y] 坐标简写或包含宽度、切线、截口方向与断面的对象配置',
+  descriptions: {},
+};
+
+standardSchemaLocalizations.RibbonEndSchema = {
+  description: '流带终点：支持 [x, y] 坐标简写或包含宽度、切线、截口方向、断面与末段入段曲线的对象配置',
+  descriptions: {},
+};
+
+standardSchemaLocalizations.RibbonViaSchema = {
+  description: '流带起止点之间的可选中间经由点，支持 [x, y] 简写或覆写入段曲线与张力',
+  descriptions: {},
+};
+
+standardSchemaLocalizations.RibbonCapSchema = {
+  description: '端面断面轮廓：支持无参字符串简写或带参判别联合对象（arc 互斥支持 center / bulge / radius）',
+  descriptions: {},
+};
+
+standardSchemaLocalizations.RibbonLabelSchema = {
+  description: '流带附着标签：严格区分为沿带带内、沿带外侧与端点支撑线三个互斥分支',
+  descriptions: {},
+};
+
+standardSchemaLocalizations.RibbonWidthSchema = {
+  description: '流带全局带宽：支持常宽数值简写（默认 24）或含默认宽、弧长停靠点与插值方式的配置对象',
+  descriptions: {},
+};
+
+standardSchemaLocalizations.RibbonWidthStopSchema = {
+  description: '按全带归一化弧长定位的宽度控制点',
+  descriptions: {
+    offset: '距起点的全带归一化弧长比例（[0, 1]），需严格递增',
+    width: '该弧长处的总带宽（允许为 0 表示束腰收敛）',
+  },
+};
+
+standardSchemaLocalizations.RibbonSchema = {
+  description: '沿局部笛卡尔坐标分段骨架展开的变宽流带复合图元',
+  descriptions: {
+    id: '可选引用 id；非纯绘制时注册到父级命名空间',
+    class: '应用于流带宿主作用域的样式类名',
+    key: '同级子项协调身份，缺省时使用字符串索引',
+    meta: 'JSON provenance 元数据；透传到 Scene，编译器与 renderer 不解释',
+    paintOnly: '仅绘制流带而不参与命名发布或布局贡献',
+    pointerEvents: '禁用流带子树命中，独立于布局',
+    animations: '作用于流带宿主作用域整体的声明式动画 track',
+    zIndex: '流带整体在同级 children 中的栈序',
+    rotate: '围绕流带轮廓包围盒中心的顺时针旋转角度（度）',
+    scale: '围绕流带轮廓包围盒中心的缩放比例',
+    namespace: 'Standard 复合组件命名空间',
+    type: '流带复合图元类型标识（ribbon）',
+    start: '流带起点坐标简写或包含宽度、切线、截口方向与断面的完整起点配置',
+    end: '流带终点坐标简写或包含宽度、切线、截口方向、断面与末段入段曲线的完整终点配置',
+    via: '起止点之间可选的中间经由点列表；省略时从 start 直接连到 end',
+    curve: '未单独覆盖入段曲线时的默认连接方式（line、s-curve、smooth 或 chord）',
+    tension: '全局曲线张力（s-curve 默认 0.5，chord 默认 2/3，smooth 默认 1）',
+    focus: '和弦曲线的收敛焦点；省略时若两端共用同一圆心型圆弧断面则自动推断',
+    width: '全局带宽（默认 24），支持数值简写或 { value?, stops?, interpolation? } 进阶配置；可由端点局部 width 覆写',
+    align: '带宽相对前进方向中心线的分配方式（center、left 或 right）',
+    crossSection: '带宽展开方向：沿局部法向（normal）或沿首尾端面轴插值（section）',
+    label: '单个或多个附着于带内、带外侧边或端面支撑线上的标签',
+    style: '流带填充与描边样式；fill 默认继承主题主色，stroke 默认 none',
+    ...Object.fromEntries(
+      Object.entries(standardStrokeDescriptions)
+        .filter(([key]) => key !== 'zIndex')
+        .map(([key, value]) => [`style.${key}`, value]),
+    ),
+    'style.fill': '流带闭合轮廓的填充画笔',
+    'style.shadow': '流带的投影，可使用预设或显式阴影对象',
+    'style.blendMode': '与下方内容的混合模式；省略时为正常叠加',
+    'style.fillRule': '闭合轮廓的填充规则：nonzero 或 evenodd',
+    strokeSides: '描边范围：描绘完整闭合轮廓（all）、仅描绘两条开放侧边（edges）或仅描绘首尾两端帽（caps）',
+  },
+};

@@ -1,14 +1,12 @@
-import type { IRChild, IRPathBase, IRPathStyle, IRScene, PathLayoutPart } from '@retikz/core';
-import { definePath, defineTheme, PathStyleSchema } from '@retikz/core';
+import type { IRChild, IRPath, IRPathStyle, IRScene } from '@retikz/core';
+import { defineTheme } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
-import { literal, strictObject } from 'zod';
-import type { infer as ZodInfer } from 'zod';
 
 import { ReconcilerMode, SceneReconciler } from '../../src';
 import { compileTestResult } from '../helpers/compilation';
 import { flattenPrims } from '../helpers/flatten';
 
-const line: IRPathBase = {
+const line: IRPath = {
   type: 'path',
   children: [
     { type: 'step', kind: 'move', to: [0, 0] },
@@ -159,24 +157,6 @@ describe('样式级联与语义标签载体', () => {
   });
 });
 
-const plateSchema = strictObject({ type: literal('path'), kind: literal('plate'), style: PathStyleSchema });
-const plate = definePath<ZodInfer<typeof plateSchema>, PathLayoutPart<'labels'>>({
-  name: 'plate',
-  schema: plateSchema,
-  layout: context => {
-    const labels = context.layoutHostLabels({
-      labels: [context.resolveHostLabel({ text: 'caption' })],
-      samples: [{ point: [20, 0], tangent: [1, 0] }],
-      sourcePath: ['caption'],
-    });
-    return { boundsPoints: labels.boundsPoints, outputInput: labels };
-  },
-  emit: (context, labels) => [
-    { type: 'rect', x: 0, y: 0, width: 40, height: 20, stroke: context.appearance.isStrokeEnabled ? 'red' : 'none' },
-    ...context.emitPart(labels),
-  ],
-});
-
 it.each<{
   source: string;
   global?: IRPathStyle;
@@ -184,54 +164,53 @@ it.each<{
   zone?: IRPathStyle;
   own?: IRPathStyle;
   inline?: IRPathStyle;
-  enabled: boolean;
+  expected: string;
 }>([
-  { source: '内置线宽', enabled: false },
-  { source: '主题线宽', global: { strokeWidth: 4 }, enabled: false },
-  { source: '作用域线宽', local: { strokeWidth: 4 }, enabled: false },
-  { source: '作用域类线宽', zone: { strokeWidth: 4 }, enabled: false },
-  { source: '路径类线宽', own: { strokeWidth: 4 }, enabled: true },
-  { source: '行内线宽', inline: { strokeWidth: 4 }, enabled: true },
-  { source: '主题描边', global: { stroke: 'blue' }, enabled: true },
-  { source: '作用域描边', local: { stroke: 'blue' }, enabled: true },
-  { source: '作用域类描边', zone: { stroke: 'blue' }, enabled: true },
-  { source: '路径类描边', own: { stroke: 'blue' }, enabled: true },
-  { source: '行内描边', inline: { stroke: 'blue' }, enabled: true },
-  { source: '类禁用描边', own: { stroke: 'none' }, inline: { strokeWidth: 4 }, enabled: false },
-  { source: '继承禁用描边', zone: { stroke: 'none' }, own: { strokeWidth: 4 }, enabled: false },
-  { source: '行内禁用描边', own: { stroke: 'blue' }, inline: { stroke: 'none' }, enabled: false },
-])('严格自定义路径按 $source 决定描边并在回调中读取类标签样式', ({ global, local, zone, own, inline, enabled }) => {
-  const { scene } = compileTestResult(
-    {
-      type: 'scene',
-      version: 1,
-      theme: {
-        defaults: { path: { style: global } },
-        classes: {
-          zone: { path: { style: zone } },
-          plate: { path: { style: own, label: { font: { size: 22 }, textColor: '#123456' } } },
-        },
+  { source: '内置线宽', expected: '#09090b' },
+  { source: '主题线宽', global: { strokeWidth: 4 }, expected: '#09090b' },
+  { source: '作用域线宽', local: { strokeWidth: 4 }, expected: '#09090b' },
+  { source: '作用域类线宽', zone: { strokeWidth: 4 }, expected: '#09090b' },
+  { source: '路径类线宽', own: { strokeWidth: 4 }, expected: '#09090b' },
+  { source: '行内线宽', inline: { strokeWidth: 4 }, expected: '#09090b' },
+  { source: '主题描边', global: { stroke: 'blue' }, expected: 'blue' },
+  { source: '作用域描边', local: { stroke: 'blue' }, expected: 'blue' },
+  { source: '作用域类描边', zone: { stroke: 'blue' }, expected: 'blue' },
+  { source: '路径类描边', own: { stroke: 'blue' }, expected: 'blue' },
+  { source: '行内描边', inline: { stroke: 'blue' }, expected: 'blue' },
+  { source: '类禁用描边', own: { stroke: 'none' }, inline: { strokeWidth: 4 }, expected: 'none' },
+  { source: '继承禁用描边', zone: { stroke: 'none' }, own: { strokeWidth: 4 }, expected: 'none' },
+  { source: '行内禁用描边', own: { stroke: 'blue' }, inline: { stroke: 'none' }, expected: 'none' },
+])('路径按 $source 决定描边并读取类标签样式', ({ global, local, zone, own, inline, expected }) => {
+  const { scene } = compileTestResult({
+    type: 'scene',
+    version: 1,
+    theme: {
+      defaults: { path: { style: global } },
+      classes: {
+        zone: { path: { style: zone } },
+        plate: { path: { style: own, label: { font: { size: 22 }, textColor: '#123456' } } },
       },
-      children: [
-        {
-          type: 'scope',
-          class: 'zone',
-          defaults: { path: { style: local } },
-          children: [{ type: 'path', kind: 'plate', class: ['plate', 'tag'], style: inline }],
-        },
-      ],
     },
-    { paths: [plate] },
-  );
+    children: [
+      {
+        type: 'scope',
+        class: 'zone',
+        defaults: { path: { style: local } },
+        children: [{ ...line, label: { text: 'caption' }, class: ['plate', 'tag'], style: inline }],
+      },
+    ],
+  });
   const all = flattenPrims(scene.primitives);
-  expect(all.find(p => p.type === 'rect')).toMatchObject({
+  expect(all.find(p => p.type === 'path')).toMatchObject({
     classes: ['plate', 'tag'],
-    stroke: enabled ? 'red' : 'none',
+    stroke: expected,
+    strokeWidth:
+      inline?.strokeWidth ?? own?.strokeWidth ?? local?.strokeWidth ?? zone?.strokeWidth ?? global?.strokeWidth ?? 1,
   });
   expect(all.find(p => p.type === 'text')).toMatchObject({ fontSize: 22, fill: '#123456' });
 });
 
-it('自定义路径标签的类级联变化时，去重后标签相同也要重新布局', () => {
+it('路径标签的类级联变化时，去重后标签相同也要重新布局', () => {
   const source = (classes: Array<string>): IRScene => ({
     type: 'scene',
     version: 1,
@@ -241,10 +220,9 @@ it('自定义路径标签的类级联变化时，去重后标签相同也要重�
         b: { path: { label: { font: { size: 24 } } } },
       },
     },
-    children: [{ type: 'path', kind: 'plate', class: classes }],
+    children: [{ ...line, label: { text: 'caption' }, class: classes }],
   });
-  const options = { paths: [plate] };
-  const session = new SceneReconciler(options, { mode: ReconcilerMode.Incremental });
+  const session = new SceneReconciler({}, { mode: ReconcilerMode.Incremental });
   try {
     const first = session.mount(source(['a', 'b'])).compilation.result;
     expect(flattenPrims(first.scene.primitives).find(p => p.type === 'text')?.fontSize).toBe(24);
@@ -258,7 +236,7 @@ it('自定义路径标签的类级联变化时，去重后标签相同也要重�
         },
       ],
     }).compilation.result;
-    expect(result).toEqual(compileTestResult(next, options));
+    expect(result).toEqual(compileTestResult(next));
     expect(flattenPrims(result.scene.primitives).find(p => p.type === 'text')?.fontSize).toBe(14);
   } finally {
     session.dispose();
