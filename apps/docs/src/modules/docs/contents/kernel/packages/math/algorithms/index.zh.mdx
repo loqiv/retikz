@@ -130,7 +130,7 @@ $$
 
 `curve.parameterAtDistance` 适合**偶尔查一两次**；但如果一条贝塞尔或椭圆弧要反复查询几十个标签、刻度或动画帧位置，每次都从头跑折线近似 + 二分既重复又不划算。
 
-模块 <ApiSourceLink label="curveMetrics" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={221}>`curveMetrics`</ApiSourceLink> 提供“**一次准备、多次无状态精确查询**”的方案：
+模块 <ApiSourceLink label="curveMetrics" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={291}>`curveMetrics`</ApiSourceLink> 提供“**一次准备、多次无状态精确查询**”的方案：
 
 - **构建模型**：调用 `curveMetrics.prepare(segment)` 返回只读的 <ApiSourceLink label="CurveLengthModel" path="packages/kernel/math/src/algorithms/curve-metrics.ts" startLine={6}>`CurveLengthModel`</ApiSourceLink>（`{ segment, parameters, distances, length, tolerance }`）。直线和圆弧直接解析出总长；贝塞尔和椭圆弧使用**自适应 5 点 Gauss 求积**细分出单调递增的 `(parameters, distances)` 查找表。输入非有限或超出细分预算（最多 65536 个边界、深度 24）时返回 `null`。
 - **正查前缀弧长**：调用 `curveMetrics.distanceAt(model, parameter)` 先二分定位所属小区间，再仅在命中区间内做一次 5 点 Gauss 局部积分；`parameter` 越界时自动夹紧到 `[0, 1]`（分别返回 `0` 与 `model.length`）。

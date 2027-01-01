@@ -96,4 +96,24 @@ describe('可复用曲线长度模型', () => {
       expect(curve.sampleAt(segment, parameter).point.every(Number.isFinite)).toBe(true);
     }
   });
+
+  it('带保护牛顿反解在区间内部与接近零速率点均保持单调且与 distanceAt 互逆', () => {
+    const segments: Array<CurveSegment> = [
+      { kind: 'cubicBezier', from: [0, 0], control1: [120, 0], control2: [60, 120], to: [180, 120] },
+      { kind: 'cubicBezier', from: [0, 0], control1: [50, 0], control2: [50, 0], to: [100, 0] },
+      { kind: 'quadraticBezier', from: [0, 0], control: [40, 90], to: [120, 20] },
+    ];
+    for (const segment of segments) {
+      const model = curveMetrics.prepare(segment);
+      if (model === null) throw new Error('Expected model');
+      let previous = -1;
+      for (const fraction of [0, 0.01, 0.13, 0.37, 0.5, 0.68, 0.91, 0.99, 1]) {
+        const target = model.length * fraction;
+        const parameter = curveMetrics.parameterAt(model, target);
+        expect(parameter).toBeGreaterThanOrEqual(previous);
+        expect(Math.abs(curveMetrics.distanceAt(model, parameter) - target)).toBeLessThanOrEqual(model.tolerance);
+        previous = parameter;
+      }
+    }
+  });
 });
