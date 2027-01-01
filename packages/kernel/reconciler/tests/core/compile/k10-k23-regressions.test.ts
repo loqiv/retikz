@@ -1,10 +1,8 @@
 import type { GroupPrimitive, IRScene, PathCommand, PathPrimitive, ScenePrimitive } from '@retikz/core';
-import { definePath, PathBaseSchema, SceneSchema } from '@retikz/core';
+import { SceneSchema } from '@retikz/core';
 import { describe, expect, it, vi } from 'vitest';
-import { string } from 'zod';
 
 import { boundaryKey } from '../../../../core/src/resolve';
-import { SceneReconciler } from '../../../src';
 import { createCachedTextMeasurer } from '../../../src/execute/runtime/text-cache';
 import { compileTestResult } from '../../helpers/compilation';
 
@@ -508,123 +506,6 @@ describe('K10–K23 编译与解析回归测试', () => {
       const textPrim = flattenPrimitives(result.primitives).find(p => p.type === 'text');
       // 按弧长中点在 x=55；若被 schema 提前填成 step 则会落在第一个转折点 x=10
       expect(textPrim?.type === 'text' ? textPrim.x : undefined).toBeCloseTo(55, 1);
-    });
-  });
-
-  describe('K19：自定义 PathDefinition 保留原始扩展字段', () => {
-    it('自定义路径在顶层扩展字段上的 opacity:string 不被内部样式展开污染', () => {
-      let receivedPath: unknown;
-      const customPath = definePath({
-        name: 'custom-opacity',
-        schema: PathBaseSchema.extend({ opacity: string() }),
-        layout: () => ({
-          boundsPoints: [
-            [0, 0],
-            [20, 0],
-          ],
-          outputInput: undefined,
-        }),
-        emit: ctx => {
-          receivedPath = ctx.path;
-          return [
-            {
-              type: 'path',
-              commands: [
-                { kind: 'move', to: [0, 0] },
-                { kind: 'line', to: [20, 0] },
-              ],
-              stroke: '#000',
-            },
-          ];
-        },
-      });
-
-      const scene = {
-        version: 1,
-        type: 'scene',
-        children: [
-          {
-            type: 'path',
-            kind: 'custom-opacity',
-            opacity: 'half',
-            style: { stroke: '#111', opacity: 0.5 },
-            children: [
-              { type: 'step', kind: 'move', to: [0, 0] },
-              { type: 'step', kind: 'line', to: [20, 0] },
-            ],
-          },
-        ],
-      } as unknown as IRScene;
-
-      compileTestResult(scene, { paths: [customPath] });
-      expect(receivedPath).toBeDefined();
-      expect((receivedPath as Record<string, unknown>).opacity).toBe('half');
-    });
-
-    it('增量协调中仅修改自定义路径扩展载荷字段时不会复用过期输出', () => {
-      const customPath = definePath({
-        name: 'custom-color-token',
-        schema: PathBaseSchema.extend({ opacity: string() }),
-        layout: () => ({
-          boundsPoints: [
-            [0, 0],
-            [20, 0],
-          ],
-          outputInput: undefined,
-        }),
-        emit: ctx => {
-          const token = (ctx.path as unknown as { opacity: string }).opacity;
-          return [
-            {
-              type: 'path',
-              commands: [
-                { kind: 'move', to: [0, 0] },
-                { kind: 'line', to: [20, 0] },
-              ],
-              stroke: token === 'half' ? '#111111' : '#222222',
-            },
-          ];
-        },
-      });
-
-      const makeScene = (opacity: string) =>
-        ({
-          version: 1,
-          type: 'scene',
-          children: [
-            {
-              type: 'path',
-              key: 'p1',
-              kind: 'custom-color-token',
-              opacity,
-              children: [
-                { type: 'step', kind: 'move', to: [0, 0] },
-                { type: 'step', kind: 'line', to: [20, 0] },
-              ],
-            },
-          ],
-        }) as unknown as IRScene;
-
-      const reconciler = new SceneReconciler({ paths: [customPath] }, { mode: 'incremental' });
-      try {
-        const first = reconciler.mount(makeScene('half')).compilation.result.scene;
-        const firstPath = flattenPrimitives(first.primitives).find((p): p is PathPrimitive => p.type === 'path');
-        expect(firstPath?.stroke).toBe('#111111');
-
-        const second = reconciler.update({
-          patched: [
-            {
-              kind: 'update',
-              target: { kind: 'child', scopeId: reconciler.getScopeId(), index: 0 },
-              input: makeScene('full').children[0],
-            },
-          ],
-        }).compilation.result.scene;
-        const secondPath = flattenPrimitives(second.primitives).find((p): p is PathPrimitive => p.type === 'path');
-        expect(secondPath?.stroke).toBe('#222222');
-      } finally {
-        reconciler.dispose();
-      }
     });
   });
 

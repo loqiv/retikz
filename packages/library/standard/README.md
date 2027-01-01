@@ -29,6 +29,6 @@ import { createGrid, gridDefinition } from '@retikz/standard/presentation';
 
 Imports do not mutate a global registry. Pass the selected `Definition` or `*ProviderContribution` values explicitly through Core compile options.
 
-Optional node shapes, arrows, boundaries, marks, clips, patterns, ribbons, and animation presets are provided by `@retikz/extension`.
+Optional node shapes, arrows, boundaries, marks, clips, patterns, and animation presets are provided by `@retikz/extension`.
 
 See the [Standard documentation](https://pionpill.github.io/retikz/library/standard) for components, persisted IR, and direct-definition loading examples.

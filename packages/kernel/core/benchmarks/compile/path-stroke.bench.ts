@@ -1,15 +1,9 @@
-import { bindPathTargets } from '@retikz/core';
+import { bindPathTargets, layoutPath } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
-import { emitStrokePath } from '../../src/compile/path/stroke/emit';
-import { layoutStrokePath } from '../../src/compile/path/stroke/layout';
-import {
-  createPathBenchmarkFixture,
-  createPathBenchmarkStroke,
-  verifyPathBenchmarkFixture,
-  verifyPathBenchmarkResult,
-} from '../_path-workloads';
+import { emitPath } from '../../src/compile/path';
+import { createPathBenchmarkFixture, verifyPathBenchmarkFixture, verifyPathBenchmarkResult } from '../_path-workloads';
 
 for (const scale of [16, 1024] as const) {
   defineBenchmark(
@@ -38,20 +32,22 @@ for (const scale of [16, 1024] as const) {
 defineBenchmark(
   {
     id: 'compile/path/stroke-layout/1024',
-    dimensions: ['独立stroke布局', '绑定已准备 · 16标签/16标记/双端箭头', '1024步骤'],
+    dimensions: ['独立路径布局', '绑定已准备 · 16标签/16标记/双端箭头', '1024步骤'],
   },
   () => {
-    const { fixture, resolution, context } = createPathBenchmarkStroke();
+    const fixture = createPathBenchmarkFixture('combined', 1024);
+    const { resolution, context, expected } = fixture;
     verifyPathBenchmarkFixture(fixture);
-    const before = JSON.stringify({ canon: resolution.canonicalPath, targets: [...resolution.targetMap] });
+    const before = JSON.stringify({ canon: resolution.canonicalPath, targets: [...expected.targetMap] });
     return {
-      run: () => layoutStrokePath(resolution, context),
+      run: () => layoutPath(resolution, context, { targetMap: expected.targetMap }),
       verify: result => {
-        expect(result.overall).toEqual(fixture.expected.stroke?.layout?.overall);
-        expect(result.overall?.body.kind).toBe('interrupted');
-        expect(result.overall?.labels.host).toHaveLength(16);
-        expect(result.overall?.marks).toHaveLength(16);
-        expect(JSON.stringify({ canon: resolution.canonicalPath, targets: [...resolution.targetMap] })).toBe(before);
+        expect(result.targetMap).toBe(expected.targetMap);
+        expect(result.layout).toEqual(expected.layout);
+        expect(result.layout.body?.kind).toBe('interrupted');
+        expect(result.layout.labels?.host).toHaveLength(16);
+        expect(result.layout.marks).toHaveLength(16);
+        expect(JSON.stringify({ canon: resolution.canonicalPath, targets: [...expected.targetMap] })).toBe(before);
         verifyPathBenchmarkResult(fixture, fixture.expected);
       },
     };
@@ -61,17 +57,18 @@ defineBenchmark(
 defineBenchmark(
   {
     id: 'compile/path/stroke-emit/1024',
-    dimensions: ['独立stroke绘制', '布局与资源已准备 · 16标签/16标记/双端箭头', '1024步骤'],
+    dimensions: ['独立路径绘制', '布局与资源已准备 · 16标签/16标记/双端箭头', '1024步骤'],
   },
   () => {
-    const { fixture, resolution, context } = createPathBenchmarkStroke();
+    const fixture = createPathBenchmarkFixture('combined', 1024);
+    const { resolution, context, expected } = fixture;
     verifyPathBenchmarkFixture(fixture);
-    const layout = fixture.expected.stroke!.layout!.overall!;
+    const { layout } = expected;
     const before = JSON.stringify(layout);
     return {
-      run: () => emitStrokePath(resolution, layout, context),
+      run: () => emitPath(resolution, layout, context),
       verify: result => {
-        expect(result.overall).toEqual(fixture.expected.emit);
+        expect(result.overall).toEqual(expected.emit.overall);
         expect(JSON.stringify(layout)).toBe(before);
         verifyPathBenchmarkResult(fixture, fixture.expected);
       },

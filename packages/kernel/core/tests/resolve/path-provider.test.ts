@@ -1,32 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { literal, strictObject, string } from 'zod';
 
 import {
-  definePath,
   pathLabelPositionRatioOf,
-  PathBaseSchema,
   resolveArrowRegistry,
   resolveMarkRegistry,
+  resolvePath,
   resolvePathLabelPlacement,
-  resolvePathRegistry,
+  resolvePatternRegistry,
+  RetikzCoreError,
+  RetikzCoreErrorCode,
 } from '../../src';
 import { resolvePathAnimations } from '../../src/resolve/path';
 import { mergeScopeDefaults } from '../../src/resolve/style';
-import type { IRPathBase } from '../../src/schemas';
-import { resolvePathWithBuiltinProviders, resolveStrokePathWithBuiltinProviders } from './path-helper';
+import type { IRPath } from '../../src/schemas';
+import { resolvePathWithBuiltinProviders } from './path-helper';
 
 const steps = [
   { type: 'step' as const, kind: 'move' as const, to: [0, 0] as [number, number] },
   { type: 'step' as const, kind: 'line' as const, to: [10, 0] as [number, number] },
 ];
 
-const path = (overrides: Partial<IRPathBase> = {}): IRPathBase => ({
+const path = (overrides: Partial<IRPath> = {}): IRPath => ({
   type: 'path',
   children: steps,
   ...overrides,
 });
 
-describe('解析/路径提供者绑定', () => {
+describe('解析/路径装饰绑定', () => {
+  it('缺少路径步骤数组时报告 children 的完整 IR 路径', () => {
+    const resolve = () =>
+      resolvePath({ type: 'path' } as unknown as IRPath, {
+        irPath: ['children', 2],
+        isInlineMathEnabled: false,
+        arrowRegistry: resolveArrowRegistry(),
+        patternRegistry: resolvePatternRegistry(),
+        round: value => value,
+      });
+    expect(resolve).toThrow(RetikzCoreError);
+    expect(resolve).toThrow(
+      expect.objectContaining({
+        code: RetikzCoreErrorCode.Resolve,
+        message: expect.stringContaining('children[2].children'),
+      }),
+    );
+  });
+
   it('同一路径的普通标签继承相同字号，但块与片段拥有独立字体', () => {
     const labels = resolvePathWithBuiltinProviders(path({ label: [{ text: 'A' }, { text: 'B' }] })).canonicalPath
       .label!;
@@ -40,19 +58,20 @@ describe('解析/路径提供者绑定', () => {
   });
 
   it('有效动画保留输入身份，过滤非法轨道仍逐次报告原始位置且不修改输入', () => {
-    const valid: IRPathBase = {
+    const valid: IRPath = {
       type: 'path',
+      children: steps,
       animations: [{ property: 'opacity', duration: 100, keyframes: [{ at: 0, value: 0 }] }],
     };
     const warnings: Array<{ code: string; path: ReadonlyArray<string | number> }> = [];
     const warn = (warning: { code: string; path: ReadonlyArray<string | number> }) => warnings.push(warning);
     expect(resolvePathAnimations(valid, ['children', 0], warn)).toBe(valid);
-    const mixed: IRPathBase = {
+    const mixed: IRPath = {
       ...valid,
       animations: [
         ...valid.animations!,
         { property: 'viewBox', duration: 100, keyframes: [{ at: 0, value: [0, 0, 10, 10] }] },
-      ] as unknown as IRPathBase['animations'],
+      ] as unknown as IRPath['animations'],
     };
     expect(resolvePathAnimations(mixed, ['children', 1], warn).animations).toEqual(valid.animations);
     expect(resolvePathAnimations(mixed, ['children', 1], warn).animations).toEqual(valid.animations);
@@ -61,7 +80,7 @@ describe('解析/路径提供者绑定', () => {
       ['children', 1, 'animations', 1],
       ['children', 1, 'animations', 1],
     ]);
-    expect(resolvePathAnimations({ type: 'path', animations: [] }, [], warn).animations).toBeUndefined();
+    expect(resolvePathAnimations(path({ animations: [] }), [], warn).animations).toBeUndefined();
   });
 
   it('先合并标签模式与显式几何，再补依赖模式的几何默认值', () => {
@@ -80,44 +99,6 @@ describe('解析/路径提供者绑定', () => {
     });
     expect(overridden.canonicalPath.label?.[0]).toMatchObject({ positionMode: 'step', positionGeometry: 'rounded' });
   });
-  it('绑定内置和自定义路径定义并解析一次选项', () => {
-    const custom = definePath({
-      name: 'highlight',
-      schema: PathBaseSchema.extend({
-        kind: literal('highlight'),
-        kindOptions: strictObject({ stroke: string() }),
-      }),
-      layout: () => null,
-      emit: () => [],
-    });
-    const resolution = resolvePathWithBuiltinProviders(path({ kind: 'highlight', kindOptions: { stroke: 'gold' } }), {
-      pathRegistry: resolvePathRegistry([custom]),
-    });
-
-    expect(resolution.definition.name).toBe('highlight');
-    expect(resolution.definition).toBe(custom);
-    expect(resolution.canonicalPath.kindOptions).toEqual({ stroke: 'gold' });
-    expect(resolvePathWithBuiltinProviders(path()).definition.name).toBe('stroke');
-  });
-
-  it('在自定义严格路径定义 schema 解析标签之前报告不支持的显式中断', () => {
-    const strictRibbon = definePath({
-      name: 'ribbon',
-      schema: PathBaseSchema.extend({
-        kind: literal('ribbon'),
-        label: strictObject({ text: string() }).optional(),
-      }),
-      layout: () => null,
-      emit: () => [],
-    });
-
-    expect(() =>
-      resolvePathWithBuiltinProviders(path({ kind: 'ribbon', label: { text: 'unsupported', interrupt: false } }), {
-        pathRegistry: resolvePathRegistry([strictRibbon]),
-      }),
-    ).toThrow(/label\.interrupt.*built-in stroke path/i);
-  });
-
   it('报告宿主阵列和步骤标签定位器处已填充的行程中断请求', () => {
     expect(() =>
       resolvePathWithBuiltinProviders(
@@ -126,7 +107,7 @@ describe('解析/路径提供者绑定', () => {
           style: { fill: 'gold' },
         }),
       ),
-    ).toThrow(/label\[0\]\.interrupt.*filled stroke path/i);
+    ).toThrow(/label\[0\]\.interrupt.*filled path/i);
 
     expect(() =>
       resolvePathWithBuiltinProviders(
@@ -135,7 +116,7 @@ describe('解析/路径提供者绑定', () => {
           style: { fill: 'gold' },
         }),
       ),
-    ).toThrow(/children\[1\]\.label\.interrupt.*filled stroke path/i);
+    ).toThrow(/children\[1\]\.label\.interrupt.*filled path/i);
 
     expect(
       resolvePathWithBuiltinProviders(
@@ -147,15 +128,9 @@ describe('解析/路径提供者绑定', () => {
     ).toMatchObject([{ text: { lines: [{ plainText: 'continuous' }] }, interrupt: false }]);
   });
 
-  it('通过解析器注册表诊断未知路径定义失败', () => {
-    expect(() =>
-      resolvePathWithBuiltinProviders(path({ kind: 'missing' }), { pathRegistry: resolvePathRegistry() }),
-    ).toThrow(/Unknown provider 'missing'.*available: stroke/s);
-  });
-
   it('从解析器报告未知的箭头名称', () => {
     expect(() =>
-      resolveStrokePathWithBuiltinProviders(path({ arrow: { end: { shape: 'missing-arrow' } } }), {
+      resolvePathWithBuiltinProviders(path({ arrow: { end: { shape: 'missing-arrow' } } }), {
         irPath: ['children', 0],
       }),
     ).toThrow(/Unknown provider 'missing-arrow'.*available:/s);
@@ -167,7 +142,7 @@ describe('解析/路径提供者绑定', () => {
 
     for (const shape of ['normal', 'open', 'stealth', 'openStealth', 'circle', 'openCircle']) {
       expect(() =>
-        resolveStrokePathWithBuiltinProviders(path({ arrow: { end: { shape, params: { bogus: 1 } } } }), {
+        resolvePathWithBuiltinProviders(path({ arrow: { end: { shape, params: { bogus: 1 } } } }), {
           arrowRegistry,
           irPath: ['children', 0],
         }),
@@ -176,7 +151,7 @@ describe('解析/路径提供者绑定', () => {
 
     for (const shape of ['times', 'plus', 'check', 'star', 'stealth']) {
       expect(() =>
-        resolveStrokePathWithBuiltinProviders(path({ marks: [{ shape, position: 0.5, params: { bogus: 1 } }] }), {
+        resolvePathWithBuiltinProviders(path({ marks: [{ shape, position: 0.5, params: { bogus: 1 } }] }), {
           arrowRegistry,
           markRegistry,
           irPath: ['children', 0],
@@ -194,12 +169,12 @@ describe('解析/路径提供者绑定', () => {
       emit: () => [],
     };
     const mark = { shape: 'hollowProbe', length: 12, scale: 2 };
-    const resolution = resolveStrokePathWithBuiltinProviders(path({ arrow: { end: mark } }), {
+    const resolution = resolvePathWithBuiltinProviders(path({ arrow: { end: mark } }), {
       arrowRegistry: resolveArrowRegistry([arrow]),
     });
     const resolvedMark = resolution.canonicalPath.arrow?.end;
     if (resolvedMark === undefined) throw new Error('Expected endpoint arrow');
-    const arrowResolution = resolution.stroke.arrowMap.get(resolvedMark);
+    const arrowResolution = resolution.arrowMap.get(resolvedMark);
 
     expect(arrowResolution?.definition).toBe(arrow);
     expect(arrowResolution?.mark.fill).toBe('none');
@@ -222,7 +197,7 @@ describe('解析/路径提供者绑定', () => {
     };
 
     expect(() =>
-      resolveStrokePathWithBuiltinProviders(path({ arrow: { end: { shape: arrow.name, endpointOverlap: 0 } } }), {
+      resolvePathWithBuiltinProviders(path({ arrow: { end: { shape: arrow.name, endpointOverlap: 0 } } }), {
         arrowRegistry: resolveArrowRegistry([arrow]),
       }),
     ).toThrow(/resolved visual back.*non-finite/i);
@@ -245,7 +220,7 @@ describe('继承样式后的路径中断', () => {
           scopeDefaults: mergeScopeDefaults({ path: { style: { fill: 'red' } } }),
         },
       ),
-    ).toThrow(/label\.interrupt.*filled stroke path/i);
+    ).toThrow(/label\.interrupt.*filled path/i);
   });
 });
 

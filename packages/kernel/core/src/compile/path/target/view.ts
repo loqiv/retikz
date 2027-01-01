@@ -16,7 +16,7 @@ import { evaluateBoundaryPoint, clipBoundaryPolyline, createBoundaryStore } from
 import type { PositionTargetEvaluateContext } from '../../reference';
 import { evaluatePositionTarget } from '../../reference';
 import { serializeResourceContent } from '../../resource';
-import type { PathTargetView, TargetResolution } from '../types';
+import type { PathTargetView, TargetResolution } from './types';
 
 /** 判断 target 是否为按 id 引用节点或坐标的对象目标 */
 const isNodeTarget = (t: IRTarget): t is IRNodeTarget => !Array.isArray(t) && 'id' in t;

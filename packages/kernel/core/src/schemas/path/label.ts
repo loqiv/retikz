@@ -9,7 +9,7 @@ import { buildLabelVisualStyleShape } from '../text/label';
 import { TextBlockSchema } from '../text/text';
 import { PathPositionGeometrySchema, PathPositionModeSchema } from './position';
 
-/** path-like 路径标签沿段的位置关键字 */
+/** 路径标签沿段的位置关键字 */
 export const PathLabelPosition = {
   /** 段起点 */
   AtStart: 'at-start',
@@ -27,7 +27,7 @@ export const PathLabelPosition = {
   AtEnd: 'at-end',
 } as const;
 
-/** path-like 路径标签沿段的位置关键字取值 */
+/** 路径标签沿段的位置关键字取值 */
 export type PathLabelPosition = ValueOf<typeof PathLabelPosition>;
 
 /** 附着于路径的文本标签配置 */
@@ -60,7 +60,9 @@ export const PathLabelSchema = strictObject({
     .describe('Flip upside-down sloped labels by 180° before applying side offset. Defaults to true.'),
   interrupt: boolean()
     .optional()
-    .describe('Whether this label requests a gap in a compatible host stroke. Omitted values use the host policy.'),
+    .describe(
+      'Whether this label requests a gap in the path stroke. When omitted, centered labels on unfilled paths interrupt automatically.',
+    ),
   gap: SpacingScalarSchema.optional().describe(
     'Extra clearance per side of an interrupted stroke gap (number or $spacing.*). Defaults to $spacing.sm (4).',
   ),

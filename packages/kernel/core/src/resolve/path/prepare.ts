@@ -1,14 +1,14 @@
 import type { PropertyPath } from '@retikz/foundation';
 
-import type { IRAnimationTrack, IRElementAnimationTrack, IRPathBase } from '../../schemas';
+import type { IRAnimationTrack, IRElementAnimationTrack, IRPath } from '../../schemas';
 import type { AnimationResolveContext } from '../animation';
 
 /** 筛选路径上仅元素级允许的动画轨道（不在此阶段解析 `$token`，留待 `resolvePath` 使用完整主题物化） */
 export const resolvePathAnimations = (
-  path: IRPathBase,
+  path: IRPath,
   irPath: PropertyPath,
   onWarn: AnimationResolveContext['onWarn'],
-): IRPathBase => {
+): IRPath => {
   const tracks = path.animations;
   if (tracks === undefined) return path;
 

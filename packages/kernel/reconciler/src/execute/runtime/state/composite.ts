@@ -14,16 +14,16 @@ import type {
   IRChild,
   IRClip,
   IRComposite,
-  IRPathBase,
+  IRPath,
   IRScopeProperties,
   InputLayoutChildEnvironment,
   InputPathCompilation,
   LayoutBoundsContribution,
   LayoutContribution,
   LayoutProposal,
+  PathLayoutResult,
   PathResolution,
   PreparedNodeLayout,
-  PreparedPathCompilation,
   ScenePrimitive,
   SceneResources,
   Transform,
@@ -176,12 +176,12 @@ type CachedMeasurement = {
 export class CompositeCompileState {
   /** 仅保留可核对引用且无诊断的路径布局，不能把未选资源发布到外层 */
   readonly pathLayouts = new WeakMap<
-    IRPathBase,
+    IRPath,
     {
       input: Pick<InputPathCompilation, 'irPath' | 'scopeChain' | 'scopeDefaults' | 'theme'>;
       resolution: PathResolution;
       reads: ReadonlyArray<ReferenceRead>;
-      prepared: PreparedPathCompilation;
+      prepared: PathLayoutResult;
     }
   >();
   /** 子项声明拥有的本轮布局事实，不把运行时状态附着到作者输入 */

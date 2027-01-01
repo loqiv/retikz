@@ -18,7 +18,7 @@ export type CanonicalTreeConnection = {
   /** 三段折线中间转折段的位置比例，仅在 `route` 为 `'-|-'` 或 `'|-|'` 时有效 */
   fraction?: number;
   /** 已补齐默认描边、填充与标记列表的非结构路径属性 */
-  path: Omit<IRPath, 'type' | 'id' | 'children' | 'kind' | 'kindOptions'>;
+  path: Omit<IRPath, 'type' | 'id' | 'children'>;
 };
 
 /** 解析后的规范化树节点，供子树测量与排布阶段消费 */

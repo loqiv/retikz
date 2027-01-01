@@ -1,5 +1,5 @@
-import { resolveArrowRegistry, resolvePath, resolvePathRegistry, resolvePatternRegistry } from '@retikz/core';
-import type { IRPathBase, IRStep, PathResolveContext } from '@retikz/core';
+import { resolveArrowRegistry, resolvePath, resolvePatternRegistry } from '@retikz/core';
+import type { IRPath, IRStep, PathResolveContext } from '@retikz/core';
 import { expect } from 'vitest';
 
 import { defineBenchmark } from '../../../../../scripts/benchmarks/scenario';
@@ -15,7 +15,6 @@ for (const count of [16, 1_000, 10_000]) {
       () => {
         const context: PathResolveContext = {
           isInlineMathEnabled: false,
-          pathRegistry: resolvePathRegistry(),
           arrowRegistry: resolveArrowRegistry(),
           patternRegistry: resolvePatternRegistry(),
           round: value => value,
@@ -36,17 +35,16 @@ for (const count of [16, 1_000, 10_000]) {
                   ? { label: { text: `L${index}`, position: 'midway' as const } }
                   : {}),
               }));
-        const source: IRPathBase = { type: 'path', children, style: { stroke: 'blue' } };
+        const source: IRPath = { type: 'path', children, style: { stroke: 'blue' } };
         const original = JSON.stringify(source);
         return {
           run: () => resolvePath(source, context),
           verify: result => {
             expect(result.canonicalPath.stroke).toBe('blue');
             expect(result.canonicalPath.children).toHaveLength(kind === 'smooth' ? 1 : count);
-            expect(result.definition.name).toBe('stroke');
             expect(result.canonicalPath.strokeWidth).toBe(1);
             if (kind !== 'smooth')
-              expect(result.canonicalPath.children?.at(-1)).toMatchObject({
+              expect(result.canonicalPath.children.at(-1)).toMatchObject({
                 kind: 'line',
                 to:
                   kind === 'reference'
@@ -56,13 +54,13 @@ for (const count of [16, 1_000, 10_000]) {
                       : [count - 1, 0],
               });
             if (kind === 'smooth')
-              expect(result.canonicalPath.children?.[0]).toMatchObject({
+              expect(result.canonicalPath.children[0]).toMatchObject({
                 kind: 'smooth',
                 tension: 1,
                 points: Array.from({ length: count }, (_, index) => [index, 0]),
               });
             if (kind === 'labels')
-              expect(result.canonicalPath.children?.at(-1)).toMatchObject({
+              expect(result.canonicalPath.children.at(-1)).toMatchObject({
                 label: { text: { lines: [{ plainText: `L${count - 1}` }] }, position: 0.5, distance: 4 },
               });
             expect(JSON.stringify(source)).toBe(original);

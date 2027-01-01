@@ -13,7 +13,7 @@ import {
   resolveGraphicOpacity,
 } from '../style';
 import type { TextLineColorSource } from '../text';
-import { DEFAULT_BOUNDARY_LABEL, resolveTextLineColors } from '../text';
+import { resolveTextLineColors } from '../text';
 import { resolveColorToken, resolveSpacingToken, resolveStrokeToken } from '../theme-tokens';
 import type {
   NodePrimaryColorSource,
@@ -171,14 +171,14 @@ const expandNodeLabel = (
   const normalized: NodeLabelPlacementSource = {
     ...configuration,
     text: label.text,
-    align: configuration.align ?? DEFAULT_BOUNDARY_LABEL.align,
+    align: configuration.align ?? 'middle',
     position:
       configuration.position === undefined
         ? 'top'
         : typeof configuration.position === 'object'
           ? { ...configuration.position, fraction: configuration.position.fraction ?? 0.5 }
           : configuration.position,
-    placement: configuration.placement ?? DEFAULT_BOUNDARY_LABEL.placement,
+    placement: configuration.placement ?? NodeLabelPlacement.Outside,
     distance,
   };
   if (normalized.textColor === undefined && color !== undefined) normalized.textColor = color;

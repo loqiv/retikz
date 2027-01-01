@@ -1,15 +1,7 @@
-import type { Transform } from '../../../contract';
+import type { GroupPrimitive, ScenePrimitive, TextPrimitive, Transform } from '../../../contract';
 import type { IRPosition } from '../../../schemas';
-import type { CompiledTextBlockLayout, TextLayoutContext } from '../../text';
-import type { PathCompileContext } from '../types';
-
-/** 路径标签的文字、定位和绘制共享能力 */
-export type PathLabelContext = Pick<PathCompileContext, 'measureText' | 'round' | 'registerClipPath'> & {
-  /** 公式降解与诊断能力 */
-  tex?: Pick<TextLayoutContext, 'lowerTex' | 'warn'>;
-  /** 宿主提供的侧向偏移，缺省使用标签自身距离 */
-  placement?: { sideOffset?: number };
-};
+import type { CompiledTextBlockLayout } from '../../text';
+import type { PathLabelSample } from '../geometry';
 
 /** 路径标签相对采样点的定位结果，不含文本测量明细与绘制图元 */
 export type PlacedPathLabel = {
@@ -23,8 +15,35 @@ export type PlacedPathLabel = {
   boundsPoints: Array<IRPosition>;
 };
 
-/** 路径标签排版及定位结果，不含绘制图元 */
-export type CompiledPathLabelLayout = PlacedPathLabel & {
-  /** 已排版的共享文本块 */
-  block: CompiledTextBlockLayout;
+/** 尚未放置与舍入的标签局部内容 */
+export type PathLabelContent = Array<TextPrimitive | GroupPrimitive>;
+
+/** 标签的路径放置与断口定位，不包含文本测量 */
+export type PathLabelPlacement = PlacedPathLabel & {
+  /** 需要断线或宿主定位时的逻辑路径采样 */
+  logicalSample?: PathLabelSample;
+};
+
+/** 调用方确认有效的单标签布局；null 放置表示已确定无法定位 */
+export type PreparedPathLabelLayout = {
+  /** 独立于路径位置的文本排版 */
+  measurement?: CompiledTextBlockLayout;
+  /** 当前路径上的放置 */
+  placement?: PathLabelPlacement | null;
+};
+
+/** 单标签的局部绘制与已放置图元 */
+export type PreparedPathLabelEmit = {
+  /** 原点处尚未舍入的文本/公式图元 */
+  content?: PathLabelContent;
+  /** 当前位置上的完整标签，null 表示无输出 */
+  overall?: ScenePrimitive | null;
+};
+
+/** 按源步骤与宿主声明分别排列，不按最终绘制顺序编号 */
+export type PathLabelSlots<TLabel> = {
+  /** 与 children 的步骤下标对应，非标签步骤使用空对象 */
+  steps?: Array<TLabel>;
+  /** 与宿主 label 顺序对应 */
+  host?: Array<TLabel>;
 };

@@ -4,7 +4,6 @@ import type {
   PathResolution,
   CanonicalPathArrow,
   CanonicalPathMark,
-  StrokeProviderBindings,
 } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
@@ -21,14 +20,7 @@ const PATH_PAINT_KEYS: ReadonlySet<string> = new Set([
   'fillRule',
 ]);
 
-const PATH_DEEP_COMPARE_KEYS: ReadonlySet<string> = new Set([
-  'children',
-  'label',
-  'marks',
-  'arrow',
-  'params',
-  'kindOptions',
-]);
+const PATH_DEEP_COMPARE_KEYS: ReadonlySet<string> = new Set(['children', 'label', 'marks', 'arrow']);
 
 /** 双遍历比较两个固定结构对象的自有键，避免分配临时 Set 与拼接数组 */
 const isOwnKeysEqual = (
@@ -45,7 +37,7 @@ const isOwnKeysEqual = (
   return true;
 };
 
-/** 路径 schema 可重建嵌套字段；普通属性浅比较，几何、标签与扩展参数是显式值边界 */
+/** 路径 schema 可重建嵌套字段；普通属性浅比较，几何、标签与装饰是显式值边界 */
 export const isCanonicalPathEqual = (
   previous: CanonicalPath,
   current: CanonicalPath,
@@ -67,7 +59,7 @@ export const isCanonicalPathEqual = (
       key === 'stroke'
     )
       return true;
-    // schema parse 的几何、标签、标记和扩展 params 可深层重建；其余属性不递归
+    // schema parse 的几何、标签、标记和箭头 可深层重建；其余属性不递归
     if (PATH_DEEP_COMPARE_KEYS.has(key)) {
       return isJsonStructurallyEqual(left, right);
     }
@@ -77,11 +69,11 @@ export const isCanonicalPathEqual = (
 
 /** 几何步骤不包含标签；直接读取字段，避免为每一步分配投影对象 */
 export const isPathStepGeometryEqual = (
-  previous: Array<CanonicalPathStep> | undefined,
-  current: Array<CanonicalPathStep> | undefined,
+  previous: Array<CanonicalPathStep>,
+  current: Array<CanonicalPathStep>,
 ): boolean => {
   if (previous === current) return true;
-  if (previous === undefined || current === undefined || previous.length !== current.length) return false;
+  if (previous.length !== current.length) return false;
   return previous.every((step, index) => {
     const next = current[index];
     if (step === next) return true;
@@ -106,13 +98,8 @@ export const isPathMarkContentEqual = (
 };
 
 /** 分开比较端点与 mark 槽位；Map 来自 provider 的声明顺序，不拼接数组或构造空 Map */
-export const isStrokeBindingsEqual = (
-  previous: StrokeProviderBindings | undefined,
-  current: StrokeProviderBindings | undefined,
-  marks = true,
-): boolean => {
+export const isPathBindingsEqual = (previous: PathResolution, current: PathResolution, marks = true): boolean => {
   if (previous === current) return true;
-  if (previous === undefined || current === undefined) return false;
   const isBindingsEqual = (
     left: ReadonlyMap<unknown, CanonicalPathArrow | CanonicalPathMark>,
     right: ReadonlyMap<unknown, CanonicalPathArrow | CanonicalPathMark>,
@@ -140,11 +127,7 @@ export const isStrokeBindingsEqual = (
 /** 路径能力绑定及当前完整语义的比较 */
 export const isPathResolutionEqual = (previous: PathResolution, current: PathResolution): boolean =>
   previous === current ||
-  (previous.definition === current.definition &&
-    isCanonicalPathEqual(previous.canonicalPath, current.canonicalPath) &&
-    isJsonStructurallyEqual(previous.definitionPath, current.definitionPath) &&
-    isJsonStructurallyEqual(previous.labelDefaults, current.labelDefaults) &&
-    isStrokeBindingsEqual(previous.stroke, current.stroke));
+  (isCanonicalPathEqual(previous.canonicalPath, current.canonicalPath) && isPathBindingsEqual(previous, current));
 
 /** 保留等价解析结果；canonicalPath 与以其声明对象为键的绑定 Map 必须成组复用 */
 export const retainPathResolution = (
@@ -156,8 +139,8 @@ export const retainPathResolution = (
     return {
       ...current,
       canonicalPath: previous.canonicalPath,
-      ...(previous.definitionPath === undefined ? {} : { definitionPath: previous.definitionPath }),
-      stroke: previous.stroke,
+      arrowMap: previous.arrowMap,
+      markMap: previous.markMap,
     };
   return {
     ...current,

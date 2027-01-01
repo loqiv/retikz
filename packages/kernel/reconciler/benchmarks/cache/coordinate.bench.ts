@@ -1,4 +1,4 @@
-import type { IRCoordinate, IRPathBase } from '@retikz/core';
+import type { IRCoordinate, IRPath } from '@retikz/core';
 
 import { defineCacheRow, replaceRoot } from './_matrix';
 
@@ -10,7 +10,7 @@ for (const moved of [false, true])
     moved ? '位置和消费者几何失效' : '位置和消费者几何保留',
     n => {
       const point: IRCoordinate = { type: 'coordinate', id: 'point', position: [0, 0] };
-      const consumers = Array.from({ length: n }, (_, i): IRPathBase => ({
+      const consumers = Array.from({ length: n }, (_, i): IRPath => ({
         type: 'path',
         children: [
           { type: 'step', kind: 'move', to: [i + 1, 10] },
@@ -27,7 +27,7 @@ for (const moved of [false, true])
         observe(entries) {
           const values = entries.map(entry => {
             if (entry.type === 'coordinate') return entry.current!.compile!.value;
-            if (entry.type === 'path') return entry.current!.compile!.value.stroke!.layout!.geometry;
+            if (entry.type === 'path') return entry.current!.compile!.value.layout.geometry;
             throw Error('Unexpected consumer');
           });
           return { values, hits: moved ? 0 : n + 1 };

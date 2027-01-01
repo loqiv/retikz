@@ -5,7 +5,12 @@ import type { Transform } from '../../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../error';
 import type { CanonicalPathStep, PathResolution } from '../../../resolve';
 import type { IRPosition, IRTarget } from '../../../schemas';
-import type { BoundPathResolution, PathCompileContext, PathTargetResolver, TargetResolution } from '../types';
+import type { BoundPathResolution, PathTargetResolver, TargetResolution } from './types';
+
+type PathTargetBindingContext = Readonly<{
+  scopeChain?: ReadonlyArray<Transform>;
+  targetResolver?: PathTargetResolver;
+}>;
 
 /** 优先获取目标的完整绑定；未提供绑定时读取坐标 */
 const bindTarget = (
@@ -39,7 +44,7 @@ const resolveRelativeStepTarget = (target: IRTarget, base: IRPosition | null, de
 /** 解析路径步骤中可确定的目标坐标并按字段路径登记；普通相对目标不更新基点、累积相对目标更新基点，经过轴向线或平滑步骤后保留给游标处理 */
 const bindPathStepTargets = (
   steps: ReadonlyArray<CanonicalPathStep>,
-  context: Partial<Pick<PathCompileContext, 'scopeChain' | 'targetResolver'>>,
+  context: PathTargetBindingContext,
   targets: Map<string, TargetResolution>,
   prefix: PropertyPath,
 ): Array<CanonicalPathStep> => {
@@ -155,29 +160,15 @@ const restorePathStepTargets = (
 /** 在布局引用就绪后绑定路径目标，不重复解析样式和默认值 */
 export const bindPathTargets = (
   resolution: PathResolution,
-  context: Partial<Pick<PathCompileContext, 'scopeChain' | 'targetResolver'>>,
+  context: PathTargetBindingContext,
   prepared?: ReadonlyMap<string, TargetResolution>,
 ): BoundPathResolution => {
-  if (prepared !== undefined)
-    return {
-      ...resolution,
-      canonicalPath:
-        resolution.canonicalPath.children === undefined
-          ? resolution.canonicalPath
-          : {
-              ...resolution.canonicalPath,
-              children: restorePathStepTargets(resolution.canonicalPath.children, prepared, resolution.irPath),
-            },
-      targetMap: prepared,
-    };
+  const { canonicalPath, irPath } = resolution;
+  if (prepared !== undefined) {
+    const children = restorePathStepTargets(canonicalPath.children, prepared, irPath);
+    return { ...resolution, canonicalPath: { ...canonicalPath, children }, targetMap: prepared };
+  }
   const targetMap = new Map<string, TargetResolution>();
-  const children =
-    resolution.canonicalPath.children === undefined
-      ? undefined
-      : bindPathStepTargets(resolution.canonicalPath.children, context, targetMap, resolution.irPath);
-  return {
-    ...resolution,
-    canonicalPath: children === undefined ? resolution.canonicalPath : { ...resolution.canonicalPath, children },
-    targetMap,
-  };
+  const children = bindPathStepTargets(canonicalPath.children, context, targetMap, irPath);
+  return { ...resolution, canonicalPath: { ...canonicalPath, children }, targetMap };
 };

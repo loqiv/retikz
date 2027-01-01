@@ -63,13 +63,7 @@ export {
   resolveGraphicOpacity,
 } from './style';
 export type { ContextualColorResolveContext, GraphicOpacityResolution, MergedStyleDefaults } from './style';
-export {
-  DEFAULT_BOUNDARY_LABEL,
-  DEFAULT_TEXT_LINE_HEIGHT_FACTOR,
-  resolveFont,
-  resolveTextBlock,
-  resolveTextMetrics,
-} from './text';
+export { DEFAULT_TEXT_LINE_HEIGHT_FACTOR, resolveFont, resolveTextBlock, resolveTextMetrics } from './text';
 export type { CanonicalTextBlock, CanonicalTextLine, LabelTextColorSource, TextLineColorSource } from './text';
 export * from './theme';
 export * from './theme-tokens';

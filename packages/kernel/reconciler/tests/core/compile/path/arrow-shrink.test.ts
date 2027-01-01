@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { shortenEndpointContacts } from '../../../../../core/src/compile/path/stroke/decoration/endpoint-contact';
+import { shortenEndpointContacts } from '../../../../../core/src/compile/path/decoration/endpoint-contact';
 import type { PathCommand } from '../../../../../core/src/contract';
 
 const identity = (value: number) => value;

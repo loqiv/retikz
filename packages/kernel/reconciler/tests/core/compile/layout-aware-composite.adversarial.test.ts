@@ -24,14 +24,12 @@ import {
   defineBoundary,
   defineClip,
   defineComposite,
-  definePath,
   definePattern,
   defineShape,
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
   LayoutIntrinsicMode,
   naturalLayoutProposal,
-  PathBaseSchema,
 } from '../../../../core/src';
 import { createCompileInvariantError, snapshotProviderPosition } from '../../../../core/src/compile/_shared';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../../../core/src/error';
@@ -2094,106 +2092,6 @@ describe('布局感知的复契约束和边界', () => {
         boundaries: [hostileBoundary],
       }),
     ).toThrow(RetikzCoreError);
-  });
-
-  it('将恶意的 BuiltinPath 编译输出反射致命保留在废弃的探测内', () => {
-    const hostilePath = definePath({
-      name: 'hostilePath',
-      schema: PathBaseSchema.extend({ kind: literal('hostilePath') }),
-      emit: () => [],
-      layout: () =>
-        new Proxy(
-          { outputInput: undefined, boundsPoints: [] },
-          {
-            get: () => {
-              throw new Error('hostile path result reflection');
-            },
-          },
-        ),
-    });
-    const parent = defineComposite({
-      namespace: 'test',
-      type: 'hostilePathParent',
-      schema: CompositeBaseSchema.extend({
-        namespace: literal('test'),
-        type: literal('hostilePathParent'),
-      }),
-      prepare: source => source,
-      layout: (_, request, context) => {
-        context.tryLayoutChild(
-          context.getOrCreateChild('child:0', () => ({
-            type: 'path',
-            kind: 'hostilePath',
-            children: [
-              { type: 'step', kind: 'move', to: [0, 0] },
-              { type: 'step', kind: 'line', to: [10, 0] },
-            ],
-          })),
-          naturalLayoutProposal,
-        );
-        return {
-          kind: 'layout',
-          layout: { allocationBounds: { x: 0, y: 0, width: 0, height: 0 }, outputInput: undefined },
-        };
-      },
-      compose: (_source, _chosen, _context) => ({ children: [] }),
-    });
-
-    expect(() =>
-      compileTestResult(sceneOf({ namespace: 'test', type: 'hostilePathParent' }), {
-        composites: [parent],
-        paths: [hostilePath],
-      }),
-    ).toThrow(RetikzCoreError);
-  });
-
-  it('在验证和布局发布之前快照动态 BuiltinPath 边界点', () => {
-    let boundsPointsReads = 0;
-    let xReads = 0;
-    const point = new Proxy([10, 0] as [number, number], {
-      get: (target, property, receiver) => {
-        if (property === '0') {
-          xReads += 1;
-          return xReads <= 2 ? 10 : Number.NaN;
-        }
-
-        return Reflect.get(target, property, receiver);
-      },
-    });
-    const result = new Proxy(
-      { outputInput: undefined, boundsPoints: [point] },
-      {
-        get: (target, property, receiver) => {
-          if (property === 'boundsPoints') {
-            boundsPointsReads += 1;
-            return boundsPointsReads === 1 ? target.boundsPoints : [];
-          }
-
-          return Reflect.get(target, property, receiver);
-        },
-      },
-    );
-    const dynamicPath = definePath({
-      name: 'dynamicPath',
-      schema: PathBaseSchema.extend({ kind: literal('dynamicPath') }),
-      layout: () => result,
-      emit: () => [],
-    });
-
-    const compiled = compileTestResult(
-      sceneOf({
-        type: 'path',
-        kind: 'dynamicPath',
-        children: [
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [10, 0] },
-        ],
-      }),
-      { paths: [dynamicPath] },
-    );
-
-    expect(compiled.scene.layout).toMatchObject({ width: 20, height: 20 });
-    expect({ boundsPointsReads, xReads }).toEqual({ boundsPointsReads: 1, xReads: 1 });
   });
 
   it('让无效的提供者几何体和裁剪语法刺穿废弃的探测', () => {

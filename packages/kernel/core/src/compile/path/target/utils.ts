@@ -2,7 +2,7 @@ import { DEFAULT_EPSILON } from '@retikz/math';
 
 import type { IRPosition, IRTarget } from '../../../schemas';
 import { FoldStepVia } from '../../../schemas';
-import type { PathTargetContext } from '../types';
+import type { PathTargetContext } from './types';
 
 /** 使用 toward 计算 resolving phase 绑定的 target 裁剪点 */
 export const clipTarget = (target: IRTarget, toward: IRPosition, context: PathTargetContext): IRPosition | null =>

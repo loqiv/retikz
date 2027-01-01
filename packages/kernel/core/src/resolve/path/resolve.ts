@@ -3,8 +3,8 @@ import { formatPropertyPath } from '@retikz/foundation';
 
 import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { IRPathBase } from '../../schemas';
-import { BendAngleSchema, BuiltinPath, PathPositionMode, SmoothTensionSchema, StrokePathSchema } from '../../schemas';
+import type { IRPath } from '../../schemas';
+import { BendAngleSchema, PathPositionMode, SmoothTensionSchema } from '../../schemas';
 import { resolveAnimations } from '../animation';
 import { resolveStructuredPaint } from '../resource';
 import {
@@ -22,7 +22,7 @@ import { resolveRadiusToken, resolveStrokeToken } from '../theme-tokens';
 import { resolvePathContextualColors } from './color';
 import type { PathContextualColorContext } from './color';
 import { canonicalizeLabel, createLabelTextResolver } from './label';
-import { resolvePathDefinition, resolveStrokePathProviders } from './provider';
+import { resolvePathDecorations } from './provider';
 import type {
   CanonicalPath,
   CanonicalPathStep,
@@ -39,38 +39,21 @@ const DEFAULT_BEND_ANGLE = BendAngleSchema.parse(undefined);
 
 type PathCanonicalizeContext = Readonly<{
   canAutomaticallyInterrupt: boolean;
-  isStrokeEnabled: boolean;
   resolveContext: PathResolveContext;
   theme: CanonicalTheme;
   irPath: PropertyPath;
   resolveText: () => ReturnType<typeof createLabelTextResolver>;
 }>;
 
-/** 判断 Path 是否为内置 Stroke 宿主 */
-const isBuiltinStrokePath = (path: PathColorSource): boolean =>
-  (path.kind ?? BuiltinPath.Stroke) === BuiltinPath.Stroke;
-
 /** 判断 Path 是否带有可见填充 */
 const hasPathFill = (path: PathColorSource): boolean => path.style?.fill !== undefined && path.style.fill !== 'none';
 
-/** 检查标签断线配置：显式设置仅限内置 Stroke 路径，开启时要求路径无填充 */
-const assertPathLabelInterruption = (
-  label: PathLabelColorSource,
-  path: PathColorSource,
-  labelPath: PropertyPath,
-): void => {
-  if (label.interrupt === undefined) return;
-  if (!isBuiltinStrokePath(path)) {
+/** 有填充的路径不允许标签显式断线 */
+const assertPathLabelInterruption = (label: PathLabelColorSource, labelPath: PropertyPath): void => {
+  if (label.interrupt === true) {
     throw new RetikzCoreError(
       RetikzCoreErrorCode.Resolve,
-      `Path label interruption at ${formatPropertyPath(labelPath)}.interrupt is only supported by an unfilled built-in Stroke path.`,
-    );
-  }
-
-  if (label.interrupt && hasPathFill(path)) {
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.Resolve,
-      `Path label interruption at ${formatPropertyPath(labelPath)}.interrupt cannot be used on a filled Stroke path.`,
+      `Path label interruption at ${formatPropertyPath(labelPath)}.interrupt cannot be used on a filled path.`,
     );
   }
 };
@@ -80,33 +63,19 @@ const assertPathLabelInterruptionPolicy = (path: PathColorSource, irPath: Proper
   if (path.label !== undefined) {
     if (Array.isArray(path.label)) {
       for (const [index, label] of path.label.entries()) {
-        assertPathLabelInterruption(label, path, [...irPath, 'label', index]);
+        assertPathLabelInterruption(label, [...irPath, 'label', index]);
       }
     } else {
-      assertPathLabelInterruption(path.label, path, [...irPath, 'label']);
+      assertPathLabelInterruption(path.label, [...irPath, 'label']);
     }
   }
 
-  const steps = path.children ?? [];
+  const steps = path.children;
   for (let index = 0; index < steps.length; index++) {
     const step = steps[index];
-    if ('label' in step && step.label?.interrupt !== undefined) {
-      assertPathLabelInterruption(step.label, path, [...irPath, 'children', index, 'label']);
+    if ('label' in step && step.label !== undefined) {
+      assertPathLabelInterruption(step.label, [...irPath, 'children', index, 'label']);
     }
-  }
-};
-
-/** 检查端点箭头重叠配置是否用于内置 Stroke 路径 */
-const assertPathEndpointOverlapHost = (path: PathColorSource, irPath: PropertyPath): void => {
-  if (isBuiltinStrokePath(path)) return;
-
-  for (const [index, placement] of Object.entries(path.arrow ?? {})) {
-    if (placement.endpointOverlap === undefined) continue;
-
-    throw new RetikzCoreError(
-      RetikzCoreErrorCode.Resolve,
-      `Path endpoint arrow overlap at ${formatPropertyPath(irPath)}.arrow.${index}.endpointOverlap is only supported by a built-in Stroke path.`,
-    );
   }
 };
 
@@ -197,7 +166,7 @@ const canonicalizePath = (
   stroke?: string | NonNullable<PathColorSource['style']>['stroke'];
   strokeWidth?: number;
 } => {
-  const { canAutomaticallyInterrupt, isStrokeEnabled, resolveContext: context, theme, irPath } = canonicalizeContext;
+  const { canAutomaticallyInterrupt, resolveContext: context, theme, irPath } = canonicalizeContext;
   let cachedTextResolver: ReturnType<typeof createLabelTextResolver> | undefined;
   const resolveText = () => (cachedTextResolver ??= createLabelTextResolver({ ...context, theme, irPath }));
   const stepContext: PathCanonicalizeContext = { ...canonicalizeContext, resolveText };
@@ -229,19 +198,17 @@ const canonicalizePath = (
     ...(resolvedCornerRadius === undefined ? {} : { cornerRadius: resolvedCornerRadius }),
     ...(resolvedStrokeWidth === undefined ? {} : { strokeWidth: resolvedStrokeWidth }),
     ...(resolvedAnimations === undefined ? {} : { animations: resolvedAnimations }),
-    kind: source.kind ?? BuiltinPath.Stroke,
     fillRule: visual.fillRule ?? 'nonzero',
     dashPattern: visual.dashPattern ?? [],
     dashOffset: visual.dashOffset ?? 0,
     lineCap: visual.lineCap ?? 'butt',
     lineJoin: visual.lineJoin ?? 'miter',
     blendMode: visual.blendMode ?? 'normal',
-    isStrokeEnabled,
     opacity: 1,
     fillOpacity: 1,
     strokeOpacity: 1,
     ...resolveGraphicOpacity(opacity),
-    children: children?.map((step, index) => canonicalizeStep(step, index, stepContext)),
+    children: children.map((step, index) => canonicalizeStep(step, index, stepContext)),
     marks: marks?.map(mark => {
       const positionMode = mark.positionMode ?? DEFAULT_MARK_POSITION_MODE;
       return {
@@ -274,13 +241,16 @@ const canonicalizePath = (
   };
 };
 
-/**
- * 解析路径默认配置、定义与颜色，得到待绑定目标的路径
- * @description 补齐静态默认值与绘制配置，内置 Stroke 同时绑定箭头与标记；自定义路径仅在请求描边能力时绑定
- */
-export const resolvePath = (path: IRPathBase, context: PathResolveContext): PathResolution => {
+/** 合并路径样式与默认值，解析颜色、绘制资源、箭头与沿线标记 */
+export const resolvePath = (path: IRPath, context: PathResolveContext): PathResolution => {
   const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
   const irPath = context.irPath ?? [];
+  if (!Array.isArray(path.children)) {
+    throw new RetikzCoreError(
+      RetikzCoreErrorCode.Resolve,
+      `Path at ${formatPropertyPath([...irPath, 'children'])} must provide a steps array.`,
+    );
+  }
   if (path.class !== undefined) assertClassValue(path.class, [...irPath, 'class']);
   const classDefaults = resolvePathClassDefaults(path.class, theme.classes);
   const effectiveDefaults =
@@ -294,27 +264,10 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
     (path.style?.stroke === undefined && hasClassPathChannelColor(effectiveDefaults.path));
   const colorContext: PathContextualColorContext = { theme, irPath, labelDefaultColor, hasInstanceColor };
   const colorsResolved = resolvePathContextualColors(styled, colorContext);
-  const isStrokeEnabled =
-    colorsResolved.style?.stroke === 'none'
-      ? false
-      : (styled.kind ?? BuiltinPath.Stroke) === BuiltinPath.Stroke
-        ? styled.style?.stroke !== undefined ||
-          styled.style?.color !== undefined ||
-          styled.style?.strokeWidth !== undefined
-        : styled.style?.stroke !== undefined ||
-          path.style?.strokeWidth !== undefined ||
-          classDefaults.path?.style.strokeWidth !== undefined;
-  const canAutomaticallyInterrupt = isBuiltinStrokePath(colorsResolved) && !hasPathFill(colorsResolved);
-  assertPathEndpointOverlapHost(colorsResolved, irPath);
+  const canAutomaticallyInterrupt = !hasPathFill(colorsResolved);
   if (!canAutomaticallyInterrupt) assertPathLabelInterruptionPolicy(colorsResolved, irPath);
-  const pathDefinition = resolvePathDefinition(colorsResolved, context.pathRegistry, irPath);
-  const providerColorsResolved =
-    pathDefinition.definition.schema === StrokePathSchema
-      ? colorsResolved
-      : resolvePathContextualColors(pathDefinition.path, colorContext);
-  const canonicalPath = canonicalizePath(providerColorsResolved, {
+  const canonicalPath = canonicalizePath(colorsResolved, {
     canAutomaticallyInterrupt,
-    isStrokeEnabled,
     resolveContext: context,
     theme,
     irPath,
@@ -329,47 +282,17 @@ export const resolvePath = (path: IRPathBase, context: PathResolveContext): Path
   const stroke = resolveStructuredPaint(canonicalPath.stroke, paintContext, 'stroke');
 
   const classes = dedupeClassNames(path.class);
-  const result: PathResolution = {
-    irPath,
-    ...(Array.isArray(providerColorsResolved.label) ? { isHostLabelArray: true } : {}),
-    canonicalPath: {
-      ...canonicalPath,
-      ...(classes === undefined ? {} : { classes }),
-      kind: pathDefinition.kind,
-      fill,
-      stroke,
-      strokeWidth: canonicalPath.strokeWidth ?? 1,
-    },
-    ...(pathDefinition.kind === BuiltinPath.Stroke
-      ? {}
-      : {
-          ...(effectiveDefaults.path?.label === undefined ? {} : { labelDefaults: effectiveDefaults.path.label }),
-          definitionPath: (() => {
-            const {
-              style: _style,
-              children: _children,
-              marks: _marks,
-              label: _label,
-              animations: _animations,
-              cornerRadius: _cornerRadius,
-              ...source
-            } = providerColorsResolved;
-            return {
-              ...source,
-              kind: pathDefinition.kind,
-              ...(canonicalPath.cornerRadius === undefined ? {} : { cornerRadius: canonicalPath.cornerRadius }),
-              ...(canonicalPath.animations === undefined ? {} : { animations: canonicalPath.animations }),
-              ...(canonicalPath.children === undefined ? {} : { children: canonicalPath.children }),
-              ...(canonicalPath.marks === undefined ? {} : { marks: canonicalPath.marks }),
-              ...(canonicalPath.label === undefined ? {} : { label: canonicalPath.label }),
-            };
-          })(),
-        }),
-    definition: pathDefinition.definition,
+  const resolved: CanonicalPath = {
+    ...canonicalPath,
+    ...(classes === undefined ? {} : { classes }),
+    fill: fill ?? 'none',
+    stroke: stroke ?? 'currentColor',
+    strokeWidth: canonicalPath.strokeWidth ?? 1,
   };
-  const hasTheme = (value: PathResolveContext): value is PathResolveContext & Readonly<{ theme: CanonicalTheme }> =>
-    value.theme !== undefined;
-  return pathDefinition.kind !== BuiltinPath.Stroke
-    ? result
-    : resolveStrokePathProviders(result, hasTheme(context) ? context : { ...context, theme });
+  return {
+    irPath,
+    ...(Array.isArray(colorsResolved.label) ? { isHostLabelArray: true } : {}),
+    canonicalPath: resolved,
+    ...resolvePathDecorations(resolved, { ...context, theme }),
+  };
 };

@@ -97,8 +97,8 @@ for (const kind of ['color', 'label', 'endpoint'] as const) {
         const update = createPathBenchmarkUpdate(kind);
         verifyPathBenchmarkFixture(update.fixture);
         expect(update.fixture.preparation.compileCalls).toBe(2);
-        expect(update.expected.emit).not.toEqual(update.fixture.expected.emit);
-        const leaves = flattenPathBenchmarkPrimitives(update.expected.emit!.primitives);
+        expect(update.expected.emit.overall).not.toEqual(update.fixture.expected.emit.overall);
+        const leaves = flattenPathBenchmarkPrimitives(update.expected.emit.overall!.primitives);
         if (kind === 'color')
           expect(
             leaves.filter(primitive => primitive.type === 'path').every(primitive => primitive.stroke === '#abcdef'),
@@ -106,9 +106,9 @@ for (const kind of ['color', 'label', 'endpoint'] as const) {
         if (kind === 'label')
           expect(leaves.filter(primitive => primitive.type === 'text')[0]?.lines[0].text).toBe('changed-label');
         if (kind === 'endpoint') {
-          expect(update.expected.stroke?.layout?.geometry?.commands.at(-1)).toMatchObject({ to: [10330, 60] });
-          expect(update.expected.stroke?.layout?.labels?.host?.at(-1)?.placement).not.toEqual(
-            update.fixture.expected.stroke?.layout?.labels?.host?.at(-1)?.placement,
+          expect(update.expected.layout.geometry?.commands.at(-1)).toMatchObject({ to: [10330, 60] });
+          expect(update.expected.layout.labels?.host?.at(-1)?.placement).not.toEqual(
+            update.fixture.expected.layout.labels?.host?.at(-1)?.placement,
           );
         }
         return {
@@ -127,29 +127,4 @@ for (const kind of ['color', 'label', 'endpoint'] as const) {
       },
     );
   }
-}
-
-for (const { kind, scale } of [
-  { kind: 'iterable', scale: 8 },
-  { kind: 'iterable', scale: 128 },
-  { kind: 'double-stroke', scale: 1024 },
-  { kind: 'materialized', scale: 16 },
-] as const) {
-  defineBenchmark(
-    {
-      id: `compile/path/custom-${kind}/${scale}`,
-      dimensions: ['自定义Path Definition', kind, `${scale}${kind === 'iterable' ? '叶图元' : '步骤'}`],
-    },
-    () => {
-      const fixture = createPathBenchmarkFixture(kind, scale);
-      verifyPathBenchmarkFixture(fixture);
-      return {
-        run: () => fixture.compile(),
-        verify: result => {
-          verifyPathBenchmarkFixture(fixture, result);
-          verifyPathBenchmarkResult(fixture, result);
-        },
-      };
-    },
-  );
 }

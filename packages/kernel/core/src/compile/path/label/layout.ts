@@ -1,39 +1,33 @@
+import type { PropertyPath } from '@retikz/foundation';
 import type { CurveSegmentSample } from '@retikz/math';
 import { DEFAULT_EPSILON, RAD_TO_DEG } from '@retikz/math';
 
-import type { PathDefinitionLabel } from '../../../contract';
-import type { CanonicalPathLabelPlacement } from '../../../resolve';
+import type { TextMeasurer } from '../../../contract';
+import type {
+  CanonicalPathLabel,
+  CanonicalPathLabelPlacement,
+  CanonicalPathStep,
+  PathResolution,
+} from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
+import type { CompileWarning } from '../../_shared';
+import type { TexLowerer } from '../../text';
 import { layoutTextBlock } from '../../text';
-import type { CompiledTextBlockLayout } from '../../text';
-import type { CompiledPathLabelLayout, PathLabelContext, PlacedPathLabel } from './types';
-
-/** 测量文字与公式，不依赖路径几何或宿主位置 */
-export const measurePathLabel = (
-  canon: PathDefinitionLabel,
-  context: Pick<PathLabelContext, 'measureText' | 'tex'>,
-): CompiledTextBlockLayout => {
-  const { measureText, tex: texContext } = context;
-  return layoutTextBlock(canon.text.lines, canon.text, {
-    measureText,
-    lowerTex: texContext?.lowerTex,
-    font: canon.text.font,
-    warn: texContext?.warn ?? (() => {}),
-  });
-};
+import type { PathPositionModel, PathLabelSample, PathInterruptionLabel } from '../geometry';
+import { samplePathPosition } from '../geometry';
+import type { PathLabelSlots, PreparedPathLabelLayout, PlacedPathLabel } from './types';
 
 /** 按路径采样点定位文本块，保留精确旋转边界与绘制变换 */
 export const placePathLabel = (
   canon: Pick<CanonicalPathLabelPlacement, 'side' | 'sloped' | 'distance' | 'keepUpright'>,
   sample: CurveSegmentSample,
   block: Readonly<{ width: number; height: number }>,
-  context: Readonly<{ round?: (value: number) => number; placement?: Readonly<{ sideOffset?: number }> }> = {},
+  context: Readonly<{ round?: (value: number) => number }> = {},
 ): PlacedPathLabel => {
   const round = context.round ?? ((value: number) => value);
   const side = canon.side;
   const sloped = canon.sloped === true;
-  const sideDistance = canon.distance;
-  const sideOffset = context.placement?.sideOffset ?? sideDistance;
+  const sideOffset = canon.distance;
 
   const blockWidth = block.width;
   const blockHeight = block.height;
@@ -97,12 +91,96 @@ export const placePathLabel = (
   };
 };
 
-/** 组合共享测量与路径放置，供独立 Definition 标签回调消费 */
-export const layoutPathLabel = (
-  canon: PathDefinitionLabel,
-  sample: CurveSegmentSample,
-  context: PathLabelContext,
-): CompiledPathLabelLayout => {
-  const block = measurePathLabel(canon, context);
-  return { block, ...placePathLabel(canon, sample, block, context) };
+/** 提取可承载步骤标签的步骤配置 */
+const stepLabelOf = (step: CanonicalPathStep): CanonicalPathLabel | undefined =>
+  'label' in step ? step.label : undefined;
+
+/** 按当前声明计算标签测量与放置，几何记录不保存旧标签 */
+export const layoutPathLabels = (
+  resolution: PathResolution,
+  positions: PathPositionModel | undefined,
+  context: Readonly<{
+    round: (value: number) => number;
+    measureText: TextMeasurer;
+    lowerTex?: TexLowerer;
+    onWarn: (warning: CompileWarning) => void;
+  }>,
+  interruptions: Array<PathInterruptionLabel> | undefined,
+  prepared?: PathLabelSlots<PreparedPathLabelLayout>,
+): Required<PathLabelSlots<PreparedPathLabelLayout>> => {
+  const { canonicalPath: path, irPath } = resolution;
+  const layoutLabel = (
+    label: CanonicalPathLabel,
+    cached: PreparedPathLabelLayout | undefined,
+    warningPath: PropertyPath,
+    locate: () => { visual?: CurveSegmentSample; logical?: PathLabelSample },
+  ): PreparedPathLabelLayout => {
+    if (cached?.placement === null) return cached;
+    const located = cached?.placement === undefined ? locate() : undefined;
+    if (cached?.placement === undefined && located?.visual === undefined) return { ...cached, placement: null };
+    const measurement =
+      cached?.measurement ??
+      layoutTextBlock(label.text.lines, label.text, {
+        measureText: context.measureText,
+        lowerTex: context.lowerTex,
+        font: label.text.font,
+        warn: (code, message) => context.onWarn({ code, message, path: warningPath }),
+      });
+    const placement = cached?.placement ?? {
+      ...placePathLabel(label, located!.visual!, measurement, context),
+      logicalSample: located?.logical,
+    };
+    // ⚡按步骤、宿主顺序收集已经定位的断线标签，避免 body 再遍历全部步骤
+    if (interruptions !== undefined && label.interrupt && placement.logicalSample !== undefined) {
+      interruptions.push({
+        sample: placement.logicalSample,
+        visualBoundsPoints: placement.boundsPoints,
+        gap: label.gap,
+      });
+    }
+    return { measurement, placement };
+  };
+  return {
+    steps: path.children.map((step, index) => {
+      const label = stepLabelOf(step);
+      if (label === undefined) return {};
+      return layoutLabel(label, prepared?.steps?.[index], [...irPath, 'children', index, 'label'], () =>
+        positions === undefined
+          ? {}
+          : (samplePathPosition(positions, label.position, label.positionMode, label.positionGeometry, index) ?? {}),
+      );
+    }),
+    host: (path.label ?? []).map((label, index) =>
+      layoutLabel(
+        label,
+        prepared?.host?.[index],
+        resolution.isHostLabelArray ? [...irPath, 'label', index] : [...irPath, 'label'],
+        () =>
+          positions === undefined
+            ? {}
+            : (samplePathPosition(positions, label.position, label.positionMode, label.positionGeometry) ?? {}),
+      ),
+    ),
+  };
+};
+
+/** 保持普通步骤、断线步骤、宿主标签的绘制顺序，源槽位仍按声明编号 */
+export const visitPathLabels = <TLabel>(
+  resolution: PathResolution,
+  slots: PathLabelSlots<TLabel>,
+  visit: (label: CanonicalPathLabel, slot: TLabel | undefined, kind: 'steps' | 'host', index: number) => void,
+): void => {
+  // ⚡只扫描一次步骤，延迟派发断线标签，保持原槽位与绘制顺序
+  const children = resolution.canonicalPath.children;
+  let interrupted: Array<{ label: CanonicalPathLabel; index: number }> | undefined;
+  for (let index = 0; index < children.length; index++) {
+    const label = stepLabelOf(children[index]);
+    if (label === undefined) continue;
+    if (label.interrupt) (interrupted ??= []).push({ label, index });
+    else visit(label, slots.steps?.[index], 'steps', index);
+  }
+  if (interrupted !== undefined)
+    for (const { label, index } of interrupted) visit(label, slots.steps?.[index], 'steps', index);
+  for (const [index, label] of (resolution.canonicalPath.label ?? []).entries())
+    visit(label, slots.host?.[index], 'host', index);
 };

@@ -1,10 +1,10 @@
-import type { IRCoordinate, IRPathBase, IRScene } from '@retikz/core';
+import type { IRCoordinate, IRPath, IRScene } from '@retikz/core';
 
 import { defineCacheScenario } from './_scenario';
 import type { CacheScenario } from './_scenario';
 
 /** 带圆角、标签和 mark 的短路径，用于观察不同局部槽位 */
-const createPath = (): IRPathBase => ({
+const createPath = (): IRPath => ({
   type: 'path',
   id: 'line',
   cornerRadius: 10,
@@ -38,9 +38,9 @@ for (const identity of ['same', 'shallow', 'nested'] as const)
 
 defineCacheScenario((): CacheScenario => {
   const path = createPath();
-  const moved: IRPathBase = { ...path, marks: [{ shape: 'star', position: 0.8 }] };
-  const rounded: IRPathBase = { ...moved, cornerRadius: 18 };
-  const painted: IRPathBase = { ...rounded, style: { stroke: 'blue' } };
+  const moved: IRPath = { ...path, marks: [{ shape: 'star', position: 0.8 }] };
+  const rounded: IRPath = { ...moved, cornerRadius: 18 };
+  const painted: IRPath = { ...rounded, style: { stroke: 'blue' } };
   const scene: IRScene = { type: 'scene', version: 1, children: [path] };
   return {
     domain: 'path',
@@ -67,7 +67,7 @@ defineCacheScenario((): CacheScenario => {
 });
 
 defineCacheScenario((): CacheScenario => {
-  const path: IRPathBase = {
+  const path: IRPath = {
     type: 'path',
     id: 'line',
     children: [
@@ -75,15 +75,15 @@ defineCacheScenario((): CacheScenario => {
       { type: 'step', kind: 'line', to: [100, 0] },
     ],
   };
-  const explicit: IRPathBase = { ...path, kind: 'stroke' };
+  const explicit: IRPath = { ...path, style: { lineCap: 'butt' } };
   const scene: IRScene = { type: 'scene', version: 1, children: [path] };
   return {
     domain: 'path',
-    label: '省略与显式默认种类',
+    label: '省略与显式默认端帽',
     scene,
     steps: [
       {
-        label: '显式stroke',
+        label: '显式butt',
         update: explicit,
         scene: { ...scene, children: [explicit] },
       },
@@ -93,7 +93,7 @@ defineCacheScenario((): CacheScenario => {
 
 defineCacheScenario((): CacheScenario => {
   const endpoint: IRCoordinate = { type: 'coordinate', id: 'endpoint', position: [100, 0] };
-  const path: IRPathBase = {
+  const path: IRPath = {
     type: 'path',
     id: 'line',
     children: [
@@ -102,7 +102,7 @@ defineCacheScenario((): CacheScenario => {
     ],
     marks: [{ shape: 'star', position: 0.2 }],
   };
-  const next: IRPathBase = { ...path, marks: [{ shape: 'star', position: 0.8 }] };
+  const next: IRPath = { ...path, marks: [{ shape: 'star', position: 0.8 }] };
   const moved: IRCoordinate = { ...endpoint, position: [200, 50] };
   const scene: IRScene = { type: 'scene', version: 1, children: [endpoint, path] };
   return {

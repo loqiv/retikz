@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { literal, strictObject } from 'zod';
+import { strictObject } from 'zod';
 
 import type { PathPrimitive, ScenePrimitive } from '../../../../core/src/contract';
-import { defineBoundary, definePath } from '../../../../core/src/contract';
+import { defineBoundary } from '../../../../core/src/contract';
 import type { IRScene } from '../../../../core/src/schemas';
-import { PathBaseSchema, TargetSchema } from '../../../../core/src/schemas';
+import { TargetSchema } from '../../../../core/src/schemas';
 import { compileTestResult } from '../../helpers/compilation';
 
 const findPathPrim = (prims: Array<ScenePrimitive>): PathPrimitive => {
@@ -185,7 +185,7 @@ describe('OffsetPosition: step.to 编译解析', () => {
       expect(ey).toBeCloseTo(20);
     });
 
-    it('custom BuiltinPath 重解析复用单次 binding，且 pending Path 之间隔离缓存', () => {
+    it('路径复用单次目标绑定，且 pending Path 之间隔离缓存', () => {
       let parseCount = 0;
       const countedBoundary = defineBoundary({
         name: 'counted',
@@ -193,15 +193,6 @@ describe('OffsetPosition: step.to 编译解析', () => {
           parseCount += 1;
         }),
         computeBoundaryPoint: rect => [rect.x, rect.y],
-      });
-      const countedStroke = definePath({
-        name: 'counted-stroke',
-        schema: PathBaseSchema.extend({ kind: literal('counted-stroke') }),
-        layout: context => {
-          const part = context.layoutStroke();
-          return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
-        },
-        emit: (context, part) => context.emitPart(part),
       });
       const target = { id: 'A', boundary: { type: 'counted', params: {} } } as const;
       const ir: IRScene = {
@@ -211,7 +202,6 @@ describe('OffsetPosition: step.to 编译解析', () => {
           { type: 'node', id: 'A', position: [0, 0] },
           {
             type: 'path',
-            kind: 'counted-stroke',
             children: [
               { type: 'step', kind: 'move', to: [100, 0] },
               { type: 'step', kind: 'line', to: target },
@@ -219,7 +209,6 @@ describe('OffsetPosition: step.to 编译解析', () => {
           },
           {
             type: 'path',
-            kind: 'counted-stroke',
             children: [
               { type: 'step', kind: 'move', to: [-100, 0] },
               { type: 'step', kind: 'line', to: target },
@@ -228,9 +217,7 @@ describe('OffsetPosition: step.to 编译解析', () => {
         ],
       };
 
-      expect(
-        () => compileTestResult(ir, { boundaries: [countedBoundary], paths: [countedStroke] }).scene,
-      ).not.toThrow();
+      expect(() => compileTestResult(ir, { boundaries: [countedBoundary] }).scene).not.toThrow();
       expect(parseCount).toBe(2);
     });
   });

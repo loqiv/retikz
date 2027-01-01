@@ -1,11 +1,11 @@
-import type { IRPathBase, IRPathMark, ScenePrimitive } from '@retikz/core';
+import type { IRPath, IRPathMark, ScenePrimitive } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
 
 import { WeaveManager, readWeaveCurrent } from '../../src/weave';
 import { compileTestResult } from '../helpers/compilation';
 
 /** 从真实编译结果获取沿线标记的放置坐标 */
-const markPosition = (path: IRPathBase): readonly [number, number] => {
+const markPosition = (path: IRPath): readonly [number, number] => {
   const scene = compileTestResult({ type: 'scene', version: 1, children: [path] }).scene;
   const findPlacement = (primitives: ReadonlyArray<ScenePrimitive>): readonly [number, number] | undefined => {
     for (const primitive of primitives) {
@@ -24,7 +24,7 @@ const markPosition = (path: IRPathBase): readonly [number, number] => {
 };
 
 /** 长度不同的相邻线段，用于区分参数份额与距离比例 */
-const cornerPath = (mark: IRPathMark, radius = 10): IRPathBase => ({
+const cornerPath = (mark: IRPathMark, radius = 10): IRPath => ({
   type: 'path',
   cornerRadius: radius,
   marks: [{ shape: 'star', ...mark }],
@@ -37,7 +37,7 @@ const cornerPath = (mark: IRPathMark, radius = 10): IRPathBase => ({
 
 describe('路径比例与几何独立选择', () => {
   it('低输出精度不改变无圆角曲线的原始与圆角定位模型', () => {
-    const children: IRPathBase['children'] = [
+    const children: IRPath['children'] = [
       { type: 'step', kind: 'move', to: [0.19, 0.27] },
       { type: 'step', kind: 'cubic', control1: [0.19, 0.27], control2: [0.19, 0.27], to: [100.81, 0.27] },
     ];
@@ -64,7 +64,7 @@ describe('路径比例与几何独立选择', () => {
     session.mount();
     const node = readWeaveCurrent(session.root).children[0];
     if (node.type !== 'path') throw new Error('Expected path');
-    const layout = readWeaveCurrent(node).compile?.value.stroke?.layout;
+    const layout = readWeaveCurrent(node).compile?.value.layout;
     expect(layout?.positions?.original.totalLength).toBeCloseTo(100.62, 6);
     expect(layout?.marks?.[0]?.placement?.point[0]).toBeCloseTo(50.5, 5);
   });
@@ -82,7 +82,7 @@ describe('路径比例与几何独立选择', () => {
     ).toThrow('Path cumulative length is not finite');
   });
   it('短边两端圆角相接时参数定位仍连续并保留原份额', () => {
-    const path: IRPathBase = {
+    const path: IRPath = {
       type: 'path',
       cornerRadius: 20,
       children: [
@@ -131,7 +131,7 @@ describe('路径比例与几何独立选择', () => {
     session.mount();
     const path = readWeaveCurrent(session.root).children[0];
     if (path.type !== 'path') throw new Error('Expected path');
-    const layout = readWeaveCurrent(path).compile?.value.stroke?.layout;
+    const layout = readWeaveCurrent(path).compile?.value.layout;
     expect(layout?.labels?.steps?.[1]?.placement?.logicalSample !== undefined).toBe(hasGap);
     expect(layout?.body?.kind).toBe(hasGap ? 'interrupted' : 'continuous');
   });
@@ -154,7 +154,7 @@ describe('路径比例与几何独立选择', () => {
     session.mount();
     const path = readWeaveCurrent(session.root).children[0];
     if (path.type !== 'path') throw new Error('Expected path');
-    const rotation = readWeaveCurrent(path).compile?.value.stroke?.layout?.marks?.[0]?.placement?.transforms[1];
+    const rotation = readWeaveCurrent(path).compile?.value.layout.marks?.[0]?.placement?.transforms[1];
     expect(rotation).toEqual({ kind: 'rotate', degrees: 90 });
   });
   it('闭合圆角的首步骤局部长度从起始圆角中点开始', () => {
@@ -184,13 +184,13 @@ describe('路径比例与几何独立选择', () => {
     const path = readWeaveCurrent(session.root).children[0];
     if (path.type !== 'path') throw new Error('Expected path');
     const point =
-      readWeaveCurrent(path).compile?.value.stroke?.layout?.labels?.steps?.[1]?.placement?.logicalSample?.sample.point;
+      readWeaveCurrent(path).compile?.value.layout.labels?.steps?.[1]?.placement?.logicalSample?.sample.point;
     expect(point?.[0]).toBeCloseTo(20 - 20 * Math.SQRT1_2, 6);
     expect(point?.[1]).toBeCloseTo(20 - 20 * Math.SQRT1_2, 6);
   });
 
   it('零长段与 move 跳跃不占份额，非零闭合段参与定位', () => {
-    const path: IRPathBase = {
+    const path: IRPath = {
       type: 'path',
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },
@@ -224,7 +224,7 @@ describe('路径比例与几何独立选择', () => {
   });
 
   it('共线非匀速贝塞尔的长度反解不等同于参数插值', () => {
-    const path: IRPathBase = {
+    const path: IRPath = {
       type: 'path',
       children: [
         { type: 'step', kind: 'move', to: [0, 0] },

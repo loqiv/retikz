@@ -1,46 +1,35 @@
 import {
-  bindPathTargets,
   compilePath,
   composeScopeTransform,
   createBoundaryStore,
   createPaintRegistry,
   createPathTargetResolver,
   createPositionEvaluateContext,
-  definePath,
-  PathBaseSchema,
   resolveArrowRegistry,
   resolveMarkRegistry,
   resolvePath,
-  resolvePathRegistry,
   resolvePatternRegistry,
-  resolveScopeInheritance,
-  samplePathRoute,
 } from '@retikz/core';
 import type {
-  AnyPathDefinition,
   CompiledPath,
-  IRPathBase,
+  IRPath,
   IRPathLabel,
   IRPosition,
   IRStep,
-  PathCommand,
   PathCompileContext,
-  PathDefinitionLayout,
-  PathLayoutPart,
   PathResolution,
   PreparedPathCompilation,
-  PreparedStrokeLabelEmit,
-  PreparedStrokeLabelLayout,
+  PreparedPathLayout,
+  PreparedPathEmit,
+  PreparedPathLabelEmit,
+  PreparedPathLabelLayout,
   ScenePrimitive,
   Transform,
 } from '@retikz/core';
 import { expect } from 'vitest';
-import { literal } from 'zod';
 
-import type { StrokeLabelSlots, StrokePathCompileContext } from '../src/compile/path/stroke/types';
-import { createPathTargetView } from '../src/compile/path/target/view';
+import type { PathLabelSlots } from '../src/compile/path/label';
 import type { PositionReferenceView } from '../src/compile/reference';
-import { resolveStrokePathProviders } from '../src/resolve/path/provider';
 import { createBoundaryGeometry } from './_boundary-workloads';
 import { textBenchmarkContext } from './_text-workloads';
 
@@ -55,10 +44,7 @@ export type PathBenchmarkKind =
   | 'step-labels'
   | 'interrupt-labels'
   | 'marks'
-  | 'combined'
-  | 'iterable'
-  | 'double-stroke'
-  | 'materialized';
+  | 'combined';
 
 /** 从真实编译产物中选择调用方已确认有效的阶段，不模拟Weave失效策略 */
 export type PathBenchmarkReuse =
@@ -85,10 +71,10 @@ export const pathBenchmarkReuseLabels: Record<PathBenchmarkReuse, string> = {
   'label-content': '几何与全部标签测量/局部内容',
   'marks-placement': '几何与标记放置',
   'marks-content': '几何与标记放置/局部内容',
-  layout: '完整stroke布局',
+  layout: '完整路径布局',
   drawing: '完整布局与部分绘制',
-  stroke: '完整stroke输出',
-  all: '完整Path输出',
+  stroke: '完整布局与全部局部绘制',
+  all: '完整路径输出',
 };
 
 /** 固定两位小数，避免不同场景使用不同精度 */
@@ -167,8 +153,8 @@ const createRoundedPathStep = (index: number): IRStep => {
 };
 
 /** 构造稳定的单路径声明；解析和所有随机性均不进入计时 */
-const createPathBenchmarkSource = (kind: PathBenchmarkKind, scale: number): IRPathBase => {
-  const source: IRPathBase = {
+const createPathBenchmarkSource = (kind: PathBenchmarkKind, scale: number): IRPath => {
+  const source: IRPath = {
     type: 'path',
     id: 'bench-path',
     meta: { benchmark: 'path' },
@@ -203,7 +189,7 @@ const createPathBenchmarkSource = (kind: PathBenchmarkKind, scale: number): IRPa
     const labels = createPathBenchmarkLabels(count, false);
     for (let index = 0; index < count; index++) {
       const stepIndex = Math.floor(((index + 1) * (scale - 1)) / (count + 1));
-      source.children![stepIndex] = { type: 'step', kind: 'line', to: [stepIndex * 10, 0], label: labels[index] };
+      source.children[stepIndex] = { type: 'step', kind: 'line', to: [stepIndex * 10, 0], label: labels[index] };
     }
   }
   if (kind === 'interrupt-labels' || kind === 'combined') source.label = createPathBenchmarkLabels(count, true);
@@ -234,120 +220,15 @@ const createPathBenchmarkSource = (kind: PathBenchmarkKind, scale: number): IRPa
   return source;
 };
 
-/** 真实注册的Definition，分别消费iterable、同次stroke和独立派生几何/标签能力 */
-const createPathBenchmarkDefinition = (
-  kind: 'iterable' | 'double-stroke' | 'materialized',
-  scale: number,
-): AnyPathDefinition => {
-  const leaves: Array<ScenePrimitive> = Array.from({ length: scale }, (_, index) =>
-    index % 2 === 0
-      ? { type: 'rect', x: index * 10, y: 0, width: 8, height: 6, fill: '#123456' }
-      : {
-          type: 'text',
-          x: index * 10,
-          y: 5,
-          lines: [{ text: 'ab' }],
-          fontSize: 10,
-          lineHeight: 12,
-          measuredWidth: 10,
-          measuredHeight: 10,
-          align: 'start',
-          baseline: 'alphabetic',
-          fill: '#123456',
-        },
-  );
-  const derivedChildren: Array<IRStep> = Array.from({ length: scale }, (_, index) => ({
-    type: 'step',
-    kind: index === 0 ? 'move' : 'line',
-    to: [20 + index * 10, 20],
-  }));
-  return definePath({
-    name: kind,
-    schema: PathBaseSchema.extend({ kind: literal(kind) }),
-    layout: (
-      context,
-    ): PathDefinitionLayout<
-      | { kind: 'iterable' }
-      | { kind: 'double'; first: PathLayoutPart<'stroke'>; second: PathLayoutPart<'stroke'> }
-      | {
-          kind: 'materialized';
-          commands: ReadonlyArray<PathCommand>;
-          host: PathLayoutPart<'labels'>;
-          boundary: PathLayoutPart<'labels'>;
-        }
-    > => {
-      if (kind === 'iterable')
-        return {
-          boundsPoints: [
-            [0, 0],
-            [scale * 10, 10],
-          ],
-          outputInput: { kind: 'iterable' as const },
-        };
-      if (kind === 'double-stroke') {
-        const first = context.layoutStroke(),
-          second = context.layoutStroke();
-        if (!first || !second) throw new Error('Expected a drawable benchmark stroke');
-        return {
-          boundsPoints: [...first.boundsPoints, ...second.boundsPoints],
-          outputInput: { kind: 'double' as const, first, second },
-        };
-      }
-      const commands = context.materializePath({ children: derivedChildren });
-      const sample = samplePathRoute(commands, 0, 0.5)!;
-      const label = context.resolveHostLabel({ text: 'host', font: { size: 10 }, side: 'center', distance: 0 });
-      const host = context.layoutHostLabels({ labels: [label], samples: [sample], sourcePath: ['label'] });
-      const boundary = context.layoutBoundaryLabels([
-        {
-          label: { text: 'edge', font: { size: 10 }, distance: 4 },
-          point: [20 + (scale - 1) * 10, 20],
-          outward: [0, -1],
-          sourcePath: ['edge'],
-        },
-      ]);
-      return {
-        boundsPoints: [[20, 20], [20 + (scale - 1) * 10, 20], ...host.boundsPoints, ...boundary.boundsPoints],
-        outputInput: { kind: 'materialized' as const, host, boundary, commands },
-      };
-    },
-    emit: (context, input) => {
-      if (input.kind === 'iterable')
-        return (function* () {
-          yield* leaves;
-        })();
-      if (input.kind === 'double') {
-        const primitives = Array.from(context.emitPart(input.first));
-        primitives[0].id = 'first-copy';
-        return [...primitives, ...context.emitPart(input.second)];
-      }
-      return [
-        {
-          type: 'path',
-          commands: [...input.commands],
-          stroke: context.appearance.stroke,
-          strokeWidth: context.appearance.strokeWidth,
-        },
-        ...context.emitPart(input.host),
-        ...context.emitPart(input.boundary),
-      ];
-    },
-  });
-};
-
 /** 无额外字体缓存的真实编译环境；引用布局、变换及资源在计时外准备 */
 export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: number) => {
   const source = createPathBenchmarkSource(kind, scale);
-  const custom = kind === 'iterable' || kind === 'double-stroke' || kind === 'materialized';
-  if (custom) source.kind = kind;
-  if (kind === 'iterable') source.children = undefined;
   const arrowRegistry = resolveArrowRegistry();
   const registries = {
-    pathRegistry: resolvePathRegistry(custom ? [createPathBenchmarkDefinition(kind, scale)] : undefined),
     arrowRegistry,
     markRegistry: resolveMarkRegistry(undefined, arrowRegistry),
     patternRegistry: resolvePatternRegistry(),
   };
-  const theme = resolveScopeInheritance({}).theme;
   const boundaryStore = createBoundaryStore();
   const scopeChain: Array<Transform> = kind === 'reference-clip' ? [{ kind: 'translate', x: 20, y: 30 }] : [];
   const composedTransform = composeScopeTransform(scopeChain);
@@ -370,7 +251,7 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
     lookupReference: id => references.get(id),
   });
   const paintRegistry = createPaintRegistry(roundPathBenchmark);
-  const resolve = (path: IRPathBase): PathResolution =>
+  const resolve = (path: IRPath): PathResolution =>
     resolvePath(path, {
       ...registries,
       isInlineMathEnabled: false,
@@ -384,16 +265,11 @@ export const createPathBenchmarkFixture = (kind: PathBenchmarkKind, scale: numbe
   paintRegistry.register(resolution.canonicalPath.fill);
   const context: PathCompileContext = {
     scopeChain,
-    scopeDefaults: {},
-    theme,
-    irPath: resolution.irPath,
-    registries,
     targetResolver: createPathTargetResolver(() => positionContext),
     round: roundPathBenchmark,
     measureText: textBenchmarkContext.measureText,
     boundaryStore,
     registerPaint: paintRegistry.register,
-    resources: () => ({ paints: paintRegistry.getResources(), clips: [] }),
     onWarn: warning => failPathBenchmarkWarning(warning.code, warning.message),
     resolveTransform: composeScopeTransform,
   };
@@ -449,31 +325,12 @@ export const verifyPathBenchmarkFixture = (
   compiled: CompiledPath = fixture.expected,
 ): void => {
   const { kind, scale } = fixture;
-  expect(compiled.emit).not.toBeNull();
-  const leaves = flattenPathBenchmarkPrimitives(compiled.emit!.primitives);
+  expect(compiled.emit.overall).not.toBeNull();
+  const leaves = flattenPathBenchmarkPrimitives(compiled.emit.overall!.primitives);
   const paths = leaves.filter(primitive => primitive.type === 'path');
-  const commands = compiled.stroke?.layout?.geometry?.commands ?? paths.at(0)?.commands ?? [];
-  expect(compiled.emit!.boundsPoints.every(point => point.every(Number.isFinite))).toBe(true);
-  if (kind === 'iterable') {
-    expect(leaves).toHaveLength(scale);
-    expect(leaves.filter(primitive => primitive.type === 'rect')).toHaveLength(scale / 2);
-    expect(leaves.filter(primitive => primitive.type === 'text')).toHaveLength(scale / 2);
-    expect(compiled.emit!.boundsPoints).toEqual([
-      [0, 0],
-      [scale * 10, 10],
-    ]);
-  } else if (kind === 'materialized') {
-    expect(commands).toHaveLength(scale);
-    expect(commands[0]).toEqual({ kind: 'move', to: [20, 20] });
-    expect(commands.at(-1)).toEqual({ kind: 'line', to: [20 + (scale - 1) * 10, 20] });
-    expect(
-      leaves
-        .filter(primitive => primitive.type === 'text')
-        .flatMap(primitive => primitive.lines.map(line => line.text)),
-    ).toEqual(['host', 'edge']);
-    expect(compiled.stroke).toBeUndefined();
-    expect(compiled.emit!.boundsPoints.length).toBeGreaterThan(2);
-  } else if (kind === 'curves-shapes') {
+  const commands = compiled.layout.geometry?.commands ?? paths.at(0)?.commands ?? [];
+  expect(compiled.emit.overall!.boundsPoints.every(point => point.every(Number.isFinite))).toBe(true);
+  if (kind === 'curves-shapes') {
     for (const commandKind of ['quad', 'cubic', 'arc', 'ellipseArc', 'close'])
       expect(commands.some(command => command.kind === commandKind)).toBe(true);
     // 每组圆/椭圆由完整360°弧闭合，圆角矩形贡献一个close；cycle可能以线段连接到原move
@@ -531,11 +388,11 @@ export const verifyPathBenchmarkFixture = (
         Array.from({ length: count }, (_, index) => `L${index.toString().padStart(2, '0')}`),
       );
     if (kind === 'interrupt-labels' || kind === 'combined') {
-      expect(compiled.stroke?.layout?.body?.kind).toBe('interrupted');
+      expect(compiled.layout.body?.kind).toBe('interrupted');
       if (kind === 'interrupt-labels') expect(paths).toHaveLength(count + 1);
     }
     if (kind === 'marks' || kind === 'combined') {
-      const marks = compiled.stroke?.layout?.marks ?? [];
+      const marks = compiled.layout.marks ?? [];
       expect(marks).toHaveLength(count);
       marks.forEach((mark, index) => {
         expect(mark.placement?.point[0]).toBeCloseTo(((scale - 1) * 10 * (index + 1)) / (count + 1), 8);
@@ -544,15 +401,10 @@ export const verifyPathBenchmarkFixture = (
     }
     if (kind === 'combined') {
       expect(fixture.paintRegistry.getResources()).toHaveLength(1);
-      expect(compiled.emit!.primitives[0]).toMatchObject({ type: 'group', id: 'bench-path' });
-      expect(compiled.stroke?.emit?.arrows?.start?.content?.length).toBeGreaterThan(0);
-      expect(compiled.stroke?.emit?.arrows?.end?.content?.length).toBeGreaterThan(0);
-      expect(JSON.stringify(compiled.emit)).toContain('resourceRef');
-    }
-    if (kind === 'double-stroke') {
-      expect(paths).toHaveLength(2);
-      expect(paths[0].id).toBe('first-copy');
-      expect(paths[1].id).toBe('bench-path');
+      expect(compiled.emit.overall!.primitives[0]).toMatchObject({ type: 'group', id: 'bench-path' });
+      expect(compiled.emit.arrows?.start?.content?.length).toBeGreaterThan(0);
+      expect(compiled.emit.arrows?.end?.content?.length).toBeGreaterThan(0);
+      expect(JSON.stringify(compiled.emit.overall)).toContain('resourceRef');
     }
   }
 };
@@ -563,7 +415,7 @@ export const verifyPathBenchmarkResult = (
   actual: CompiledPath,
   expected: CompiledPath = fixture.expected,
 ): void => {
-  expect(actual.emit).toEqual(expected.emit);
+  expect(actual.emit.overall).toEqual(expected.emit.overall);
   expect(actual.targetMap).toEqual(expected.targetMap);
   expect(actual.style).toEqual(expected.style);
   expect(fixture.snapshot()).toBe(fixture.before);
@@ -571,16 +423,16 @@ export const verifyPathBenchmarkResult = (
 
 /** 仅保留标签排版，位置需要由当前路径重算 */
 const pathLabelMeasurements = (
-  slots: StrokeLabelSlots<PreparedStrokeLabelLayout> | undefined,
-): StrokeLabelSlots<PreparedStrokeLabelLayout> => ({
+  slots: PathLabelSlots<PreparedPathLabelLayout> | undefined,
+): PathLabelSlots<PreparedPathLabelLayout> => ({
   host: slots?.host?.map(slot => ({ measurement: slot.measurement })),
   steps: slots?.steps?.map(slot => ({ measurement: slot.measurement })),
 });
 
 /** 仅保留未放置的标签内容，避免端点更新后复用旧位置 */
 const pathLabelContents = (
-  slots: StrokeLabelSlots<PreparedStrokeLabelEmit> | undefined,
-): StrokeLabelSlots<PreparedStrokeLabelEmit> => ({
+  slots: PathLabelSlots<PreparedPathLabelEmit> | undefined,
+): PathLabelSlots<PreparedPathLabelEmit> => ({
   host: slots?.host?.map(slot => ({ content: slot.content })),
   steps: slots?.steps?.map(slot => ({ content: slot.content })),
 });
@@ -591,45 +443,41 @@ export const preparePathBenchmarkReuse = (
   reuse: PathBenchmarkReuse,
 ): PreparedPathCompilation | undefined => {
   if (reuse === 'none') return undefined;
-  const { targetMap, stroke } = compiled;
+  const { targetMap, layout, emit } = compiled;
   if (reuse === 'targets') return { targetMap };
   if (reuse === 'all') return compiled;
-  if (reuse === 'stroke') return { targetMap, stroke };
-  if (reuse === 'layout') return { targetMap, stroke: { layout: stroke?.layout } };
+  if (reuse === 'stroke') {
+    const { body, labels, marks, arrows } = emit;
+    const localEmit: PreparedPathEmit = { body, labels, marks, arrows };
+    return { targetMap, layout, emit: localEmit };
+  }
+  if (reuse === 'layout') return { targetMap, layout };
   if (reuse === 'drawing')
     return {
       targetMap,
-      stroke: {
-        layout: stroke?.layout,
-        emit: {
-          body: stroke?.emit?.body,
-          labels: {
-            host: stroke?.emit?.labels?.host?.map((slot, index, slots) =>
-              index < slots.length / 2 ? { overall: slot.overall } : {},
-            ),
-            steps: stroke?.emit?.labels?.steps?.map((slot, index, slots) =>
-              index < slots.length / 2 ? { overall: slot.overall } : {},
-            ),
-          },
-          marks: stroke?.emit?.marks?.map((slot, index, slots) =>
+      layout,
+      emit: {
+        body: emit.body,
+        labels: {
+          host: emit.labels?.host?.map((slot, index, slots) =>
+            index < slots.length / 2 ? { overall: slot.overall } : {},
+          ),
+          steps: emit.labels?.steps?.map((slot, index, slots) =>
             index < slots.length / 2 ? { overall: slot.overall } : {},
           ),
         },
+        marks: emit.marks?.map((slot, index, slots) => (index < slots.length / 2 ? { overall: slot.overall } : {})),
       },
     };
-  const geometry = { geometry: stroke?.layout?.geometry, metrics: stroke?.layout?.metrics };
-  if (reuse === 'geometry') return { targetMap, stroke: { layout: geometry } };
+  const geometry: PreparedPathLayout = { geometry: layout.geometry, metrics: layout.metrics };
+  if (reuse === 'geometry') return { targetMap, layout: geometry };
   if (reuse === 'marks-placement' || reuse === 'marks-content')
     return {
       targetMap,
-      stroke: {
-        layout: { ...geometry, marks: stroke?.layout?.marks },
-        ...(reuse === 'marks-content'
-          ? { emit: { marks: stroke?.emit?.marks?.map(slot => ({ content: slot.content })) } }
-          : {}),
-      },
+      layout: { ...geometry, marks: layout.marks },
+      ...(reuse === 'marks-content' ? { emit: { marks: emit.marks?.map(slot => ({ content: slot.content })) } } : {}),
     };
-  const measurements = pathLabelMeasurements(stroke?.layout?.labels);
+  const measurements = pathLabelMeasurements(layout.labels);
   if (reuse === 'labels-half') {
     for (const kind of ['host', 'steps'] as const) {
       let count = 0;
@@ -640,10 +488,8 @@ export const preparePathBenchmarkReuse = (
   }
   return {
     targetMap,
-    stroke: {
-      layout: { ...geometry, labels: measurements },
-      ...(reuse === 'label-content' ? { emit: { labels: pathLabelContents(stroke?.emit?.labels) } } : {}),
-    },
+    layout: { ...geometry, labels: measurements },
+    ...(reuse === 'label-content' ? { emit: { labels: pathLabelContents(emit.labels) } } : {}),
   };
 };
 
@@ -661,73 +507,75 @@ export const verifyPathBenchmarkReuse = (
   expect(prepared?.targetMap?.size).toBe(1024);
   expect(actual.targetMap).toBe(prepared?.targetMap);
   if (reuse === 'targets') {
-    expect(prepared?.stroke).toBeUndefined();
-    expect(actual.stroke?.layout?.geometry).not.toBe(fixture.expected.stroke?.layout?.geometry);
+    expect(prepared?.layout).toBeUndefined();
+    expect(prepared?.emit).toBeUndefined();
+    expect(actual.layout.geometry).not.toBe(fixture.expected.layout.geometry);
     return;
   }
   if (reuse === 'all') {
     expect(actual.emit).toBe(fixture.expected.emit);
     return;
   }
-  expect(prepared?.emit).toBeUndefined();
   if (reuse === 'stroke') {
-    expect(actual.stroke?.emit?.overall).toBe(fixture.expected.stroke?.emit?.overall);
+    expect(prepared?.emit?.overall).toBeUndefined();
+    expect(actual.layout).toBe(fixture.expected.layout);
+    expect(actual.emit.body).toBe(fixture.expected.emit.body);
+    expect(actual.emit.overall).not.toBe(fixture.expected.emit.overall);
     return;
   }
-  expect(prepared?.stroke?.emit?.overall).toBeUndefined();
+  expect(prepared?.emit?.overall).toBeUndefined();
   if (reuse === 'layout' || reuse === 'drawing') {
-    expect(actual.stroke?.layout?.overall).toBe(fixture.expected.stroke?.layout?.overall);
-    if (reuse === 'layout') expect(prepared?.stroke?.emit).toBeUndefined();
+    expect(actual.layout.overall).toBe(fixture.expected.layout.overall);
+    if (reuse === 'layout') expect(prepared?.emit).toBeUndefined();
     else {
-      expect(actual.stroke?.emit?.body).toBe(fixture.expected.stroke?.emit?.body);
-      const slots = prepared?.stroke?.emit?.labels?.host ?? [];
+      expect(actual.emit.body).toBe(fixture.expected.emit.body);
+      const slots = prepared?.emit?.labels?.host ?? [];
       expect(slots.filter(slot => slot.overall !== undefined)).toHaveLength(8);
       slots.forEach((slot, index) => {
-        if (slot.overall !== undefined) expect(actual.stroke?.emit?.labels?.host?.[index].overall).toBe(slot.overall);
+        if (slot.overall !== undefined) expect(actual.emit.labels?.host?.[index].overall).toBe(slot.overall);
       });
-      prepared?.stroke?.emit?.marks?.forEach((slot, index) => {
-        if (slot.overall !== undefined) expect(actual.stroke?.emit?.marks?.[index].overall).toBe(slot.overall);
+      prepared?.emit?.marks?.forEach((slot, index) => {
+        if (slot.overall !== undefined) expect(actual.emit.marks?.[index].overall).toBe(slot.overall);
       });
     }
     return;
   }
-  expect(prepared?.stroke?.layout?.overall).toBeUndefined();
-  expect(actual.stroke?.layout?.geometry).toBe(fixture.expected.stroke?.layout?.geometry);
-  expect(actual.stroke?.layout?.metrics).toBe(fixture.expected.stroke?.layout?.metrics);
+  expect(prepared?.layout?.overall).toBeUndefined();
+  expect(actual.layout.geometry).toBe(fixture.expected.layout.geometry);
+  expect(actual.layout.metrics).toBe(fixture.expected.layout.metrics);
   if (reuse === 'geometry') {
-    expect(prepared?.stroke?.layout?.labels).toBeUndefined();
-    expect(prepared?.stroke?.layout?.marks).toBeUndefined();
+    expect(prepared?.layout?.labels).toBeUndefined();
+    expect(prepared?.layout?.marks).toBeUndefined();
     return;
   }
   if (reuse === 'marks-placement' || reuse === 'marks-content') {
-    const slots = prepared?.stroke?.layout?.marks ?? [];
+    const slots = prepared?.layout?.marks ?? [];
     expect(slots).toHaveLength(16);
-    slots.forEach((slot, index) => expect(actual.stroke?.layout?.marks?.[index].placement).toBe(slot.placement));
+    slots.forEach((slot, index) => expect(actual.layout.marks?.[index].placement).toBe(slot.placement));
     if (reuse === 'marks-content') {
-      const contents = prepared?.stroke?.emit?.marks ?? [];
+      const contents = prepared?.emit?.marks ?? [];
       expect(contents).toHaveLength(16);
       contents.forEach((slot, index) => {
         expect(slot.content?.length).toBeGreaterThan(0);
         expect(slot.overall).toBeUndefined();
-        expect(actual.stroke?.emit?.marks?.[index].content).toBe(slot.content);
+        expect(actual.emit.marks?.[index].content).toBe(slot.content);
       });
     }
     return;
   }
-  const slots = prepared?.stroke?.layout?.labels?.host ?? [];
+  const slots = prepared?.layout?.labels?.host ?? [];
   expect(slots.filter(slot => slot.measurement !== undefined)).toHaveLength(reuse === 'labels-half' ? 8 : 16);
   slots.forEach((slot, index) => {
     expect(slot.placement).toBeUndefined();
-    if (slot.measurement !== undefined)
-      expect(actual.stroke?.layout?.labels?.host?.[index].measurement).toBe(slot.measurement);
+    if (slot.measurement !== undefined) expect(actual.layout.labels?.host?.[index].measurement).toBe(slot.measurement);
   });
   if (reuse === 'label-content') {
-    const contents = prepared?.stroke?.emit?.labels?.host ?? [];
+    const contents = prepared?.emit?.labels?.host ?? [];
     expect(contents).toHaveLength(16);
     contents.forEach((slot, index) => {
       expect(slot.content).toBeDefined();
       expect(slot.overall).toBeUndefined();
-      expect(actual.stroke?.emit?.labels?.host?.[index].content).toBe(slot.content);
+      expect(actual.emit.labels?.host?.[index].content).toBe(slot.content);
     });
   }
 };
@@ -735,72 +583,38 @@ export const verifyPathBenchmarkReuse = (
 /** 同一最终输入的完整重算/部分复用，不包含有效性比较和跨次缓存恢复 */
 export const createPathBenchmarkUpdate = (kind: 'color' | 'label' | 'endpoint') => {
   const fixture = createPathBenchmarkFixture('interrupt-labels', kind === 'color' ? 16 : 1024);
-  const { stroke } = fixture.expected;
-  const source: IRPathBase = { ...fixture.source };
+  const { layout, emit } = fixture.expected;
+  const source: IRPath = { ...fixture.source };
   let prepared: PreparedPathCompilation;
   if (kind === 'color') {
     source.style = { ...source.style, stroke: '#abcdef' };
-    prepared = { targetMap: fixture.expected.targetMap, stroke: { layout: stroke?.layout } };
+    prepared = { targetMap: fixture.expected.targetMap, layout };
   } else if (kind === 'label') {
     source.label = createPathBenchmarkLabels(16, true).map((label, index) =>
       index === 0 ? { ...label, text: 'changed-label' } : label,
     );
-    const host = stroke?.layout?.labels?.host;
-    const drawing = stroke?.emit?.labels?.host;
+    const host = layout.labels?.host;
+    const drawing = emit.labels?.host;
     prepared = {
       targetMap: fixture.expected.targetMap,
-      stroke: {
-        layout: {
-          geometry: stroke?.layout?.geometry,
-          metrics: stroke?.layout?.metrics,
-          labels: { host: host?.map((slot, index) => (index === 0 ? {} : slot)) },
-        },
-        emit: { labels: { host: drawing?.map((slot, index) => (index === 0 ? {} : slot)) } },
+      layout: {
+        geometry: layout.geometry,
+        metrics: layout.metrics,
+        labels: { host: host?.map((slot, index) => (index === 0 ? {} : slot)) },
       },
+      emit: { labels: { host: drawing?.map((slot, index) => (index === 0 ? {} : slot)) } },
     };
   } else {
-    source.children = fixture.source.children?.map((step, index, steps) =>
+    source.children = fixture.source.children.map((step, index, steps) =>
       index === steps.length - 1 ? { type: 'step', kind: 'line', to: [(steps.length - 1) * 10 + 100, 60] } : step,
     );
     prepared = {
-      stroke: {
-        layout: { labels: pathLabelMeasurements(stroke?.layout?.labels) },
-        emit: { labels: pathLabelContents(stroke?.emit?.labels) },
-      },
+      layout: { labels: pathLabelMeasurements(layout.labels) },
+      emit: { labels: pathLabelContents(emit.labels) },
     };
   }
   const resolution = fixture.resolve(source);
   const expected = fixture.compileForPreparation(resolution);
   const before = JSON.stringify({ source, canon: resolution.canonicalPath, prepared });
   return { fixture, source, resolution, expected, prepared, before };
-};
-
-/** 布局/绘制阶段直接消费已绑定输入和真实目标视图；不重复测目标绑定 */
-export const createPathBenchmarkStroke = () => {
-  const fixture = createPathBenchmarkFixture('combined', 1024);
-  const bound = bindPathTargets(fixture.resolution, fixture.freshContext());
-  const resolution = resolveStrokePathProviders(bound, {
-    ...fixture.context.registries,
-    isInlineMathEnabled: false,
-    theme: fixture.context.theme,
-    round: fixture.context.round,
-    warn: failPathBenchmarkWarning,
-  });
-  const context: StrokePathCompileContext = {
-    round: fixture.context.round,
-    measureText: fixture.context.measureText,
-    targetView: createPathTargetView(
-      bound.targetMap,
-      failPathBenchmarkWarning,
-      fixture.context.boundaryStore,
-      fixture.context.resolveTransform,
-    ),
-    options: {
-      registerPaint: fixture.context.registerPaint,
-      resources: fixture.context.resources,
-      scopeChain: fixture.context.scopeChain,
-      onWarn: fixture.context.onWarn,
-    },
-  };
-  return { fixture, resolution, context };
 };

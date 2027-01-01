@@ -16,16 +16,21 @@ import { literal } from 'zod';
 import { buildElementBatch } from '../../../src/container/element-batch';
 
 describe('K32–K36 React 适配与运行时回归测试', () => {
-  it('K32：无步骤自定义 <Path> 保留 authoring 与箭头简写，归一化与 Vanilla 等价', () => {
+  it('K32：<Path> 保留 authoring 与箭头简写，归一化与 Vanilla 等价', () => {
     const scene = convertReactToInputScene(
-      <Path kind="custom-edge" kindOptions={{ weight: 2 }} arrow="->" authoring={{ tag: 'src' }} />,
+      <Path arrow="->" authoring={{ tag: 'src' }}>
+        <Step kind="move" to={[0, 0]} />
+        <Step kind="line" to={[40, 0]} />
+      </Path>,
     );
     const normalized = normalizeScene(scene);
 
     expect(normalized.ir.children[0]).toEqual({
       type: 'path',
-      kind: 'custom-edge',
-      kindOptions: { weight: 2 },
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [40, 0] },
+      ],
       arrow: { end: {} },
     });
     expect(normalized.authoringSites).toEqual([
