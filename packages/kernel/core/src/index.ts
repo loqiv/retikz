@@ -250,6 +250,7 @@ export {
   NodeTargetSchema,
   NodeTextAlign,
   NodeTextColor,
+  NonZeroVector2Schema,
   OpacitySchema,
   PaintSchema,
   PaintValueSchema,
