@@ -8,7 +8,7 @@ Kernel scenes and built-in drawing elements.
 
 ## `extension` (`@retikz/extension`)
 
-Shapes, boundaries, arrows, marks, clips, patterns, ribbons and animation recipes. See `node_modules/@retikz/extension/skills/retikz-extension/SKILL.md`.
+Shapes, boundaries, arrows, marks, clips, patterns and animation recipes. See `node_modules/@retikz/extension/skills/retikz-extension/SKILL.md`.
 
 `retikz schema extension` lists provider inputs, e.g. `retikz schema extension star-shape`. Shared paints, arrows and animation tracks use Core. `validate` and `render` register the definitions automatically.
 

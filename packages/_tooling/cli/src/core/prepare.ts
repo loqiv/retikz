@@ -19,7 +19,6 @@ import {
   extensionMarkDefinitions,
   extensionPatternDefinitions,
   extensionShapeDefinitions,
-  ribbonPathDefinition,
 } from '@retikz/extension';
 import {
   flexLayoutDefinition,
@@ -287,7 +286,6 @@ const BUILTIN_DRAWING_DEFINITIONS: CoreProviderDefinitions = {
   marks: extensionMarkDefinitions,
   clips: extensionClipDefinitions,
   patterns: extensionPatternDefinitions,
-  paths: [ribbonPathDefinition],
   composites: [
     flexLayoutDefinition,
     gridLayoutDefinition,
@@ -328,7 +326,6 @@ const mergeProviderDefinitions = (
     marks: concat(base.marks, extra.marks),
     clips: concat(base.clips, extra.clips),
     patterns: concat(base.patterns, extra.patterns),
-    paths: concat(base.paths, extra.paths),
     composites: concat(base.composites, extra.composites),
   };
 };

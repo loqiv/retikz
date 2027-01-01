@@ -20,20 +20,14 @@ export default defineConfig(
           budgets: scenario => {
             // Reporter 的 id 为「文件名 > 场景路径」，展示维度不参与预算选择。
             const family = scenario.id.split(' > ').at(-1)?.split('/')[0];
-            const ribbon = family === 'ribbon';
-            if (
-              !ribbon &&
-              !['clip', 'shape', 'arrow', 'animation', 'boundary', 'mark', 'pattern'].includes(family ?? '')
-            )
+            if (!['clip', 'shape', 'arrow', 'animation', 'boundary', 'mark', 'pattern'].includes(family ?? ''))
               throw new Error('未配置 Extension 场景预算: ' + scenario.id);
             return {
               kind: 'workload',
               metric: 'p50',
-              warningMs: ribbon ? 1 : 0.1,
-              errorMs: ribbon ? 3 : 0.5,
-              rationale: ribbon
-                ? '消费假设：交互中绘制 4 条 Ribbon，共分配 4ms，超过 12ms 将挤占渲染时间。'
-                : '消费假设：同帧约 20 个轻量操作，共分配 2ms，超过 10ms 会挤占其余编译和绘制时间。',
+              warningMs: 0.1,
+              errorMs: 0.5,
+              rationale: '消费假设：同帧约 20 个轻量操作，共分配 2ms，超过 10ms 会挤占其余编译和绘制时间。',
             };
           },
         }),

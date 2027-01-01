@@ -24,12 +24,10 @@ const packedSkillAssets = new Map([
       'references/arrows-marks.md',
       'references/clips.md',
       'references/patterns.md',
-      'references/ribbons.md',
       'references/animation.md',
       'references/host.md',
       'examples/connections.json',
       'examples/windows.json',
-      'examples/ribbons.json',
     ],
   ],
   [

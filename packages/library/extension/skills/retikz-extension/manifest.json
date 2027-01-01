@@ -123,46 +123,6 @@
     "path-clip-command": {
       "schema": "PathClipCommandSchema",
       "description": "One path clip command, not a scene step."
-    },
-    "ribbon": {
-      "schema": "RibbonPathSchema",
-      "description": "Complete path with kind ribbon; choose centerline or boundary."
-    },
-    "ribbon-options": {
-      "schema": "RibbonPathOptionsSchema",
-      "description": "Both kindOptions branches without the Core path wrapper."
-    },
-    "ribbon-centerline": {
-      "schema": "CenterlineRibbonPathOptionsSchema",
-      "description": "Centerline kindOptions: width, alignment, sampling, endpoints and labels."
-    },
-    "ribbon-boundary": {
-      "schema": "BoundaryRibbonPathOptionsSchema",
-      "description": "Boundary kindOptions: two open edges, no path children."
-    },
-    "ribbon-width": {
-      "schema": "RibbonWidthSchema",
-      "description": "Fixed, taper, stops or profile width."
-    },
-    "ribbon-bulge": {
-      "schema": "bulgeRibbonWidthProfileDefinition.paramsSchema",
-      "description": "Bulge profile params: endpoint and midpoint widths."
-    },
-    "ribbon-endpoint": {
-      "schema": "RibbonEndpointSchema",
-      "description": "Section direction, cap and endpoint label."
-    },
-    "ribbon-arc": {
-      "schema": "RibbonArcCapSchema",
-      "description": "Arc cap params in endpoint coordinates."
-    },
-    "ribbon-label": {
-      "schema": "RibbonLabelSchema",
-      "description": "One band label inside or outside the ribbon."
-    },
-    "ribbon-sampling": {
-      "schema": "RibbonSamplingSchema",
-      "description": "Fixed sample count or adaptive tolerance."
     }
   }
 }

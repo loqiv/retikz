@@ -115,20 +115,16 @@ test('extension catalog resolves public parameter schemas and renders the packag
   const catalog = (await cli(['schema', 'extension'])).data;
   expect(catalog.version).toBe((await cli(['doctor'])).data.versions['@retikz/extension']);
   const names = catalog.schemas.map(({ name }: { name: string }) => name);
-  expect(names).toEqual(
-    expect.arrayContaining(['star-shape', 'sidePorts-boundary', 'ticks-mark', 'compound-clip', 'ribbon']),
-  );
+  expect(names).toEqual(expect.arrayContaining(['star-shape', 'sidePorts-boundary', 'ticks-mark', 'compound-clip']));
   const batch = await describeSchema('extension', names);
   expect(batch.schemas).toHaveLength(names.length);
   expect((await cli(['schema', 'extension', 'star-shape', '--path', 'points'])).data.schema.minimum).toBe(3);
-  expect((await cli(['schema', 'extension', 'ribbon-bulge'])).data.schema.required).toEqual(['base', 'peak']);
 
   const examples = new URL('../../../library/extension/skills/retikz-extension/examples/', import.meta.url);
   const directory = await mkdtemp(join(tmpdir(), 'retikz-extension-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
   for (const [name, markers] of [
     ['connections', ['Store', 'Queue']],
-    ['ribbons', ['Flow', '<path']],
     ['windows', ['<pattern', '<clipPath', '@keyframes']],
   ] as const) {
     const source = fileURLToPath(new URL(name + '.json', examples));
@@ -140,26 +136,25 @@ test('extension catalog resolves public parameter schemas and renders the packag
   }
 });
 
-test('extension provider schema, authoring, resolution and geometry errors are invalid input', async () => {
+test('extension provider schema and geometry errors are invalid input', async () => {
   const children = [
     { type: 'step', kind: 'move', to: [0, 0] },
     { type: 'step', kind: 'line', to: [80, 0] },
   ];
   const path = { type: 'path', children };
-  const ribbon = { ...path, kind: 'ribbon' };
-  const width = { kind: 'fixed', value: 10 };
   for (const [child, code] of [
     [{ type: 'node', shape: 'star' }, 'IR_TYPE'],
     [{ type: 'node', boundary: { type: 'sidePorts', params: { count: 17 } } }, 'IR_SCHEMA'],
     [{ type: 'scope', clip: { kind: 'circle', params: {} }, children: [] }, 'IR_TYPE'],
-    [{ ...ribbon, kindOptions: { width: { ...width, value: -1 } } }, 'IR_SCHEMA'],
     [{ ...path, marks: [{ shape: 'ticks', position: 0.5, params: { count: 4 } }] }, 'IR_SCHEMA'],
     [
-      { ...ribbon, kindOptions: { width, end: { cap: { name: 'arc', params: { center: [0, 0], radius: -1 } } } } },
-      'EXTENSION_AUTHORING_INVALID',
+      {
+        type: 'node',
+        shape: { type: 'trapezoid', params: { shortSideRatio: Number.MIN_VALUE } },
+        layout: { padding: 10 },
+      },
+      'EXTENSION_GEOMETRY_INVALID',
     ],
-    [{ ...ribbon, kindOptions: { width: { kind: 'profile', name: 'unknown' } } }, 'EXTENSION_RESOLVE_INVALID'],
-    [{ ...ribbon, kindOptions: { width, start: { direction: 0 } } }, 'EXTENSION_GEOMETRY_INVALID'],
   ] as const) {
     const receipt = await cli(['validate', '-'], 3, JSON.stringify({ type: 'scene', version: 1, children: [child] }));
     expect(receipt.errors[0].code).toBe(code);
