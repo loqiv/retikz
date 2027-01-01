@@ -27,7 +27,7 @@ const collectNodes = (child: IRChild): Array<IRNode> => {
 
 const collectPaths = (child: IRChild): Array<IRPath> => {
   if ('namespace' in child) return [];
-  if (child.type === 'path' && child.children !== undefined) return [child as IRPath];
+  if (child.type === 'path') return [child];
   if (child.type === 'scope') return child.children.flatMap(collectPaths);
   return [];
 };

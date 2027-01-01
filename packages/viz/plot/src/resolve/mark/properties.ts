@@ -1,7 +1,6 @@
 import type { IRGraphicStyle } from '@retikz/core';
 
 import type { IRPlotChannel, IRPlotMark } from '../../schemas';
-import { LinkMarkKind, PlotMark } from '../../schemas';
 
 /** 允许直接挂载在 `mark.encodings` 顶层的内置视觉通道字段名（按确定顺序，排除 `order`/`series`/`position` 等结构字段） */
 const DIRECT_MARK_VISUAL_CHANNEL_ORDER = [
@@ -61,7 +60,7 @@ export const getMarkChannelEncoding = (mark: IRPlotMark, channel: string): IRPlo
   }
 };
 
-/** 收集图元实际声明的全部图元级视觉通道绑定（按稳定顺序输出，含流带专属通道与自定义 `encodings.channels`） */
+/** 收集图元实际声明的全部图元级视觉通道绑定（按稳定顺序输出，含自定义 `encodings.channels`） */
 export const collectMarkEncodingBindings = (mark: IRPlotMark): Array<[string, IRPlotChannel]> => {
   const bindings: Array<[string, IRPlotChannel]> = [];
   const encodings = mark.encodings as Record<string, unknown> | undefined;
@@ -80,13 +79,6 @@ export const collectMarkEncodingBindings = (mark: IRPlotMark): Array<[string, IR
     if (channel === 'color' || channel === 'fill' || channel === 'stroke') continue;
     const binding = encodings?.[channel];
     if (isPlotChannel(binding)) bindings.push([channel, binding]);
-  }
-
-  if (mark.type === PlotMark.Link && mark.properties?.kind === LinkMarkKind.Ribbon) {
-    const width = mark.encodings.ribbon?.width;
-    if (width !== undefined) bindings.push(['ribbon.width', width]);
-    const endWidth = mark.encodings.ribbon?.endWidth;
-    if (endWidth !== undefined) bindings.push(['ribbon.endWidth', endWidth]);
   }
 
   if (mark.encodings?.channels !== undefined) {

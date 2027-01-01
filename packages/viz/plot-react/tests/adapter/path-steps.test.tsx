@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { buildPlotIR, LinkMark, PlotLinkStep } from '../../src';
 
 describe('Link 编写等价性', () => {
-  it('通过 Vanilla 方式和 JSX 步骤保留功能区字段和选项', () => {
-    const properties = { kind: 'ribbon' as const, ribbon: { align: 'center' as const } };
-    const encodings = { ribbon: { width: 'flow' } };
+  it('Vanilla way 与 JSX 步骤保留相同的路径属性和编码', () => {
+    const properties = { cornerRadius: 3 };
+    const encodings = { strokeWidth: 'weight' };
     const plain = normalizePlotLinkMark({
       way: [
         [0, 0],
@@ -23,8 +23,10 @@ describe('Link 编写等价性', () => {
       </LinkMark>,
       'data',
     );
+    expect(plain).toMatchObject({ properties, encodings });
     expect(react.marks[0]).toMatchObject({ type: 'link', ...plain });
   });
+
   it('保留现场目标并产生等效的 Vanilla、方式和 JSX 步骤', () => {
     const from = { mark: 'nodes', key: { field: 'source' } };
     const to = { mark: 'nodes', key: { field: 'target' } };

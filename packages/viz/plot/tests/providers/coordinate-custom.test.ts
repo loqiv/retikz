@@ -1,6 +1,5 @@
 import type { IRNode, IRPath, IRScope } from '@retikz/core';
 import { defineScale } from '@retikz/data';
-import { ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 import { literal, number, object, strictObject, string } from 'zod';
 
@@ -1666,12 +1665,11 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(gridScope).toBeDefined();
 
     const allPathSteps = (scope: IRScope) =>
-      scope.children.flatMap(child => (!('namespace' in child) && child.type === 'path' ? (child.children ?? []) : []));
+      scope.children.flatMap(child => (!('namespace' in child) && child.type === 'path' ? child.children : []));
 
     // 提取轴边界闭环折线顶点（来自首条轴路径）
     const axisPath = axisScope!.children.find(child => !('namespace' in child) && child.type === 'path');
-    const axisSteps =
-      axisPath && !('namespace' in axisPath) && axisPath.type === 'path' ? (axisPath.children ?? []) : [];
+    const axisSteps = axisPath && !('namespace' in axisPath) && axisPath.type === 'path' ? axisPath.children : [];
     const axisVertices = axisSteps.flatMap(step => ('to' in step && Array.isArray(step.to) ? [step.to] : []));
     expect(axisVertices.length).toBeGreaterThanOrEqual(categories.length);
 
@@ -1808,7 +1806,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
         'namespace' in child
           ? []
           : child.type === 'path'
-            ? [child as IRPath]
+            ? [child]
             : child.type === 'scope'
               ? collectAllPaths(child)
               : [],
@@ -1828,7 +1826,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(countCompiledPaths(compiled.scene.primitives)).toBeGreaterThanOrEqual(4);
   });
 
-  it('自定义 1D/3D 坐标系支持默认 Link/Ribbon 与 3D Path 基线闭合，显式网格按维度 fail-loud、主题网格静默跳过', () => {
+  it('自定义 1D/3D 坐标系支持默认 Link 与 3D Path 基线闭合，显式网格按维度 fail-loud、主题网格静默跳过', () => {
     const coord3D = defineCoordinate({
       type: 'iso3d',
       schema: strictObject({ type: literal('iso3d') }),
@@ -1867,7 +1865,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       { x: 5, y: 8, z: 5 },
       { x: 10, y: 6, z: 10 },
     ];
-    // 1. 3D Path（含基线闭合保留第 3 角色 z）与 Link + Ribbon（无自定义 projectSegment）均自动走默认采样拟合，主题默认网格静默跳过
+    // 1. 3D Path（含基线闭合保留第 3 角色 z）与 Link（无自定义 projectSegment）均自动走默认采样拟合，主题默认网格静默跳过
     const spec3D = PlotSchema.parse({
       namespace: 'plot',
       type: 'plot',
@@ -1893,16 +1891,12 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
             from: { x: { value: 0 }, y: { value: 2 }, z: { value: 0 } },
             to: { x: { value: 10 }, y: { value: 9 }, z: { value: 10 } },
           },
-          properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 8 } } },
         },
       ],
       guides: [{ type: 'axis', dimension: 'x' }],
     });
     const root3D = expandOf(spec3D, { d: rows3D }, opts([coord3D]));
-    const compiled3D = compileTestResult(
-      { version: 1, type: 'scene', children: [root3D] },
-      { paths: [ribbonPathDefinition] },
-    );
+    const compiled3D = compileTestResult({ version: 1, type: 'scene', children: [root3D] });
     const count3DPaths = (primitives: typeof compiled3D.scene.primitives): number =>
       primitives.reduce(
         (total, primitive) =>
@@ -1946,7 +1940,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     ).toThrow(/does not render grid lines/);
   });
 
-  it('覆盖二维默认网格缺少正交跨度、projectSegment: null、Ribbon 拒多子路径/close、曲轴开放填充与2D step，及离散轴含 null 刻度标题回退', () => {
+  it('覆盖二维默认网格缺少正交跨度、projectSegment: null、曲轴开放填充与2D step，及离散轴含 null 刻度标题回退', () => {
     // 1. 2D 自定义坐标缺少正交 roleScale 时：主题默认网格跳过，作者显式 grid: true 报错
     const missingOrthogonalCoord = defineCoordinate({
       type: 'only-x-scale',
@@ -2060,89 +2054,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       ).children,
     ).toHaveLength(2);
 
-    // 2. Ribbon 拒绝自定义 projectSegment 返回多子路径或含 close 命令
-    for (const [label, badCommands] of [
-      [
-        'multi-subpath',
-        [
-          { kind: 'move' as const, to: [0, 0] as [number, number] },
-          { kind: 'line' as const, to: [50, 0] as [number, number] },
-          { kind: 'move' as const, to: [60, 0] as [number, number] },
-          { kind: 'line' as const, to: [100, 0] as [number, number] },
-        ],
-      ],
-      [
-        'closed-loop',
-        [
-          { kind: 'move' as const, to: [0, 0] as [number, number] },
-          { kind: 'line' as const, to: [50, 50] as [number, number] },
-          { kind: 'line' as const, to: [100, 0] as [number, number] },
-          { kind: 'close' as const },
-        ],
-      ],
-      [
-        'full-circle-close',
-        [
-          { kind: 'move' as const, to: [150, 100] as [number, number] },
-          { kind: 'arc' as const, center: [100, 100] as [number, number], radius: 50, startAngle: 0, endAngle: 360 },
-          { kind: 'close' as const },
-        ],
-      ],
-    ] as const) {
-      const badRibbonCoord = defineCoordinate({
-        type: `bad-ribbon-${label}`,
-        schema: strictObject({ type: literal(`bad-ribbon-${label}`) }),
-        roles: ['x', 'y'],
-        layout: (_op, context) => ({
-          plotArea: { x: 0, y: 0, width: context.size.width, height: context.size.height },
-          ranges: { x: [0, context.size.width], y: [context.size.height, 0] },
-        }),
-        createFrame: (_op, _layout, context) => {
-          const xScale = context.scales.x!;
-          const yScale = context.scales.y!;
-          return createCoordinateFrame(
-            `bad-ribbon-${label}`,
-            { x: { scale: xScale }, y: { scale: yScale } },
-            {
-              mapRoles: ([x, y]) => [xScale.map(x), yScale.map(y)],
-              projectPoint: ([mx, my]) => [mx, my],
-              projectSegment: () => badCommands,
-            },
-          );
-        },
-      });
-      const ribbonSpec = PlotSchema.parse({
-        namespace: 'plot',
-        type: 'plot',
-        data: { reference: 'd' },
-        scales: [],
-        coordinate: { type: `bad-ribbon-${label}` },
-        marks: [
-          {
-            type: 'link',
-            encodings: {
-              from: { x: { value: 0 }, y: { value: 0 } },
-              to: { x: { value: 10 }, y: { value: 10 } },
-            },
-            properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 6 } } },
-          },
-        ],
-      });
-      expect(() =>
-        expandOf(
-          ribbonSpec,
-          {
-            d: [
-              { x: 0, y: 0 },
-              { x: 10, y: 10 },
-            ],
-          },
-          opts([badRibbonCoord]),
-        ),
-      ).toThrow(/single continuous open centerline/);
-    }
-
-    // 3. bridgeCoordinate 开放填充 PathMark 与 2D step/stepBefore/stepAfter 均沿拱形曲线投影
+    // 2. bridgeCoordinate 开放填充 PathMark 与 2D step/stepBefore/stepAfter 均沿拱形曲线投影
     const bridgeRows = [
       { x: 0, y: 2 },
       { x: 5, y: 8 },
@@ -2167,7 +2079,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
       expect(path.children.some(step => step.kind === 'cubic')).toBe(true);
     }
 
-    // 4. 离散轴禁闭线段投影且含不可投影 (null) 刻度时，保留非空离散基线且轴标题回退稳定定位
+    // 3. 离散轴禁闭线段投影且含不可投影 (null) 刻度时，保留非空离散基线且轴标题回退稳定定位
     const sparseDiscreteCoord = defineCoordinate({
       type: 'sparse-discrete',
       schema: strictObject({ type: literal('sparse-discrete') }),
@@ -2210,7 +2122,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     expect(isNumericPosition(titleNode?.position)).toBe(true);
     expect(polylineStepsOf(sparseAxis)).toBe(3); // 3 个非空刻度 A -> B -> C
 
-    // 5. mapRoles 返回原输入缓冲数组时，PathMark 仍保持各行顶点独立不串写成末行
+    // 4. mapRoles 返回原输入缓冲数组时，PathMark 仍保持各行顶点独立不串写成末行
     const identityMapCoord = defineCoordinate({
       type: 'identity-map',
       schema: strictObject({ type: literal('identity-map') }),
@@ -2804,13 +2716,7 @@ describe('custom coordinate — 曲线轴与 tangentAt 消费', () => {
     );
     const collectPaths = (child: IRScope): Array<IRPath> =>
       child.children.flatMap(item =>
-        'namespace' in item
-          ? []
-          : item.type === 'path' && item.children !== undefined
-            ? [item as IRPath]
-            : item.type === 'scope'
-              ? collectPaths(item)
-              : [],
+        'namespace' in item ? [] : item.type === 'path' ? [item] : item.type === 'scope' ? collectPaths(item) : [],
       );
     const emittedPaths = collectPaths(pathRoot);
     expect(emittedPaths).toHaveLength(1);

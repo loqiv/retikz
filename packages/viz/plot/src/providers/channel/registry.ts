@@ -4,7 +4,6 @@ import { isBuiltinChannelName } from '../../schemas';
 import { LABEL_CHANNELS } from './label';
 import { PAINT_CHANNELS } from './paint';
 import { POINT_CHANNELS } from './point';
-import { RIBBON_CHANNELS } from './ribbon';
 import { STYLE_CHANNELS } from './style';
 
 /** 内置视觉通道全量定义列表（名称全局 1:1 唯一） */
@@ -13,7 +12,6 @@ export const BUILTIN_CHANNELS: ReadonlyArray<AnyChannelDefinition> = [
   ...STYLE_CHANNELS,
   ...POINT_CHANNELS,
   ...LABEL_CHANNELS,
-  ...RIBBON_CHANNELS,
 ];
 
 /** 合并内置与自定义视觉通道定义为 1:1 只读注册表；重名或与内置保留名冲突时抛出错误 */
