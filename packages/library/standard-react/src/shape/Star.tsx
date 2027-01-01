@@ -3,8 +3,8 @@ import type { StarOptions } from '@retikz/standard-vanilla/shape';
 import { starInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { stripHydrationEventProps } from '../_shared';
 import { StandardDisplayName } from '../display-name';
-import { shapeEmbedProps } from './shared';
 
 /**
  * 星形多边形组件 `Star` 的属性配置
@@ -26,4 +26,4 @@ export const Star = StarComponent as ReactEmbeddableComponent<StarProps>;
 Star.displayName = StandardDisplayName.Star;
 Star.isTier2Embeddable = true;
 Star.inputEmbedAdapter = starInputEmbedAdapter;
-Star.createInputEmbedProps = shapeEmbedProps;
+Star.createInputEmbedProps = stripHydrationEventProps;

@@ -3,8 +3,8 @@ import type { PolygonOptions } from '@retikz/standard-vanilla/shape';
 import { polygonInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { stripHydrationEventProps } from '../_shared';
 import { StandardDisplayName } from '../display-name';
-import { shapeEmbedProps } from './shared';
 
 /**
  * 正多边形组件 `Polygon` 的属性配置
@@ -26,4 +26,4 @@ export const Polygon = PolygonComponent as ReactEmbeddableComponent<PolygonProps
 Polygon.displayName = StandardDisplayName.Polygon;
 Polygon.isTier2Embeddable = true;
 Polygon.inputEmbedAdapter = polygonInputEmbedAdapter;
-Polygon.createInputEmbedProps = shapeEmbedProps;
+Polygon.createInputEmbedProps = stripHydrationEventProps;
