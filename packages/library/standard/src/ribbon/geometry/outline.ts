@@ -57,25 +57,61 @@ export type RibbonOutline = {
 
 const lineEdge = (from: Position, to: Position): LineCurveSegment => ({ kind: 'line', from, to });
 
+// ⚡单次反解参数并同步求三次曲线位置、单位切线与有向曲率，消除重复弧长二分查找
+const sampleSpineAndCurvature = (
+  segment: RibbonSpineSegment,
+  distance: number,
+  needCurvature: boolean,
+): { at: Position; tangent: Vector2; curvature: number } => {
+  const raw = segment.model.segment;
+  if (raw.kind !== 'cubicBezier') {
+    const { point: at, tangent } = sampleSegment(segment, distance);
+    const curvature =
+      needCurvature && raw.kind === 'arc' && raw.radius > DEFAULT_EPSILON
+        ? (raw.endAngleDeg >= raw.startAngleDeg ? 1 : -1) / raw.radius
+        : 0;
+    return { at, tangent, curvature };
+  }
+  const t =
+    distance <= segment.start
+      ? 0
+      : distance >= segment.end
+        ? 1
+        : curveMetrics.parameterAt(segment.model, distance - segment.start);
+  const u = 1 - t;
+  const u2 = u * u;
+  const t2 = t * t;
+  const { from, control1, control2, to } = raw;
+  const at: Position = [
+    u2 * u * from[0] + 3 * u2 * t * control1[0] + 3 * u * t2 * control2[0] + t2 * t * to[0],
+    u2 * u * from[1] + 3 * u2 * t * control1[1] + 3 * u * t2 * control2[1] + t2 * t * to[1],
+  ];
+  const dx1 =
+    3 * u2 * (control1[0] - from[0]) + 6 * u * t * (control2[0] - control1[0]) + 3 * t2 * (to[0] - control2[0]);
+  const dy1 =
+    3 * u2 * (control1[1] - from[1]) + 6 * u * t * (control2[1] - control1[1]) + 3 * t2 * (to[1] - control2[1]);
+  const speedSq = dx1 * dx1 + dy1 * dy1;
+  if (speedSq <= DEFAULT_EPSILON * DEFAULT_EPSILON) {
+    const fallback = sampleSegment(segment, distance);
+    return { at: fallback.point, tangent: fallback.tangent, curvature: 0 };
+  }
+  const speed = Math.sqrt(speedSq);
+  const tangent: Vector2 = [dx1 / speed, dy1 / speed];
+  if (!needCurvature) return { at, tangent, curvature: 0 };
+  const dx2 = 6 * u * (control2[0] - 2 * control1[0] + from[0]) + 6 * t * (to[0] - 2 * control2[0] + control1[0]);
+  const dy2 = 6 * u * (control2[1] - 2 * control1[1] + from[1]) + 6 * t * (to[1] - 2 * control2[1] + control1[1]);
+  return { at, tangent, curvature: (dx1 * dy2 - dy1 * dx2) / (speedSq * speed) };
+};
+
 /** 通过单位轴的局部转速求偏移点对弧长的导数。投影到轴的正交方向，端点不产生差分横漂 */
 const sampleSection = ({ geometry, segment, interval }: FitInterval, distance: number): SectionSample => {
   const { spine, widths } = geometry;
-  const { point: at, tangent } = sampleSegment(segment, distance);
+  const { at, tangent, curvature } = sampleSpineAndCurvature(segment, distance, widths.crossSection !== 'section');
   const axis = sectionAxis(spine, widths, distance, tangent);
   const offsets = splitWidth(widths, widthAt(widths, distance, interval));
   const slopes = splitWidth(widths, widthSlope(widths, distance, interval));
 
-  let angularSpeed = 0;
-  if (widths.crossSection === 'section') {
-    angularSpeed = widths.sectionSweep / spine.length;
-  } else if (segment.model.segment.kind !== 'line') {
-    const delta = segment.model.length * 0.0001;
-    const lo = Math.max(segment.start, distance - delta);
-    const hi = Math.min(segment.end, distance + delta);
-    const before = sectionAxis(spine, widths, lo, sampleSegment(segment, lo).tangent);
-    const after = sectionAxis(spine, widths, hi, sampleSegment(segment, hi).tangent);
-    if (hi > lo) angularSpeed = vector2.cross(before, after) / (hi - lo);
-  }
+  const angularSpeed = widths.crossSection === 'section' ? widths.sectionSweep / spine.length : curvature;
   const turn = vector2.scale(vector2.normal(axis), angularSpeed);
   const side = (offset: number, slope: number): SideSample => ({
     at: point.along(at, axis, offset),
@@ -92,23 +128,51 @@ const hermite = (a: SideSample, b: SideSample, length: number): CubicBezierCurve
   control2: point.against(b.at, b.derivative, length / 3),
 });
 
+// ⚡内联三次贝塞尔求点并直接与目标比较平方距离，避免 fitSpan 热点构造切线与临时对象
+const cubicDeviates = (c: CubicBezierCurveSegment, t: number, target: Position): boolean => {
+  const u = 1 - t;
+  const u2 = u * u;
+  const t2 = t * t;
+  const u3 = u2 * u;
+  const b1 = 3 * u2 * t;
+  const b2 = 3 * u * t2;
+  const t3 = t2 * t;
+  const dx = u3 * c.from[0] + b1 * c.control1[0] + b2 * c.control2[0] + t3 * c.to[0] - target[0];
+  const dy = u3 * c.from[1] + b1 * c.control1[1] + b2 * c.control2[1] + t3 * c.to[1] - target[1];
+  return dx * dx + dy * dy > FIT_TOLERANCE * FIT_TOLERANCE;
+};
+
 /** 两侧同步细分，四分点检查可识别中点恰好对称的 S 形误差 */
-const fitSpan = (input: FitInterval, a: SectionSample, b: SectionSample, edges: Array<EdgeSpan>, depth: number) => {
+const fitSpan = (
+  input: FitInterval,
+  a: SectionSample,
+  b: SectionSample,
+  edges: Array<EdgeSpan>,
+  depth: number,
+  knownMid?: SectionSample,
+) => {
   const start = a.distance;
   const end = b.distance;
   const left = hermite(a.left, b.left, end - start);
   const right = hermite(a.right, b.right, end - start);
   if (depth < MAX_SUBDIVISIONS) {
-    for (const fraction of [0.5, 0.25, 0.75]) {
-      const sample = sampleSection(input, start + (end - start) * fraction);
-      if (
-        point.distance(curve.sampleAt(left, fraction).point, sample.left.at) <= FIT_TOLERANCE &&
-        point.distance(curve.sampleAt(right, fraction).point, sample.right.at) <= FIT_TOLERANCE
-      )
-        continue;
-      const middle = fraction === 0.5 ? sample : sampleSection(input, (start + end) / 2);
+    // ⚡复用父级已采样的中点与四分点，避免细分后重复求值同一弧长位置
+    const middle = knownMid ?? sampleSection(input, (start + end) * 0.5);
+    if (cubicDeviates(left, 0.5, middle.left.at) || cubicDeviates(right, 0.5, middle.right.at)) {
       fitSpan(input, a, middle, edges, depth + 1);
       fitSpan(input, middle, b, edges, depth + 1);
+      return;
+    }
+    const q1 = sampleSection(input, start + (end - start) * 0.25);
+    if (cubicDeviates(left, 0.25, q1.left.at) || cubicDeviates(right, 0.25, q1.right.at)) {
+      fitSpan(input, a, middle, edges, depth + 1, q1);
+      fitSpan(input, middle, b, edges, depth + 1);
+      return;
+    }
+    const q3 = sampleSection(input, start + (end - start) * 0.75);
+    if (cubicDeviates(left, 0.75, q3.left.at) || cubicDeviates(right, 0.75, q3.right.at)) {
+      fitSpan(input, a, middle, edges, depth + 1, q1);
+      fitSpan(input, middle, b, edges, depth + 1, q3);
       return;
     }
   }
@@ -252,13 +316,23 @@ const fitEdges = (geometry: RibbonGeometry): Array<EdgeSpan> => {
       } else {
         const a = sampleSection(input, distance);
         const b = sampleSection(input, next);
-        if (centerline.kind === 'line' && fixedAxis && linear) {
-          edges.push({
-            start: distance,
-            end: next,
-            left: lineEdge(a.left.at, b.left.at),
-            right: lineEdge(a.right.at, b.right.at),
-          });
+        if (centerline.kind === 'line' && fixedAxis) {
+          // ⚡直线固定轴下线性宽为精确线段，三次平滑阶跃宽为精确单段三次 Hermite，无需自适应检验
+          edges.push(
+            linear
+              ? {
+                  start: distance,
+                  end: next,
+                  left: lineEdge(a.left.at, b.left.at),
+                  right: lineEdge(a.right.at, b.right.at),
+                }
+              : {
+                  start: distance,
+                  end: next,
+                  left: hermite(a.left, b.left, next - distance),
+                  right: hermite(a.right, b.right, next - distance),
+                },
+          );
         } else {
           fitSpan(input, a, b, edges, 0);
         }

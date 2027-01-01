@@ -65,24 +65,16 @@ const ribbonPaths = ({ style, strokeSides }: CanonicalRibbon, outline: RibbonOut
     },
   ];
   if (!split) return paths;
-  const strokeOnly = { ...style, fill: 'none' } as const;
-  if (strokeSides === 'edges') {
-    for (const side of ['left', 'right'] as const) {
-      paths.push({
-        type: 'path',
-        children: edgeCommands(outline.edges, side).map(pathStep),
-        style: strokeOnly,
-      });
-    }
-  } else {
-    for (const key of ['start', 'end'] as const) {
-      paths.push({
-        type: 'path',
-        children: capCommands(outline, key).map(pathStep),
-        style: strokeOnly,
-      });
-    }
-  }
+  // ⚡edges / caps 的两条开放轮廓共享完全相同的描边样式，合并为单条多子路径 IRPath 减少核心编译开销
+  const strokeCommands =
+    strokeSides === 'edges'
+      ? [...edgeCommands(outline.edges, 'left'), ...edgeCommands(outline.edges, 'right')]
+      : [...capCommands(outline, 'start'), ...capCommands(outline, 'end')];
+  paths.push({
+    type: 'path',
+    children: strokeCommands.map(pathStep),
+    style: { ...style, fill: 'none' },
+  });
   return paths;
 };
 

@@ -97,7 +97,7 @@ description: 从端点与路径两类几何事实拆解 Ribbon，理解 RibbonCr
 
 ### 轮廓生成的三条路径
 
-轮廓生成器 <ApiSourceLink label="buildOutline" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={502}>`buildOutline`</ApiSourceLink> 不会把所有流带都一股脑送进数值细分，而是优先命中两条精确解析路径，只在必要时退回通用自适应拟合：
+轮廓生成器 <ApiSourceLink label="buildOutline" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={576}>`buildOutline`</ApiSourceLink> 不会把所有流带都一股脑送进数值细分，而是优先命中两条精确解析路径，只在必要时退回通用自适应拟合：
 
 1. **双点同心和弦解析路径**：单段 `chord` + `normal` + 无中段变宽 + `flat`/`arc(center)` 端面时，直接从四个端面真实接点朝 `focus` 按 `tension` 拉出两条三次贝塞尔侧边，整条流带只需 **4 条路径命令**（2 段圆弧 + 2 条三次贝塞尔）。若两端弧位置导致直接连接发生交叉，引擎会依次检查绕向与曲线求交，自动尝试交换末端配对，或在不指定显式 `tension` 时仅收短折返侧控制柄以保持简单闭合轮廓。
 2. **直段保直与平行平移快速路径**：
@@ -113,8 +113,8 @@ $$
 
 ### 侧边描边拆分与按需标签测量
 
-- **纯填充 + 局部描边拆分**：默认（`'all'`）生成一条闭合 `IRPath`；当 `strokeSides` 为 `'edges'` 或 `'caps'` 且存在可见描边时，主轮廓改为纯填充，并分别由 <ApiSourceLink label="edgeCommands" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={471}>`edgeCommands`</ApiSourceLink>（剥离端帽与端点阶跃，输出左右两条开放侧边）或 <ApiSourceLink label="capCommands" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={478}>`capCommands`</ApiSourceLink>（沿首尾端面起止接点输出两条开放端帽）额外生成无填充描边 `IRPath`。
-- **零测量快速通道**：上述几何求解全部在 <ApiSourceLink label="prepareRibbon" path="packages/library/standard/src/ribbon/pipeline.ts" startLine={98}>`prepareRibbon`</ApiSourceLink> 中一次性完成。若作者未声明 `label`，<ApiSourceLink label="layoutRibbon" path="packages/library/standard/src/ribbon/pipeline.ts" startLine={125}>`layoutRibbon`</ApiSourceLink> 直接复用已建好的路径宿主，跳过所有文本测量调用。
+- **纯填充 + 局部描边拆分**：默认（`'all'`）生成一条闭合 `IRPath`；当 `strokeSides` 为 `'edges'` 或 `'caps'` 且存在可见描边时，主轮廓改为纯填充，并分别由 <ApiSourceLink label="edgeCommands" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={545}>`edgeCommands`</ApiSourceLink>（剥离端帽与端点阶跃，输出左右两条开放侧边）或 <ApiSourceLink label="capCommands" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={552}>`capCommands`</ApiSourceLink>（沿首尾端面起止接点输出两条开放端帽）合并生成一条多子路径的无填充描边 `IRPath`。
+- **零测量快速通道**：上述几何求解全部在 <ApiSourceLink label="prepareRibbon" path="packages/library/standard/src/ribbon/pipeline.ts" startLine={90}>`prepareRibbon`</ApiSourceLink> 中一次性完成。若作者未声明 `label`，<ApiSourceLink label="layoutRibbon" path="packages/library/standard/src/ribbon/pipeline.ts" startLine={117}>`layoutRibbon`</ApiSourceLink> 直接复用已建好的路径宿主，跳过所有文本测量调用。
 - **净距投影与变换枢轴**：存在 `label` 时，<ApiSourceLink label="layoutRibbonLabel" path="packages/library/standard/src/ribbon/label.ts" startLine={109}>`layoutRibbonLabel`</ApiSourceLink> 按字体与折行参数测量文本盒尺寸，并将旋转后文本盒的最近角点投影到外法向/支撑方向，精确补足 `distance` 净距；当带内标签未显式指定 `textColor` 且流带填充与主题主前景色静态一致时，自动切换为反色文字保证可读性。最终所有路径与纯文本 `IRNode` 包裹在单一宿主 `IRScope` 中，`rotate` 与 `scale` 严格围绕轮廓包围盒中心（排除标签与描边）施加。
 
 ## 延伸阅读

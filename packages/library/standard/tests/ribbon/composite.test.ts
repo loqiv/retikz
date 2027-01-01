@@ -22,6 +22,16 @@ const resolved = resolveCoreProviderDependencies({
 const compile = (...children: Array<IRChild>) =>
   compileTestResult({ type: 'scene', version: 1, children }, { ...resolved, padding: 0 }).scene;
 
+/** 按 `move` 命令拆分单条多子路径的描边命令列表 */
+const splitSubpaths = <T extends { kind: string }>(commands: ReadonlyArray<T>): Array<Array<T>> => {
+  const groups: Array<Array<T>> = [];
+  for (const command of commands) {
+    if (command.kind === 'move') groups.push([command]);
+    else groups.at(-1)?.push(command);
+  }
+  return groups;
+};
+
 describe('RB-12 流带注册、外观与宿主透传', () => {
   it('按需注册后仅绘制一个有填充、无描边的闭合轮廓', () => {
     expect(resolved.composites).toEqual([ribbonDefinition]);
@@ -39,7 +49,7 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
     expect(pathsOf(invisibleCaps.primitives)).toHaveLength(1);
   });
 
-  it('默认整圈描边，edges 与 caps 分别拆分开放侧边与首尾圆头端帽', () => {
+  it('默认整圈描边，edges 与 caps 分别以单条多子路径描边开放侧边与首尾圆头端帽', () => {
     const input = {
       ...base,
       start: { position: [0, 0], cap: 'round' },
@@ -50,14 +60,16 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
     expect(all).toHaveLength(1);
     expect(all[0]).toMatchObject(input.style);
     const paths = pathsOf(compile(createRibbon({ ...input, strokeSides: 'edges' })).primitives);
-    expect(paths).toHaveLength(3);
-    const [fill, ...edges] = paths;
+    expect(paths).toHaveLength(2);
+    const [fill, edgeStroke] = paths;
     expect(fill).toMatchObject({ fill: input.style.fill, stroke: 'none', commands: all[0].commands });
+    expect(edgeStroke).toMatchObject({ fill: 'none', stroke: input.style.stroke, strokeWidth: 3 });
+    const edges = splitSubpaths(edgeStroke.commands);
+    expect(edges).toHaveLength(2);
     const heights = edges.map(edge => {
-      expect(edge).toMatchObject({ fill: 'none', stroke: input.style.stroke, strokeWidth: 3 });
-      expect(edge.commands[0].kind).toBe('move');
-      expect(edge.commands.slice(1).every(command => command.kind === 'line')).toBe(true);
-      const vertices = edge.commands.map(commandEndpoint).filter(p => p !== null);
+      expect(edge[0].kind).toBe('move');
+      expect(edge.slice(1).every(command => command.kind === 'line')).toBe(true);
+      const vertices = edge.map(commandEndpoint).filter(p => p !== null);
       const xs = vertices.map(p => p[0]);
       expect([Math.min(...xs), Math.max(...xs)]).toEqual([0, 100]);
       expect(new Set(vertices.map(p => p[1])).size).toBe(1);
@@ -66,17 +78,19 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
     expect(heights.sort((a, b) => a - b)).toEqual([-10, 10]);
 
     const capPaths = pathsOf(compile(createRibbon({ ...input, strokeSides: 'caps' })).primitives);
-    expect(capPaths).toHaveLength(3);
-    const [capFill, startCap, endCap] = capPaths;
+    expect(capPaths).toHaveLength(2);
+    const [capFill, capStroke] = capPaths;
     expect(capFill).toMatchObject({ fill: input.style.fill, stroke: 'none', commands: all[0].commands });
+    expect(capStroke).toMatchObject({ fill: 'none', stroke: input.style.stroke, strokeWidth: 3 });
+    const [startCap, endCap] = splitSubpaths(capStroke.commands);
+    expect([startCap, endCap].every(Boolean)).toBe(true);
     for (const cap of [startCap, endCap]) {
-      expect(cap).toMatchObject({ fill: 'none', stroke: input.style.stroke, strokeWidth: 3 });
-      expect(cap.commands.map(command => command.kind)).toEqual(['move', 'arc']);
+      expect(cap.map(command => command.kind)).toEqual(['move', 'arc']);
     }
-    expect(commandEndpoint(startCap.commands[0])).toEqual([expect.closeTo(0), expect.closeTo(10)]);
-    expect(commandEndpoint(startCap.commands[1])).toEqual([expect.closeTo(0), expect.closeTo(-10)]);
-    expect(commandEndpoint(endCap.commands[0])).toEqual([expect.closeTo(100), expect.closeTo(-10)]);
-    expect(commandEndpoint(endCap.commands[1])).toEqual([expect.closeTo(100), expect.closeTo(10)]);
+    expect(commandEndpoint(startCap[0])).toEqual([expect.closeTo(0), expect.closeTo(10)]);
+    expect(commandEndpoint(startCap[1])).toEqual([expect.closeTo(0), expect.closeTo(-10)]);
+    expect(commandEndpoint(endCap[0])).toEqual([expect.closeTo(100), expect.closeTo(-10)]);
+    expect(commandEndpoint(endCap[1])).toEqual([expect.closeTo(100), expect.closeTo(10)]);
   });
 
   it('strokeSides: caps 只描首尾端帽，支持平口与对齐箭头并保留作用域描边继承', () => {
@@ -94,16 +108,16 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
       ],
     });
     const paths = pathsOf(scene.primitives);
-    expect(paths).toHaveLength(3);
-    const [fill, startCap, endCap] = paths;
+    expect(paths).toHaveLength(2);
+    const [fill, capStroke] = paths;
     expect(fill).toMatchObject({ fill: '#fab123', stroke: 'none' });
-    expect(startCap).toMatchObject({ fill: 'none', stroke: '#234567', strokeWidth: 2 });
-    expect(startCap.commands.map(commandEndpoint)).toEqual([
+    expect(capStroke).toMatchObject({ fill: 'none', stroke: '#234567', strokeWidth: 2 });
+    const [startCap, endCap] = splitSubpaths(capStroke.commands);
+    expect(startCap.map(commandEndpoint)).toEqual([
       [0, 10],
       [0, -10],
     ]);
-    expect(endCap).toMatchObject({ fill: 'none', stroke: '#234567', strokeWidth: 2 });
-    expect(endCap.commands.map(commandEndpoint)).toEqual([
+    expect(endCap.map(commandEndpoint)).toEqual([
       [80, -10],
       [80, -15],
       [100, 0],
@@ -113,7 +127,7 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
   });
 
   it('端点阶跃只在填充轮廓闭合，两条开放描边均止于带身', () => {
-    const [fill, ...sides] = pathsOf(
+    const [fill, edgeStroke] = pathsOf(
       compile(
         createRibbon({
           ...base,
@@ -135,7 +149,7 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
         [100, 20],
       ]),
     );
-    expect(sides.map(side => side.commands.map(commandEndpoint))).toEqual([
+    expect(splitSubpaths(edgeStroke.commands).map(side => side.map(commandEndpoint))).toEqual([
       [
         [0, -10],
         [100, -10],
@@ -147,7 +161,7 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
     ]);
 
     // 同一末端阶跃场景下 strokeSides: 'caps' 包含阶跃肩部，使 edges ∪ caps 覆盖完整轮廓
-    const [, startCap, endCap] = pathsOf(
+    const [, capStroke] = pathsOf(
       compile(
         createRibbon({
           ...base,
@@ -159,11 +173,12 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
         }),
       ).primitives,
     );
-    expect(startCap.commands.map(commandEndpoint)).toEqual([
+    const [startCap, endCap] = splitSubpaths(capStroke.commands);
+    expect(startCap.map(commandEndpoint)).toEqual([
       [0, 20],
       [0, -20],
     ]);
-    expect(endCap.commands.map(commandEndpoint)).toEqual([
+    expect(endCap.map(commandEndpoint)).toEqual([
       [100, -20],
       [100, 0],
       [100, 0],
@@ -172,7 +187,7 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
   });
 
   it('斜带末端阶跃沿竖直截口闭合，开放侧边不越界也不描出阶跃', () => {
-    const [fill, ...sides] = pathsOf(
+    const [fill, edgeStroke] = pathsOf(
       compile(
         createRibbon({
           ...base,
@@ -200,7 +215,7 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
       [0, expect.closeTo(-half, 2)],
       null,
     ]);
-    expect(sides.map(side => side.commands.map(commandEndpoint))).toEqual([
+    expect(splitSubpaths(edgeStroke.commands).map(side => side.map(commandEndpoint))).toEqual([
       [[0, expect.closeTo(-half, 2)], cut(-1)],
       [cut(1), [0, expect.closeTo(half, 2)]],
     ]);
@@ -251,7 +266,6 @@ describe('RB-12 流带注册、外观与宿主透传', () => {
     });
     expect(pathsOf(scene.primitives).map(({ fill, stroke }) => [fill, stroke])).toEqual([
       ['#abcdef', 'none'],
-      ['none', '#123456'],
       ['none', '#123456'],
       ['red', 'none'],
     ]);
