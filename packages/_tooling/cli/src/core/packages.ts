@@ -74,16 +74,17 @@ export const CLI_PACKAGES: ReadonlyArray<CliPackageDefinition> = [
   {
     name: 'standard',
     packageName: '@retikz/standard',
-    description: 'Measured shapes, grids, axes, legends, surfaces, collections and structured cards.',
+    description: 'Measured shapes, ribbons, grids, axes, legends, surfaces, collections and structured cards.',
     compositeNamespace: 'standard',
     loadSchemaModule: async () => {
-      const [shape, presentation, collection, block] = await Promise.all([
+      const [shape, ribbon, presentation, collection, block] = await Promise.all([
         import('@retikz/standard/shape'),
+        import('@retikz/standard/ribbon'),
         import('@retikz/standard/presentation'),
         import('@retikz/standard/collection'),
         import('@retikz/standard/block'),
       ]);
-      return { ...shape, ...presentation, ...collection, ...block };
+      return { ...shape, ...ribbon, ...presentation, ...collection, ...block };
     },
     isInputError: (error): error is RetikzStandardError =>
       error instanceof RetikzStandardError && standardInputErrorCodes.has(error.code),
