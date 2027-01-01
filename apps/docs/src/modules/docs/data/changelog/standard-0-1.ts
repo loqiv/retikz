@@ -14,6 +14,16 @@ export const standardV01: Release = {
       highlights: [
         {
           label: {
+            zh: '全新独立 Ribbon 流带复合图元（@retikz/standard/ribbon，ADR-048）',
+            en: 'Standalone Ribbon composite (@retikz/standard/ribbon, ADR-048)',
+          },
+          content: {
+            zh: '新增与 `Path` 彻底解耦的 `@retikz/standard/ribbon` 子入口（`RibbonSchema`、`createRibbon`、`ribbonDefinition`、`ribbonProvider` 及完整枚举常量），支持关键点分段混合曲线（`line`/`s-curve`/`smooth`/`chord`/`arc`）、6 类内置端面断面（`flat`/`square`/`round`/`arc`/`arrow`/`chevron`）、`normal`/`section` 双模式截面展开、局部描边（`all`/`edges`/`caps`）与三类结构互斥标签，替代原 `@retikz/extension` 中的 Path Ribbon。',
+            en: 'Adds the standalone `@retikz/standard/ribbon` subpath (`RibbonSchema`, `createRibbon`, `ribbonDefinition`, `ribbonProvider`, and enum constants) decoupled from `Path`, supporting segmented curves (`line`/`s-curve`/`smooth`/`chord`/`arc`), 6 built-in end caps, `normal`/`section` cross-section expansion, partial strokes (`all`/`edges`/`caps`), and mutually exclusive labels, replacing the legacy Path Ribbon in `@retikz/extension`.',
+          },
+        },
+        {
+          label: {
             zh: 'BREAKING：统一工厂函数签名与自包含 ProviderContribution',
             en: 'BREAKING: unify factory signatures and self-contained ProviderContributions',
           },
@@ -156,6 +166,36 @@ export const standardV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2027-01-01',
+          summary: {
+            zh: '进入 RC（冻结公开 API）：新增独立 Ribbon 复合图元（ADR-048），统一 Input*Config 命名并适配 Kernel 0.6.0-alpha.3',
+            en: 'Enter RC (frozen public API): add standalone Ribbon composite (ADR-048), unify Input*Config naming, and align with Kernel 0.6.0-alpha.3',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 @retikz/standard/ribbon 独立流带复合图元并优化拟合与局部描边（ADR-048）',
+                en: 'Add standalone @retikz/standard/ribbon composite with optimized fitting and partial strokes (ADR-048)',
+              },
+              content: {
+                zh: '新增 `@retikz/standard/ribbon` 子入口，提供独立持久化契约、分段曲线、6 类内置端面、双模式截面展开、互斥联合标签与随包 Skill 参考；优化碰撞裁剪、单遍曲率拟合及 `edges`/`caps` 单路径局部描边。',
+                en: 'Adds the `@retikz/standard/ribbon` subpath with standalone IR schemas, segmented curves, 6 built-in caps, dual cross-section modes, mutually exclusive labels, bundled Skill docs, and optimized crossing pruning, single-pass curvature fitting, and single-path partial strokes.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：统一工厂输入为 Input*Config 与 CollectionIndexConfigSchema 并适配 Kernel 0.6.0-alpha.3',
+                en: 'BREAKING: unify factory inputs as Input*Config and CollectionIndexConfigSchema; align with Kernel 0.6.0-alpha.3',
+              },
+              content: {
+                zh: '将 `createXxx` 输入类型统一收敛为 `Input*Config`，`CollectionIndexOptionsSchema`/`IRArrayIndexOptions` 改为 `CollectionIndexConfigSchema`/`IRArrayIndex`；同步适配 Kernel `0.6.0-alpha.3` 全局 Theme/Token/Classes、正交样式级联与移除自定义 Path，并通过首次 RC 公开面与 JSDoc 核验。',
+                en: 'Standardizes `createXxx` inputs to `Input*Config` and renames `CollectionIndexOptionsSchema`/`IRArrayIndexOptions` to `CollectionIndexConfigSchema`/`IRArrayIndex`; aligns with Kernel `0.6.0-alpha.3` Theme/Tokens/Classes and custom-path removal, passing first-RC public API and JSDoc audits.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.2',
           date: '2026-12-27',
@@ -631,6 +671,36 @@ export const standardV01: Release = {
       ],
       subVersions: [
         {
+          version: 'rc.1',
+          date: '2027-01-01',
+          summary: {
+            zh: '进入 RC（冻结公开 API）：新增 /ribbon 子入口、统一顶层工厂输入为 *Options 并适配 Kernel 0.6.0-alpha.3',
+            en: 'Enter RC (frozen public API): add /ribbon subpath, unify top-level factory inputs as *Options, and align with Kernel 0.6.0-alpha.3',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 @retikz/standard-vanilla/ribbon 子入口（ADR-048）',
+                en: 'Add @retikz/standard-vanilla/ribbon subpath (ADR-048)',
+              },
+              content: {
+                zh: '导出 `ribbon(options)`、`RibbonOptions` 与 `ribbonInputEmbedAdapter`，自动收集 `ribbonProvider` 依赖并透传 `id`。',
+                en: 'Exports `ribbon(options)`, `RibbonOptions`, and `ribbonInputEmbedAdapter` with automatic `ribbonProvider` collection and `id` mirroring.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：18 个顶层工厂输入类型统一改为 *Options 并适配 Kernel 0.6.0-alpha.3',
+                en: 'BREAKING: unify 18 top-level factory option types as *Options and align with Kernel 0.6.0-alpha.3',
+              },
+              content: {
+                zh: '将全部 18 个顶层工厂输入类型统一命名为 `*Options`（形参统一为 `options`），适配 Kernel `0.6.0-alpha.3` 与 `@retikz/standard@0.1.0-rc.1`，通过首次 RC 公开面与 JSDoc 核验。',
+                en: 'Unifies all 18 top-level factory input types to `*Options` (parameter `options`), aligns with Kernel `0.6.0-alpha.3` and `@retikz/standard@0.1.0-rc.1`, and passes first-RC public API and JSDoc audits.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.2',
           date: '2026-12-27',
           summary: {
@@ -837,6 +907,36 @@ export const standardV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2027-01-01',
+          summary: {
+            zh: '进入 RC（冻结公开 API）：新增 /ribbon 子入口、ChainItemProps 更名为 ChainCollectionItem 并适配 Kernel 0.6.0-alpha.3',
+            en: 'Enter RC (frozen public API): add /ribbon subpath, rename ChainItemProps to ChainCollectionItem, and align with Kernel 0.6.0-alpha.3',
+          },
+          items: [
+            {
+              label: {
+                zh: '新增 @retikz/standard-react/ribbon 子入口（ADR-048）',
+                en: 'Add @retikz/standard-react/ribbon subpath (ADR-048)',
+              },
+              content: {
+                zh: '导出 `<Ribbon>` 与 `RibbonProps`，自动挂载 `ribbonProvider` 并支持 `itemKey` 与 React 水合事件属性。',
+                en: 'Exports `<Ribbon>` and `RibbonProps` with automatic `ribbonProvider` wiring, `itemKey`, and React hydration event props.',
+              },
+            },
+            {
+              label: {
+                zh: 'BREAKING：ChainItemProps 改为 ChainCollectionItem 并适配 Kernel 0.6.0-alpha.3',
+                en: 'BREAKING: rename ChainItemProps to ChainCollectionItem and align with Kernel 0.6.0-alpha.3',
+              },
+              content: {
+                zh: '将 `ChainItemProps` 重命名为 `ChainCollectionItem`，适配 Kernel `0.6.0-alpha.3` 与 `@retikz/standard@0.1.0-rc.1`，通过首次 RC 公开面与 JSDoc 核验。',
+                en: 'Renames `ChainItemProps` to `ChainCollectionItem`, aligns with Kernel `0.6.0-alpha.3` and `@retikz/standard@0.1.0-rc.1`, and passes first-RC public API and JSDoc audits.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.2',
           date: '2026-12-27',

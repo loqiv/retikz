@@ -1,4 +1,4 @@
-import { Draw, Layout, Node, Path, convertReactToInputScene } from '@retikz/react';
+import { Draw, Layout, Node, convertReactToInputScene } from '@retikz/react';
 import { normalizeScene } from '@retikz/vanilla';
 import type { ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
@@ -159,12 +159,11 @@ describe('parseRetikzJsx — 错误情况', () => {
     expect(parseErr('<Node text="">B</Node>')).toMatch(/不能同时指定 text 和 children/);
   });
 
-  it('普通 Path 必须指定一个步骤来源，自定义几何可不传步骤', () => {
+  it('Path 必须指定 Step 子元素，Draw 必须指定 way 且不接受 Step', () => {
     expect(parseErr('<Path />')).toMatch(/必须指定/);
     expect(parseErr('<Path way={[]}><Step to="A" /></Path>')).toMatch(/不支持 way/);
     expect(parseErr('<Draw />')).toMatch(/必须指定 way/);
     expect(parseErr('<Draw way={[[0,0],[1,1]]}><Step to="A" /></Draw>')).toMatch(/只接受 PathLabel/);
-    expect(parseOk('<Path kind="ribbon" kindOptions={{ mode: "boundary" }} />').type).toBe(Path);
   });
 
   it('空源码', () => {

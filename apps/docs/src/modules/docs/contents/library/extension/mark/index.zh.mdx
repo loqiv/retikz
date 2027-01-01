@@ -168,7 +168,7 @@ console.log(svg);
 
 ## 补充说明
 
-- **严格参数校验**：包括无参标记在内，所有标记均严格校验 `params` 不含多余键；非法参数会在编译期抛出 `RetikzExtensionError`（`EXTENSION_AUTHORING_INVALID`）。
+- **严格参数校验**：包括无参标记在内，所有标记均严格校验 `params` 不含多余键；非法参数会在编译期由 `@retikz/core` 的 `paramsSchema` 校验拒绝，抛出 `RetikzCoreError`（`CORE_COMPILE_LAYOUT_PROBE_RECOVERABLE`，`cause` 为原始 `ZodError`）并附带精确 IR 路径。
 - **命名空间互斥**：全部 14 种扩展标记名称与 Core 内置标记及内置/扩展箭头名称严格互斥，可与 `extensionArrowDefinitions` 安全共存于同一 `Layout`。
 
 ## 相关属性

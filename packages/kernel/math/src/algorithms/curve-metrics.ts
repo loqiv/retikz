@@ -167,9 +167,54 @@ const distanceAt = (model: CurveLengthModel, parameter: number): number => {
   );
 };
 
+/** 单点求三次贝塞尔瞬时速率，避免 `parameterAt` 每次查询分配闭包 */
+const cubicSpeedAt = (
+  dx0: number,
+  dy0: number,
+  dx1: number,
+  dy1: number,
+  dx2: number,
+  dy2: number,
+  parameter: number,
+): number => {
+  const inverse = 1 - parameter;
+  const a = inverse * inverse;
+  const b = 2 * inverse * parameter;
+  const c = parameter * parameter;
+  return Math.hypot(3 * (a * dx0 + b * dx1 + c * dx2), 3 * (a * dy0 + b * dy1 + c * dy2));
+};
+
+/** 区间内三次贝塞尔五点 Gauss 弧长求积 */
+const integrateCubicSpeed = (
+  dx0: number,
+  dy0: number,
+  dx1: number,
+  dy1: number,
+  dx2: number,
+  dy2: number,
+  from: number,
+  to: number,
+): number => {
+  const half = (to - from) * 0.5;
+  if (half === 0) return 0;
+  const middle = (from + to) * 0.5;
+  const g1 = half * 0.5384693101056831;
+  const g2 = half * 0.906179845938664;
+  return (
+    half *
+    (0.5688888888888889 * cubicSpeedAt(dx0, dy0, dx1, dy1, dx2, dy2, middle) +
+      0.4786286704993665 *
+        (cubicSpeedAt(dx0, dy0, dx1, dy1, dx2, dy2, middle - g1) +
+          cubicSpeedAt(dx0, dy0, dx1, dy1, dx2, dy2, middle + g1)) +
+      0.2369268850561891 *
+        (cubicSpeedAt(dx0, dy0, dx1, dy1, dx2, dy2, middle - g2) +
+          cubicSpeedAt(dx0, dy0, dx1, dy1, dx2, dy2, middle + g2)))
+  );
+};
+
 /**
  * 根据沿曲线的累计距离反解归一化参数 `t`
- * @description 先在累计距离表中二分定位小区间，再在区间内高精度二分求解，不重新测量整条曲线
+ * @description 先在累计距离表中二分定位小区间，再在区间内通过带区间保护的牛顿迭代（奇点或越界时自动退回二分）高精度求解，不重新测量整条曲线
  * @param model 由 `curveMetrics.prepare` 构建的曲线长度模型
  * @param distance 沿曲线的距离；小于等于 0 或总长为 0 返回 `0`，大于等于总长返回 `1`
  * @returns `[0, 1]` 范围内的归一化参数
@@ -179,21 +224,46 @@ const parameterAt = (model: CurveLengthModel, distance: number): number => {
   if (distance >= model.length) return 1;
   if (isConstantSpeedSegment(model.segment)) return distance / model.length;
   const index = intervalAt(model.distances, distance);
+  const d0 = model.distances[index];
+  const d1 = model.distances[index + 1];
   // 精确累计边界直接返回参数，避免驻点附近的距离容差掩盖接缝方向
-  if (Math.abs(distance - model.distances[index]) <= Number.EPSILON * model.length * 8) return model.parameters[index];
-  if (Math.abs(distance - model.distances[index + 1]) <= Number.EPSILON * model.length * 8)
-    return model.parameters[index + 1];
-  const speedOf = createSpeedEvaluator(model.segment);
-  let lower = model.parameters[index];
+  if (Math.abs(distance - d0) <= Number.EPSILON * model.length * 8) return model.parameters[index];
+  if (Math.abs(distance - d1) <= Number.EPSILON * model.length * 8) return model.parameters[index + 1];
+  const p0 = model.parameters[index];
+  let lower = p0;
   let upper = model.parameters[index + 1];
-  for (let iteration = 0; iteration < 48; iteration++) {
-    const middle = (lower + upper) / 2;
-    const measured = model.distances[index] + integrateSpeedFn(speedOf, model.parameters[index], middle);
-    if (Math.abs(measured - distance) <= model.tolerance / 32) return middle;
-    if (measured < distance) lower = middle;
-    else upper = middle;
+  let guess = d1 > d0 ? lower + ((distance - d0) / (d1 - d0)) * (upper - lower) : (lower + upper) * 0.5;
+  const targetTolerance = model.tolerance / 32;
+  if (model.segment.kind === 'cubicBezier') {
+    const { from, control1, control2, to } = model.segment;
+    const dx0 = control1[0] - from[0];
+    const dy0 = control1[1] - from[1];
+    const dx1 = control2[0] - control1[0];
+    const dy1 = control2[1] - control1[1];
+    const dx2 = to[0] - control2[0];
+    const dy2 = to[1] - control2[1];
+    for (let iteration = 0; iteration < 48; iteration++) {
+      const diff = d0 + integrateCubicSpeed(dx0, dy0, dx1, dy1, dx2, dy2, p0, guess) - distance;
+      if (Math.abs(diff) <= targetTolerance) return guess;
+      if (diff < 0) lower = guess;
+      else upper = guess;
+      const speed = cubicSpeedAt(dx0, dy0, dx1, dy1, dx2, dy2, guess);
+      const next = speed > 1e-12 ? guess - diff / speed : (lower + upper) * 0.5;
+      guess = next > lower && next < upper ? next : (lower + upper) * 0.5;
+    }
+    return (lower + upper) * 0.5;
   }
-  return (lower + upper) / 2;
+  const speedOf = createSpeedEvaluator(model.segment);
+  for (let iteration = 0; iteration < 48; iteration++) {
+    const diff = d0 + integrateSpeedFn(speedOf, p0, guess) - distance;
+    if (Math.abs(diff) <= targetTolerance) return guess;
+    if (diff < 0) lower = guess;
+    else upper = guess;
+    const speed = speedOf(guess);
+    const next = speed > 1e-12 ? guess - diff / speed : (lower + upper) * 0.5;
+    guess = next > lower && next < upper ? next : (lower + upper) * 0.5;
+  }
+  return (lower + upper) * 0.5;
 };
 
 /**

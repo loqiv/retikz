@@ -337,6 +337,30 @@ describe('resolveCoreProviderDependencies', () => {
     expect(dependencyMaker).not.toHaveBeenCalled();
   });
 
+  it('在任何工厂运行之前拒绝根、提供者或依赖声明中的未知能力', () => {
+    const legacy = { capability: 'path', name: 'ribbon' } as unknown as CoreProviderKey;
+    const unnamed = { capability: 'path' } as unknown as CoreProviderKey;
+    const root = shapeKey('valid');
+    const makeDefinition = vi.fn(() => definitionOf(root));
+    const valid = providerOf(root, { makeDefinition });
+    for (const contribution of [
+      contributionOf([legacy], [providerOf(legacy, { makeDefinition })]),
+      contributionOf([legacy], []),
+      contributionOf([root], [valid, providerOf(unnamed, { makeDefinition })]),
+      contributionOf([root], [providerOf(root, { dependencies: [legacy], makeDefinition })]),
+    ]) {
+      const resolve = () => resolveCoreProviderDependencies({ contributions: [contribution] });
+      expect(resolve).toThrow(RetikzCoreError);
+      expect(resolve).toThrow(
+        expect.objectContaining({
+          code: RetikzCoreErrorCode.Contract,
+          message: expect.stringContaining("unknown provider capability 'path'"),
+        }),
+      );
+      expect(makeDefinition).not.toHaveBeenCalled();
+    }
+  });
+
   it('在任何生成器运行之前预检缺少根、缺少依赖项和循环', () => {
     const root = compositeKey('third', 'card');
     const dependency = compositeKey('standard', 'frame');

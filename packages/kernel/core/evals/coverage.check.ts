@@ -10,7 +10,6 @@ import { inspectSchemaEvalCoverage, writeSchemaCoverageReport, isJsonObject } fr
 import type { SchemaCoverageReport, SchemaEvalCase, SchemaEvalScore } from '../../../../scripts/evals';
 import {
   NodeSchema,
-  BoundaryLabelSchema,
   ClipFillRuleSchema,
   CompositeNodeSchema,
   CoordinateSchema,
@@ -18,21 +17,18 @@ import {
   PathSchema,
   SceneSchema,
   ScopeSchema,
-  StrokePathSchema,
   TexContentSchema,
 } from '../src/schemas';
-import { suite as boundaryLabel } from './boundary-label/suite';
 import { suite as clipFillRule } from './clip-fill-rule/suite';
 import { suite as composite } from './composite/suite';
 import { inspectContractSlices } from './contract-slices';
 import { suite as coordinate } from './coordinate/suite';
-import { createEvalSuite } from './create-suite';
+import type { createEvalSuite } from './create-suite';
 import { suite as drawable } from './drawable/suite';
 import { inspectNodeEvalCoverage, nodeEvalCases, gradeNodeAnswer, nodeProviders } from './node/suite';
 import { suite as pathSuite } from './path/suite';
 import { suite as scene } from './scene/suite';
 import { suite as scope } from './scope/suite';
-import { strokeAuthorSchema, suite as strokePath } from './stroke-path/suite';
 import { suite as tex } from './tex/suite';
 
 /** 只在离线索引中记录真实 Zod 对象身份；不改变发送给模型的 JSON Schema */
@@ -81,10 +77,8 @@ const inspect = (name: string, schema: ZodType, report: SchemaCoverageReport) =>
 const collect = <T>(name: string, schema: ZodType, suite: ReturnType<typeof createEvalSuite<T>>) =>
   inspect(name, schema, inspectSchemaEvalCoverage(suite.contract, suite.cases, suite.grade));
 it('每个模型可见的契约条目有直接或同源判分证据，或明确的宿主诊断', () => {
-  const strokeProvider = createEvalSuite(StrokePathSchema, strokePath.cases);
   const suites = [
     inspect('node', NodeSchema, inspectNodeEvalCoverage()),
-    collect('boundary-label', BoundaryLabelSchema, boundaryLabel),
     collect('clip-fill-rule', ClipFillRuleSchema, clipFillRule),
     collect('composite', CompositeNodeSchema, composite),
     collect('coordinate', CoordinateSchema, coordinate),
@@ -92,8 +86,6 @@ it('每个模型可见的契约条目有直接或同源判分证据，或明确�
     collect('path', PathSchema, pathSuite),
     collect('scene', SceneSchema, scene),
     collect('scope', ScopeSchema, scope),
-    collect('stroke-path', strokeAuthorSchema, strokePath),
-    collect('StrokePathSchema', StrokePathSchema, strokeProvider),
     collect('tex', TexContentSchema, tex),
   ];
   const hostSources = <T>(
@@ -144,7 +136,6 @@ it('每个模型可见的契约条目有直接或同源判分证据，或明确�
     ...hostSources('scene', scene.cases, scene.grade),
     ...hostSources('drawable', drawable.cases, drawable.grade),
     ...hostSources('coordinate', coordinate.cases, coordinate.grade),
-    ...hostSources('boundary-label', boundaryLabel.cases, boundaryLabel.grade),
   ];
   for (const { field, name, paramsSchema, contract } of nodeProviders) {
     const key = `node.${field}.${name}`;
@@ -177,7 +168,7 @@ it('每个模型可见的契约条目有直接或同源判分证据，或明确�
           PathFillRuleSchema: ['P032', '$.style.fillRule', 'nonzero'],
           PathLineCapSchema: ['P032', '$.style.lineCap', 'butt'],
           PathLineJoinSchema: ['P032', '$.style.lineJoin', 'round'],
-          FontStyleSchema: ['B005', '$.font.style', 'italic'],
+          FontStyleSchema: ['ND008', '$.style.font.style', 'italic'],
         };
         const witness = atoms[name];
         expect(witness, name).toBeDefined();
@@ -211,19 +202,6 @@ it('每个模型可见的契约条目有直接或同源判分证据，或明确�
   for (const { name, report, keys } of suites) {
     for (const entry of report.entries) {
       if (entry.status !== 'gap') continue;
-      if ((name === 'stroke-path' || name === 'StrokePathSchema') && entry.path === '$.kindOptions') {
-        const subject = name === 'stroke-path' ? strokePath : strokeProvider;
-        const item = subject.cases.find(candidate => candidate.id === 'K001')!;
-        const raw = JSON.stringify({ ...item.expected, kindOptions: {} });
-        const omitted = subject
-          .grade(item, JSON.stringify(item.expected))
-          .checks.find(check => check.path === entry.path && check.passed);
-        expect(omitted).toBeDefined();
-        expect(subject.grade(item, raw).schemaValid).toBe(false);
-        entry.status = 'direct';
-        entry.witnesses = [{ caseId: item.id, inputPath: entry.path, assertionPaths: [entry.path] }];
-        continue;
-      }
       for (const key of keys(entry.pointer)) {
         const source = evidence.get(signature(entry.kind, entry.path, key));
         if (source) {

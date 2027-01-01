@@ -10,8 +10,8 @@ import {
   createSegmentProjectionProperties,
   markBase,
   MarkPathLabelListSchema,
+  PathSharedHostPropertiesSchema,
   PlotMark,
-  StrokePathSharedHostPropertiesSchema,
 } from './_shared';
 
 /** 开放轨迹跨缺值连接段的默认虚线模式 */
@@ -57,7 +57,7 @@ export const PathBaselineEncodingSchema = union([
 
 /** 路径图元静态属性配置 */
 export const PathPropertiesSchema = strictObject({
-  ...StrokePathSharedHostPropertiesSchema.shape,
+  ...PathSharedHostPropertiesSchema.shape,
   closed: boolean()
     .optional()
     .describe(

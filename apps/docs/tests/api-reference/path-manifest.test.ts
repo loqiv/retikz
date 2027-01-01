@@ -7,7 +7,7 @@ import { createDrawApiReferenceMdx } from '../../scripts/api-reference/draw';
 it('路径函数与重载的调用契约在属性页签中保持单表，完整声明独立展示', async () => {
   const source = await createDrawApiReferenceMdx('en');
 
-  for (const name of ['defineArrow', 'definePath']) {
+  for (const name of ['defineArrow', 'defineMark']) {
     const section = source.split(`### ${name}\n`)[1]?.split('\n### ')[0] ?? '';
     const tabs = [...section.matchAll(/<DocTab value="([^"]+)"[^>]*>([\s\S]*?)<\/DocTab>/g)];
 
@@ -26,12 +26,7 @@ it('路径函数与重载的调用契约在属性页签中保持单表，完整�
 
   expect(source).not.toContain('#### Type parameters');
   expect(source).not.toContain('#### Parameters');
-
-  const path = source.split('### definePath\n')[1]?.split('\n### ')[0] ?? '';
-  expect(path).toContain('`TPath` | `extends IRPathBase`');
-  expect(path).toContain('`definition` | `PathDefinition<TPath, TOutputInput>`');
-  expect(path).toContain('| Returns | — | `PathDefinition<TPath, TOutputInput>`');
-  expect(path).toContain('`TOutputInput` | `= undefined`');
-  expect(path).not.toContain('$Zod');
+  expect(source).not.toContain('### definePath');
+  expect(source).not.toContain('$Zod');
   await expect(compile(source, { remarkPlugins: [remarkGfm] })).resolves.toBeDefined();
 }, 30_000);

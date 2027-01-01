@@ -12,7 +12,7 @@ import {
 
 import { pathStrokeBodyEmitI18n } from './path-stroke-body-emit.i18n';
 
-/** stroke 端点箭头与线身收缩流程图的语言 */
+/** 路径端点箭头与线身收缩流程图的语言 */
 export type PathStrokeBodyEmitProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
@@ -20,7 +20,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
-/** 展示端点箭头保护区、lowerStrokeBody 保形切分、延迟 appearanceOf 与三路绘制包装 */
+/** 展示端点箭头保护区、lowerPathBody 保形切分、延迟 appearanceOf 与三路绘制包装 */
 const PathStrokeBodyEmit: FC<PathStrokeBodyEmitProps> = props => {
   const { lang = 'zh' } = props;
   const t = pathStrokeBodyEmitI18n[lang];

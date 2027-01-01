@@ -67,7 +67,6 @@ const FLOW_HOST_PROP_KEYS = [
   'clips',
   'arrows',
   'patterns',
-  'paths',
   'composites',
   'themeDefinitions',
   'lowerTex',

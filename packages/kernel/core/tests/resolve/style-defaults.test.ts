@@ -9,10 +9,10 @@ import {
   resolveDropShadow,
   mergeScopeDefaults,
 } from '../../src/resolve/style';
-import type { IRPathBase, IRScopeDefaults } from '../../src/schemas';
+import type { IRPath, IRScopeDefaults } from '../../src/schemas';
 import { NodeSchema, PathLabelSchema, PathSchema } from '../../src/schemas';
 
-const pathOf = (properties: Partial<IRPathBase> = {}): IRPathBase =>
+const pathOf = (properties: Partial<IRPath> = {}): IRPath =>
   PathSchema.parse({
     type: 'path',
     children: [
@@ -194,10 +194,7 @@ describe('路径主色的延迟消费', () => {
       'teal',
     ],
   ] as const)('保持 %s 颜色有效，直到所选路径消费它', (_, style, defaults, color) => {
-    const resolved = mergePathStyle(
-      { type: 'path', kind: 'custom', children: [], style },
-      mergeScopeDefaults(defaults),
-    );
+    const resolved = mergePathStyle(pathOf({ style }), mergeScopeDefaults(defaults));
     expect(resolved.style?.color).toBe(color);
     expect(resolved.style?.stroke).toBeUndefined();
   });

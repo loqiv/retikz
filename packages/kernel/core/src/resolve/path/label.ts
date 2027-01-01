@@ -34,7 +34,7 @@ export type PathLabelPlacementOptions = Readonly<{
 }>;
 
 /** 内部规范化路径标签所需的文本解析器与主题上下文 */
-export type PathLabelCanonicalizeContext = Readonly<{
+type PathLabelCanonicalizeContext = Readonly<{
   canAutomaticallyInterrupt: boolean;
   resolveText: ReturnType<typeof createLabelTextResolver>;
   theme: CanonicalTheme;
@@ -47,7 +47,7 @@ export const pathLabelPositionRatioOf = (position?: PathLabelPosition | number):
   position === undefined ? 0.5 : typeof position === 'number' ? position : LABEL_POSITION[position];
 
 /** 一次复制补齐标签几何字段并物化间距 Token，同时保留调用方携带的文本与外观类型 */
-export const canonicalizeLabelPlacement = <TLabel extends InputPathLabelPlacement>(
+const canonicalizeLabelPlacement = <TLabel extends InputPathLabelPlacement>(
   label: TLabel,
   canAutomaticallyInterrupt: boolean,
   theme: CanonicalTheme,
@@ -122,23 +122,4 @@ export const canonicalizeLabel = (
   return Object.assign(canonicalizeLabelPlacement(host, context.canAutomaticallyInterrupt, context.theme, fieldPath), {
     text: context.resolveText({ text, font, textColor, textAlign, lineHeight, textWrap, textOverflow, maxTextWidth }),
   });
-};
-
-/** 为已解析颜色的标签补齐放置与断线默认值 */
-export const resolvePathLabelContent = (
-  label: PathLabelColorSource,
-  canAutomaticallyInterrupt: boolean,
-  context: Pick<PathResolveContext, 'isInlineMathEnabled' | 'warn' | 'theme' | 'irPath'>,
-): CanonicalPathLabel => {
-  const theme = context.theme ?? DEFAULT_CANONICAL_THEME;
-  const fieldPath = context.irPath ?? ['label'];
-  return canonicalizeLabel(
-    label,
-    {
-      canAutomaticallyInterrupt,
-      resolveText: createLabelTextResolver({ ...context, irPath: fieldPath, theme }),
-      theme,
-    },
-    fieldPath,
-  );
 };

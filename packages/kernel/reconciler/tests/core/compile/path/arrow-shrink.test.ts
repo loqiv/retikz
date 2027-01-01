@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { shortenEndpointContacts } from '../../../../../core/src/compile/path/stroke/decoration/endpoint-contact';
+import { shortenEndpointContacts } from '../../../../../core/src/compile/path/decoration/endpoint-contact';
 import type { PathCommand } from '../../../../../core/src/contract';
 
 const identity = (value: number) => value;
@@ -10,9 +10,14 @@ it('端点控制点重合时，负缩进沿曲线的单侧切线延长', () => {
     { kind: 'move', to: [2, 0] },
     { kind: 'cubic', control1: [2, 0], control2: [2, 10], to: [2, 10] },
   ];
-  shortenEndpointContacts(commands, { shrinkStart: -1, shrinkEnd: -2, strokeWidth: 1, round: identity });
-  expect(commands[0]).toEqual({ kind: 'move', to: [2, -1] });
-  expect(commands.at(-1)).toEqual({ kind: 'line', to: [2, 12] });
+  const { commands: result } = shortenEndpointContacts(commands, {
+    shrinkStart: -1,
+    shrinkEnd: -2,
+    strokeWidth: 1,
+    round: identity,
+  });
+  expect(result[0]).toEqual({ kind: 'move', to: [2, -1] });
+  expect(result.at(-1)).toEqual({ kind: 'line', to: [2, 12] });
 });
 
 const arcOf = (commands: Array<PathCommand>) => {
@@ -42,10 +47,15 @@ describe('shortenEndpointContacts 圆弧命令', () => {
       },
     ];
 
-    shortenEndpointContacts(commands, { shrinkStart: 1, shrinkEnd: 0, strokeWidth: 1, round: identity });
+    const { commands: result } = shortenEndpointContacts(commands, {
+      shrinkStart: 1,
+      shrinkEnd: 0,
+      strokeWidth: 1,
+      round: identity,
+    });
 
-    const arc = ellipseArcOf(commands);
-    const move = commands[0];
+    const arc = ellipseArcOf(result);
+    const move = result[0];
     const angle = (arc.startAngle * Math.PI) / 180;
     const expected: [number, number] = [-4 * Math.sin(angle), 8 * Math.cos(angle)];
 
@@ -63,9 +73,14 @@ describe('shortenEndpointContacts 圆弧命令', () => {
       { kind: 'arc', center: [0, 0], radius: 10, startAngle: 0, endAngle: 90, counterClockwise: true },
     ];
 
-    shortenEndpointContacts(commands, { shrinkStart: 1, shrinkEnd: 0, strokeWidth: 1, round: identity });
+    const { commands: result } = shortenEndpointContacts(commands, {
+      shrinkStart: 1,
+      shrinkEnd: 0,
+      strokeWidth: 1,
+      round: identity,
+    });
 
-    expect(arcOf(commands).startAngle).toBeCloseTo(-2 * Math.asin(1 / 20) * (180 / Math.PI), 8);
+    expect(arcOf(result).startAngle).toBeCloseTo(-2 * Math.asin(1 / 20) * (180 / Math.PI), 8);
   });
 
   it('显式 counterClockwise=false 把 90→0 对齐为 +270° 长弧', () => {
@@ -74,9 +89,14 @@ describe('shortenEndpointContacts 圆弧命令', () => {
       { kind: 'arc', center: [0, 0], radius: 10, startAngle: 90, endAngle: 0, counterClockwise: false },
     ];
 
-    shortenEndpointContacts(commands, { shrinkStart: 1, shrinkEnd: 0, strokeWidth: 1, round: identity });
+    const { commands: result } = shortenEndpointContacts(commands, {
+      shrinkStart: 1,
+      shrinkEnd: 0,
+      strokeWidth: 1,
+      round: identity,
+    });
 
-    expect(arcOf(commands).startAngle).toBeCloseTo(90 + 2 * Math.asin(1 / 20) * (180 / Math.PI), 8);
+    expect(arcOf(result).startAngle).toBeCloseTo(90 + 2 * Math.asin(1 / 20) * (180 / Math.PI), 8);
   });
 
   it.each([
@@ -88,15 +108,20 @@ describe('shortenEndpointContacts 圆弧命令', () => {
       { kind: 'arc', center: [0, 0], radius: 10, startAngle: 0, endAngle: 360, counterClockwise },
     ];
 
-    shortenEndpointContacts(commands, { shrinkStart: 1, shrinkEnd: 1, strokeWidth: 1, round: identity });
+    const { commands: result } = shortenEndpointContacts(commands, {
+      shrinkStart: 1,
+      shrinkEnd: 1,
+      strokeWidth: 1,
+      round: identity,
+    });
 
     const delta = 2 * Math.asin(1 / 20) * (180 / Math.PI);
-    const arc = arcOf(commands);
+    const arc = arcOf(result);
 
     expect(arc.startAngle).toBeCloseTo(direction * delta, 8);
     expect(arc.endAngle).toBeCloseTo(direction * (360 - delta), 8);
 
-    const move = commands[0];
+    const move = result[0];
 
     expect(move.kind).toBe('move');
 
@@ -104,5 +129,36 @@ describe('shortenEndpointContacts 圆弧命令', () => {
       expect(move.to[0]).toBeCloseTo(10 * Math.cos((direction * delta * Math.PI) / 180), 8);
       expect(move.to[1]).toBeCloseTo(10 * Math.sin((direction * delta * Math.PI) / 180), 8);
     }
+  });
+});
+
+describe('shortenEndpointContacts 纯函数与边界子路径', () => {
+  it('不原地修改调用方 commands，并正确保留中段与后续子路径', () => {
+    const commands: Array<PathCommand> = [
+      { kind: 'move', to: [0, 0] },
+      { kind: 'line', to: [40, 0] },
+      { kind: 'line', to: [40, 40] },
+      { kind: 'close' },
+      { kind: 'move', to: [100, 0] },
+      { kind: 'line', to: [140, 0] },
+    ];
+    const snapshot = structuredClone(commands);
+    const { commands: result, contacts } = shortenEndpointContacts(commands, {
+      shrinkStart: 4,
+      shrinkEnd: 5,
+      strokeWidth: 1,
+      round: value => Math.round(value * 100) / 100,
+    });
+    expect(commands).toEqual(snapshot);
+    expect(result).toEqual([
+      { kind: 'move', to: [4, 0] },
+      { kind: 'line', to: [40, 0] },
+      { kind: 'line', to: [40, 40] },
+      { kind: 'line', to: [0, 0] },
+      { kind: 'move', to: [100, 0] },
+      { kind: 'line', to: [135, 0] },
+    ]);
+    expect(contacts.start?.scale).toBe(1);
+    expect(contacts.end?.scale).toBe(1);
   });
 });

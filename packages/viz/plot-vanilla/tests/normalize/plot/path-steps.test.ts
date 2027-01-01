@@ -5,18 +5,6 @@ import { normalizePlot, normalizePlotLinkMark } from '../../../src';
 import type { InputPlotLinkMark } from '../../../src';
 
 describe('普通连接路径构造', () => {
-  it('拒绝色带的箭头简写，而不是在下沉过程中丢失它', () => {
-    expect(() =>
-      normalizePlotLinkMark({
-        way: [
-          [0, 0],
-          [100, 0],
-        ],
-        properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 8 } } },
-        arrow: '->',
-      }),
-    ).toThrow(/Ribbon/);
-  });
   it('标准化普通 Plot 标记上的方式，而不保留编写字段', () => {
     const plot = normalizePlot({
       data: { reference: 'data' },

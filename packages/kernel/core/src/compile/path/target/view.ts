@@ -16,7 +16,7 @@ import { evaluateBoundaryPoint, clipBoundaryPolyline, createBoundaryStore } from
 import type { PositionTargetEvaluateContext } from '../../reference';
 import { evaluatePositionTarget } from '../../reference';
 import { serializeResourceContent } from '../../resource';
-import type { PathTargetView, TargetResolution } from '../types';
+import type { PathTargetView, TargetResolution } from './types';
 
 /** 判断 target 是否为按 id 引用节点或坐标的对象目标 */
 const isNodeTarget = (t: IRTarget): t is IRNodeTarget => !Array.isArray(t) && 'id' in t;
@@ -63,49 +63,72 @@ const normalizeTargetElementIrPath = (irPath: PropertyPath | undefined): Propert
   return irPath;
 };
 
+/** 构造只读目标查询视图时的可选宿主能力 */
+type PathTargetViewOptions = Readonly<{
+  warn?: (code: string, message: string, reference?: { irPath?: PropertyPath }) => void;
+  boundaryStore?: BoundaryStore;
+  resolveTransform?: (chain: ReadonlyArray<Transform>) => ComposedScopeTransform;
+}>;
+
+/** 预归一化的目标绑定项，避免热路径重复拆分路径与创建诊断闭包 */
+type PreparedTargetBinding = Readonly<{
+  binding: TargetResolution;
+  elementIrPath?: PropertyPath;
+  warn?: (code: string, message: string) => void;
+}>;
+
 /** 从目标绑定结果构造只读查询视图，不再访问命名空间或定义注册表 */
 export const createPathTargetView = (
   targets: ReadonlyMap<string, TargetResolution>,
-  warn?: (code: string, message: string, reference?: { irPath?: PropertyPath }) => void,
-  boundaryStore: BoundaryStore = createBoundaryStore(),
-  resolveTransform: (chain: ReadonlyArray<Transform>) => ComposedScopeTransform = composeScopeTransform,
+  options?: PathTargetViewOptions,
 ): PathTargetView => {
-  const byTarget = new Map<string, TargetResolution>();
+  const warn = options?.warn;
+  const boundaryStore = options?.boundaryStore ?? createBoundaryStore();
+  const resolveTransform = options?.resolveTransform ?? composeScopeTransform;
+  const byIdentity = new Map<IRTarget, PreparedTargetBinding>();
+  let byKey: Map<string, PreparedTargetBinding> | undefined;
   let hasArrayTargets = false;
 
   for (const binding of targets.values()) {
-    // ⚡恒等纯坐标元组无需序列化和入表，查询时可直接原样返回
+    // ⚡恒等纯坐标元组无需入表，查询时直接原样返回
     if (Array.isArray(binding.target)) {
       if (binding.geometry === undefined && binding.point === binding.target) {
         continue;
       }
       hasArrayTargets = true;
     }
-    byTarget.set(targetKeyOf(binding.target), binding);
-  }
-
-  const bindingOf = (target: IRTarget): TargetResolution | undefined =>
-    byTarget.size === 0 || (Array.isArray(target) && !hasArrayTargets) ? undefined : byTarget.get(targetKeyOf(target));
-
-  const getOrCreateBoundaryState = (binding: TargetResolution, shape: CanonicalNodeShape) => {
-    const state = boundaryStore.getOrCreateState(shape);
-    const elementIrPath = normalizeTargetElementIrPath(binding.irPath);
-    return elementIrPath === undefined ? state : { ...state, irPath: elementIrPath };
-  };
-
-  const warnForBinding = (binding: TargetResolution) => {
-    if (warn === undefined) return undefined;
     const elementIrPath = normalizeTargetElementIrPath(binding.irPath);
     const reference = elementIrPath === undefined ? undefined : { irPath: elementIrPath };
-    return (code: string, message: string) => warn(code, message, reference);
+    byIdentity.set(binding.target, {
+      binding,
+      elementIrPath,
+      warn: warn === undefined ? undefined : (code, message) => warn(code, message, reference),
+    });
+  }
+
+  const entryOf = (target: IRTarget): PreparedTargetBinding | undefined => {
+    if (byIdentity.size === 0 || (Array.isArray(target) && !hasArrayTargets)) return undefined;
+    // ⚡优先按步骤目标对象身份直查，未命中时再按需建立结构键索引
+    const direct = byIdentity.get(target);
+    if (direct !== undefined) return direct;
+    if (byKey === undefined) {
+      byKey = new Map();
+      for (const entry of byIdentity.values()) byKey.set(targetKeyOf(entry.binding.target), entry);
+    }
+    return byKey.get(targetKeyOf(target));
+  };
+
+  const getOrCreateBoundaryState = (entry: PreparedTargetBinding, shape: CanonicalNodeShape) => {
+    const state = boundaryStore.getOrCreateState(shape);
+    return entry.elementIrPath === undefined ? state : { ...state, irPath: entry.elementIrPath };
   };
 
   const pointOf = (target: IRTarget): IRPosition | null => {
     if (Array.isArray(target) && !hasArrayTargets) return target;
     if (isRelative(target)) return null;
 
-    const binding = bindingOf(target);
-    if (binding !== undefined) return binding.point;
+    const entry = entryOf(target);
+    if (entry !== undefined) return entry.binding.point;
 
     return Array.isArray(target) ? target : null;
   };
@@ -114,10 +137,11 @@ export const createPathTargetView = (
     pointOfTarget: target => pointOf(target),
     clipPolylineTarget: (target, points, scopeChain) => {
       if (!isNodeTarget(target) || !isAutoBoundaryTarget(target)) return [...points];
-      const binding = bindingOf(target);
-      if (binding?.geometry === undefined) return [...points];
+      const entry = entryOf(target);
+      const node = entry?.binding.geometry;
+      if (entry === undefined || node === undefined) return [...points];
 
-      const node = binding.geometry;
+      const { binding } = entry;
       const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
       const clipped = clipBoundaryPolyline(
         node,
@@ -125,42 +149,42 @@ export const createPathTargetView = (
         {
           boundary: target.boundary,
           canonicalBoundary: binding.canonicalBoundary,
-          warn: warnForBinding(binding),
-          state: getOrCreateBoundaryState(binding, node.shape),
+          warn: entry.warn,
+          state: getOrCreateBoundaryState(entry, node.shape),
         },
       );
       return transform === undefined ? clipped : clipped.map(position => inverseScopeTransform(position, transform));
     },
     clipTarget: (target, toward, scopeChain) => {
       if (Array.isArray(target) && !hasArrayTargets) return target;
-      const binding = bindingOf(target);
-      // ⚡复用本次查到的绑定，普通坐标不再重复生成查询键
-      if (binding?.geometry === undefined || !isNodeTarget(target))
+      const entry = entryOf(target);
+      const node = entry?.binding.geometry;
+      // ⚡复用本次查到的绑定，普通坐标不再重复查表
+      if (entry === undefined || node === undefined || !isNodeTarget(target))
         return isRelative(target)
           ? null
-          : binding !== undefined
-            ? binding.point
+          : entry !== undefined
+            ? entry.binding.point
             : Array.isArray(target)
               ? target
               : null;
 
-      const node = binding.geometry;
+      const { binding } = entry;
       const boundary = target.boundary;
       const transform = scopeChain.length === 0 ? undefined : resolveTransform(scopeChain);
       const towardGlobal = transform === undefined ? toward : applyScopeTransform(toward, transform);
-      const state = getOrCreateBoundaryState(binding, node.shape);
-      const targetWarn = warnForBinding(binding);
+      const state = getOrCreateBoundaryState(entry, node.shape);
       const base =
         target.anchor === undefined
           ? evaluateBoundaryPoint(node, towardGlobal, {
               boundary,
               canonicalBoundary: binding.canonicalBoundary,
-              warn: targetWarn,
+              warn: entry.warn,
               state,
             })
           : boundaryStore.getOrCreateAnchor(node, target.anchor, boundary, binding.canonicalBoundary, {
               irPath: state.irPath,
-              ...(targetWarn === undefined ? {} : { warn: targetWarn }),
+              ...(entry.warn === undefined ? {} : { warn: entry.warn }),
             });
       const global: IRPosition = target.offset ? [base[0] + target.offset[0], base[1] + target.offset[1]] : base;
 

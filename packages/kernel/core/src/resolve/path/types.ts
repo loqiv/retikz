@@ -1,13 +1,11 @@
 import type { PropertyPath, JsonObject } from '@retikz/foundation';
 
 import type {
-  AnyPathDefinition,
   ArrowDefinition,
   CanonicalAnimationTrack,
   CanonicalDropShadow,
   CanonicalTheme,
   MarkDefinition,
-  PathDefinitionConfig,
   PatternDefinition,
 } from '../../contract';
 import type { ProviderRegistry } from '../../providers';
@@ -16,9 +14,8 @@ import type {
   CirclePathCloseMode,
   IRMarkStyle,
   IRPaint,
-  IRPathBase,
+  IRPath,
   IRPathLabel,
-  IRPathLabelDefault,
   IRPathMark,
   IRPathStyle,
   IRPosition,
@@ -126,7 +123,7 @@ export type MarkColorSource = Omit<IRMarkStyle, 'color' | 'fill' | 'stroke'> & {
 };
 
 /** 已解析路径、标签、箭头和标记数值颜色的路径输入 */
-export type PathColorSource = Omit<IRPathBase, 'style' | 'children' | 'label' | 'marks' | 'arrow'> & {
+export type PathColorSource = Omit<IRPath, 'style' | 'children' | 'label' | 'marks' | 'arrow'> & {
   /** 已确定上下文颜色的路径样式 */
   style?: Omit<IRPathStyle, 'fill' | 'stroke'> & {
     /** 已确定的路径填充 */
@@ -135,7 +132,7 @@ export type PathColorSource = Omit<IRPathBase, 'style' | 'children' | 'label' | 
     stroke?: PlainCssColorValue | IRPaint;
   };
   /** 已解析步骤标签颜色的路径步骤 */
-  children?: Array<StepColorSource>;
+  children: Array<StepColorSource>;
   /** 已确定的宿主标签 */
   label?: PathLabelColorSource | Array<PathLabelColorSource>;
   /** 已解析的端点箭头 */
@@ -206,20 +203,16 @@ export type CanonicalPath = Omit<
     classes?: ReadonlyArray<string>;
     /** 已校验并物化 Token 的路径动画 */
     animations?: Array<CanonicalAnimationTrack>;
-    /** 是否存在宿主描边意图，补默认线宽前确定 */
-    isStrokeEnabled: boolean;
-    /** 已确定的路径种类 */
-    kind: string;
     /** 已物化的路径几何圆角半径 */
     cornerRadius?: number;
     /** 已补齐缺省值的描边宽度 */
     strokeWidth: number;
     /** 已解析的路径填充输入 */
-    fill?: InputPaintResolution;
+    fill: InputPaintResolution;
     /** 已解析的路径描边输入 */
-    stroke?: InputPaintResolution;
+    stroke: InputPaintResolution;
     /** 完整路径步骤 */
-    children?: Array<CanonicalPathStep>;
+    children: Array<CanonicalPathStep>;
     /** 统一为数组的宿主标签 */
     label?: Array<CanonicalPathLabel>;
     /** 已确定定位模式和几何的沿线标记 */
@@ -229,16 +222,6 @@ export type CanonicalPath = Omit<
     /** 已展开预设并补齐颜色的阴影 */
     shadow?: CanonicalDropShadow;
   };
-
-/** 路径定义及其 schema 解析后的完整路径输入 */
-export type PathDefinitionResolution = {
-  /** 当前路径种类，对应路径定义的注册名称 */
-  kind: string;
-  /** 与当前路径匹配的路径定义 */
-  definition: AnyPathDefinition;
-  /** 经过定义的完整 schema 解析、尚未展开为 CanonicalPath 的路径 */
-  path: IRPathBase;
-};
 
 /** 已补齐默认值并解析绘制资源的标记属性 */
 type CanonicalMark = GraphicOpacityResolution &
@@ -310,8 +293,6 @@ export type PathResolveContext = {
   scopeDefaults?: MergedStyleDefaults;
   /** 当前路径使用的全局规范化主题（省略时回退默认主题） */
   theme?: CanonicalTheme;
-  /** 路径定义能力注册表 */
-  pathRegistry: ProviderRegistry<AnyPathDefinition>;
   /** 箭头能力注册表 */
   arrowRegistry: ProviderRegistry<ArrowDefinition>;
   /** 普通标记注册表 */
@@ -346,31 +327,16 @@ export type CanonicalPathMark = {
   geometry: CanonicalPathMarkGeometry;
 };
 
-/** 标准描边使用的端点和沿线装饰定义 */
-export type StrokeProviderBindings = {
+/** 路径输入经样式解析、装饰绑定与默认值补全后的结果 */
+export type PathResolution = {
   /** 以路径端点箭头声明对象为键的解析结果 */
   arrowMap: ReadonlyMap<NonNullable<NonNullable<PathColorSource['arrow']>['start']>, CanonicalPathArrow>;
   /** 以沿线标记声明对象为键的解析结果 */
   markMap: ReadonlyMap<NonNullable<PathColorSource['marks']>[number], CanonicalPathMark>;
-};
-
-/** 路径输入经样式解析、定义绑定与默认值补全后的结果 */
-export type PathResolution = {
-  /** 内置描边已选用的箭头与标记绑定；自定义定义仅在请求描边能力时解析 */
-  stroke?: StrokeProviderBindings;
-  /** 当前路径的 IR 路径，用于扩展定义与输出的错误定位 */
+  /** 当前路径的 IR 路径，用于诊断定位 */
   irPath: PropertyPath;
-  /** 供扩展回调在布局与发射阶段解析新增标签的有效默认值 */
-  labelDefaults?: IRPathLabelDefault;
   /** 宿主 label 在规范化前是否以数组形式声明（区分 `label: [x]` 与 `label: x` 的诊断路径） */
   isHostLabelArray?: boolean;
   /** 已补齐默认值并解析绘制资源、供后续编译使用的路径 */
   canonicalPath: CanonicalPath;
-  /** 仅含扩展配置与规范化步骤/标签、不含视觉外观投影的回调配置视图 */
-  definitionPath?: PathDefinitionConfig;
-  /** 与当前路径匹配的定义 */
-  definition: AnyPathDefinition;
 };
-
-/** 补齐端点箭头与沿线标记定义后，供 Stroke 编译使用的路径结果 */
-export type StrokePathResolution = PathResolution & { stroke: StrokeProviderBindings };

@@ -21,14 +21,14 @@ const isInputPath = (child: Exclude<InputChild, { namespace: string }>): child i
   ('authoring' in child ||
     'way' in child ||
     typeof child.arrow === 'string' ||
-    (child.children === undefined && (child.kind === undefined || child.kind === 'stroke')) ||
-    child.children?.some(
+    !Array.isArray((child as { children?: unknown }).children) ||
+    child.children.some(
       step =>
         ('to' in step && typeof step.to === 'string') ||
         (step.kind === 'rectangle' && typeof step.from === 'string') ||
         (step.kind === 'arc' && typeof step.center === 'string') ||
         (step.kind === 'smooth' && step.points.some(point => typeof point === 'string')),
-    ) === true);
+    ));
 
 /** 将嵌入 slot 的 Input child 在当前 Scene traversal 中归一化 */
 const normalizeEmbeddedChildren = (

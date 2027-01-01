@@ -7,13 +7,10 @@ import type { CoreEvalCase } from '../../create-suite';
 export const cases: Array<CoreEvalCase<input<typeof PathSchema>>> = [
   {
     id: 'P001',
-    task: '自定义路径提供者 wave，选项 waves 为 2，不写内置步骤。',
+    task: '用一个独立矩形步骤画出对角点 (0,0) 和 (10,5) 确定的矩形。',
     expected: {
       type: 'path',
-      kind: 'wave',
-      kindOptions: {
-        waves: 2,
-      },
+      children: [{ type: 'step', kind: 'rectangle', from: [0, 0], to: [10, 5] }],
     },
   },
   {
@@ -823,10 +820,9 @@ export const cases: Array<CoreEvalCase<input<typeof PathSchema>>> = [
   },
   {
     id: 'P030',
-    task: '显式选择 stroke。从原点画直线到 A 至 B 的四分之一处，保留插值。在整条路径的一半处放 plus 标记，并显式指定随切线自动旋转。',
+    task: '从原点画直线到 A 至 B 的四分之一处，保留插值。在整条路径的一半处放 plus 标记，并显式指定随切线自动旋转。',
     expected: {
       type: 'path',
-      kind: 'stroke',
       children: [
         {
           type: 'step',
@@ -1150,5 +1146,31 @@ export const cases: Array<CoreEvalCase<input<typeof PathSchema>>> = [
       marks: [{ shape: 'star', position: 0.5, fillRule: 'evenodd' }],
     },
     contrastId: 'P048',
+  },
+  {
+    id: 'P050',
+    task: '从 (0,0) 直线到 (2,0)，只在一端加 open 箭头。箭头放在起点。',
+    expected: {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [2, 0] },
+      ],
+      arrow: { start: { shape: 'open' } },
+    },
+    contrastId: 'P051',
+  },
+  {
+    id: 'P051',
+    task: '从 (0,0) 直线到 (2,0)，只在一端加 open 箭头。箭头放在终点。',
+    expected: {
+      type: 'path',
+      children: [
+        { type: 'step', kind: 'move', to: [0, 0] },
+        { type: 'step', kind: 'line', to: [2, 0] },
+      ],
+      arrow: { end: { shape: 'open' } },
+    },
+    contrastId: 'P050',
   },
 ];

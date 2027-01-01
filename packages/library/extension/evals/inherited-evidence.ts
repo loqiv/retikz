@@ -1,4 +1,4 @@
-import { BoundaryLabelSchema, CoordinateSchema, NodeSchema, PathSchema, ScopeSchema, SceneSchema } from '@retikz/core';
+import { NodeSchema, ScopeSchema } from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import { toJSONSchema } from 'zod';
 import type { ZodType } from 'zod';
@@ -10,11 +10,7 @@ import type {
   SchemaEvalCase,
   SchemaEvalScore,
 } from '../../../../scripts/evals';
-import { suite as label } from '../../../kernel/core/evals/boundary-label/suite';
-import { suite as coordinate } from '../../../kernel/core/evals/coordinate/suite';
 import { exportNodeEvalContract, gradeNodeAnswer, nodeEvalCases } from '../../../kernel/core/evals/node/suite';
-import { suite as path } from '../../../kernel/core/evals/path/suite';
-import { suite as scene } from '../../../kernel/core/evals/scene/suite';
 import { suite as scope } from '../../../kernel/core/evals/scope/suite';
 import { suites as extensionSuites } from './suites';
 
@@ -84,11 +80,8 @@ export function inheritedEvidence() {
       }),
     );
   }
-  collect(PathSchema, path);
-  collect(BoundaryLabelSchema, label);
-  collect(CoordinateSchema, coordinate);
+  // Compound clips reuse scope clip definitions and the JSON values exercised by node metadata.
   collect(ScopeSchema, scope);
-  collect(SceneSchema, scene);
   collect(NodeSchema, { contract: exportNodeEvalContract(), cases: nodeEvalCases, grade: gradeNodeAnswer });
   // Nested subjects may reuse a field exercised by another Extension host.
   // Build this index before any check runs, so filtering or test order cannot change coverage.

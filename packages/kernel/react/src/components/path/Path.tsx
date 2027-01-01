@@ -1,7 +1,7 @@
 import type { IRClassValue, IRPathLabel } from '@retikz/core';
 import { mergeDefinedProperties, pickDefined } from '@retikz/foundation';
 import type { InputPath, InputStep, PathOptions } from '@retikz/vanilla';
-import type { FC, ReactElement, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 import { Children, Fragment, isValidElement } from 'react';
 
 import { RetikzReactError, RetikzReactErrorCode } from '../../error';
@@ -17,18 +17,13 @@ export type PathProps = Omit<PathOptions, 'way' | 'children' | 'key' | 'class'> 
   HydrationEventProps & {
     /** 路径的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM */
     className?: IRClassValue;
-  } & (
-    | { children: Exclude<ReactNode, undefined> }
-    | {
-        /** 自定义路径定义直接提供几何，不传步骤来源 */
-        kind: string;
-        children?: ReactElement | ReadonlyArray<ReactElement>;
-      }
-  );
+    /** 路径步骤与标签 */
+    children: Exclude<ReactNode, undefined>;
+  };
 
 /**
  * 绘图路径
- * @description 通过子步骤描述路径，也可由自定义路径定义提供几何
+ * @description 通过子步骤描述路径
  */
 export const Path: FC<PathProps> = () => null;
 Path.displayName = KernelDisplayName.Path;
@@ -78,8 +73,6 @@ export const convertPathProps = (props: PathProps): InputPath => {
     ...pickDefined(props, [
       'paintOnly',
       'pointerEvents',
-      'kind',
-      'kindOptions',
       'id',
       'meta',
       'animations',
@@ -93,10 +86,6 @@ export const convertPathProps = (props: PathProps): InputPath => {
       'authoring',
     ]),
   };
-  if (steps.length === 0) {
-    if (!props.kind || props.kind === 'stroke')
-      throw new RetikzReactError(RetikzReactErrorCode.Kernel, '普通 Path 必须指定 Step 子元素');
-    return { ...path, kind: props.kind };
-  }
+  if (steps.length === 0) throw new RetikzReactError(RetikzReactErrorCode.Kernel, 'Path 必须指定 Step 子元素');
   return { ...path, children: steps };
 };

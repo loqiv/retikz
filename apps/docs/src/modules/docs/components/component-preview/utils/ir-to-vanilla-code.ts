@@ -1,5 +1,4 @@
 import type {
-  AnyPathDefinition,
   CompositeInputBinding,
   IRArcStep,
   IRBendStep,
@@ -8,14 +7,13 @@ import type {
   IRCoordinate,
   IREllipsePathStep,
   IRNode,
-  IRPathBase,
+  IRPath,
   IRScene,
   IRScope,
   IRStep,
   ShapeDefinition,
 } from '@retikz/core';
 import {
-  ribbonPathDefinition,
   contourShapeDefinition,
   crossShapeDefinition,
   cylinderShapeDefinition,
@@ -148,8 +146,6 @@ type Ctx = {
 export type IrToVanillaCodeOptions = Readonly<{
   /** 当前 ComponentPreview 选中的 Core Theme selector */
   theme?: IRScene['theme'];
-  /** 当前图显式装配的 Path Definition */
-  paths?: ReadonlyArray<AnyPathDefinition>;
   /** 当前图显式装配的形状定义 */
   shapes?: ReadonlyArray<ShapeDefinition>;
   /** 布局 guides 等非 JSON 运行时输入绑定 */
@@ -294,11 +290,7 @@ const isWayRepresentableStep = (step: IRStep): boolean => {
 const rawIrChildCode = (child: IRChild, indent: number, reason: string): string =>
   `/* ${reason}; raw IR child, switch to IR view for structure. */ ${formatObject(child, indent)}`;
 
-const pathCode = (path: IRPathBase, indent: number, ctx: Ctx): string => {
-  if (path.children === undefined) {
-    return rawIrChildCode(path, indent, 'missing path steps');
-  }
-
+const pathCode = (path: IRPath, indent: number, ctx: Ctx): string => {
   if (!path.children.every(isWayRepresentableStep)) {
     return rawIrChildCode(path, indent, 'not vanilla way sugar');
   }
@@ -350,6 +342,7 @@ const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
   'array',
   'map',
   'legend',
+  'ribbon',
   ...STANDARD_SHAPE_KINDS,
 ];
 
@@ -381,7 +374,8 @@ export type StandardPreviewDefinitionName =
   | 'arrayDefinition'
   | 'mapDefinition'
   | 'surfaceDefinition'
-  | 'legendDefinition';
+  | 'legendDefinition'
+  | 'ribbonDefinition';
 
 /** docs 预览能够显式注入的 Layout definition 名 */
 export type LayoutPreviewDefinitionName =
@@ -409,6 +403,7 @@ const STANDARD_DEFINITION_BY_KIND: Readonly<Record<string, StandardPreviewDefini
   map: 'mapDefinition',
   surface: 'surfaceDefinition',
   legend: 'legendDefinition',
+  ribbon: 'ribbonDefinition',
 };
 
 const LAYOUT_DEFINITION_BY_KIND: Readonly<Record<string, LayoutPreviewDefinitionName>> = {
@@ -863,11 +858,6 @@ const HELPER_ORDER: ReadonlyArray<string> = ['scene', 'node', 'path', 'coordinat
 
 /** 从纯 IR 生成不含运行时 authoring sidecar 的 Vanilla 示例代码 */
 export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {}): string => {
-  const unsupportedPath = options.paths?.find(definition => definition !== ribbonPathDefinition);
-  if (unsupportedPath !== undefined) {
-    throw new Error(`Cannot generate Vanilla source for Path "${unsupportedPath.name}" without its Definition source.`);
-  }
-
   const shapeImports = [
     ...new Set(
       (options.shapes ?? []).map(definition => {
@@ -880,7 +870,6 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       }),
     ),
   ];
-  const usesRibbon = options.paths?.includes(ribbonPathDefinition) ?? false;
   const ctx: Ctx = {
     used: new Set(['scene']),
     usesDrawWay: false,
@@ -915,8 +904,7 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
   const imports = [
     `import { ${[...helpers, ...(ctx.usesDrawWay ? ['DrawWay'] : [])].join(', ')} } from '@retikz/vanilla';`,
   ];
-  const extensionImports = [...shapeImports, ...(usesRibbon ? ['ribbonPathDefinition'] : [])];
-  if (extensionImports.length > 0) imports.push(`import { ${extensionImports.join(', ')} } from '@retikz/extension';`);
+  if (shapeImports.length > 0) imports.push(`import { ${shapeImports.join(', ')} } from '@retikz/extension';`);
 
   const definitions = collectPreviewDefinitions(
     ir.children,
@@ -929,8 +917,13 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     const shapeMembers = members.filter(name => shapeMemberNames.has(name));
     const collectionMemberNames = new Set<string>(['queue', 'tree', 'stack', 'chain', 'matrix', 'array', 'map']);
     const collectionMembers = members.filter(name => collectionMemberNames.has(name));
+    const ribbonMembers = members.filter(name => name === 'ribbon');
     const presentationMembers = members.filter(
-      name => !shapeMemberNames.has(name) && !collectionMemberNames.has(name) && !BLOCK_HELPERS.has(name),
+      name =>
+        !shapeMemberNames.has(name) &&
+        !collectionMemberNames.has(name) &&
+        name !== 'ribbon' &&
+        !BLOCK_HELPERS.has(name),
     );
     const blockMembers = members.filter(name => BLOCK_HELPERS.has(name));
     if (blockMembers.length)
@@ -939,6 +932,8 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       imports.push(`import { ${presentationMembers.join(', ')} } from '@retikz/standard-vanilla/presentation';`);
     if (collectionMembers.length > 0)
       imports.push(`import { ${collectionMembers.join(', ')} } from '@retikz/standard-vanilla/collection';`);
+    if (ribbonMembers.length > 0)
+      imports.push(`import { ${ribbonMembers.join(', ')} } from '@retikz/standard-vanilla/ribbon';`);
     if (shapeMembers.length > 0)
       imports.push(`import { ${shapeMembers.join(', ')} } from '@retikz/standard-vanilla/shape';`);
   }
@@ -971,8 +966,9 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       'mapDefinition',
     ]);
     const collectionDefinitions = definitions.standard.filter(name => collectionDefinitionNames.has(name));
+    const ribbonDefinitions = definitions.standard.filter(name => name === 'ribbonDefinition');
     const presentationDefinitions = definitions.standard.filter(
-      name => !shapeDefinitions.includes(name) && !collectionDefinitionNames.has(name),
+      name => !shapeDefinitions.includes(name) && !collectionDefinitionNames.has(name) && name !== 'ribbonDefinition',
     );
     if (shapeDefinitions.length > 0)
       imports.push(`import { ${shapeDefinitions.join(', ')} } from '@retikz/standard/shape';`);
@@ -980,6 +976,8 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       imports.push(`import { ${presentationDefinitions.join(', ')} } from '@retikz/standard/presentation';`);
     if (collectionDefinitions.length > 0)
       imports.push(`import { ${collectionDefinitions.join(', ')} } from '@retikz/standard/collection';`);
+    if (ribbonDefinitions.length > 0)
+      imports.push(`import { ${ribbonDefinitions.join(', ')} } from '@retikz/standard/ribbon';`);
   }
 
   const layoutImports = [...(ctx.usesLayoutGuides ? ['layoutGuides'] : []), ...definitions.layout];
@@ -990,7 +988,6 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
   const definitionNames = [...definitions.standard, ...definitions.layout];
   const compileEntries = [
     ...(shapeImports.length ? [`shapes: [${shapeImports.join(', ')}]`] : []),
-    ...(usesRibbon ? ['paths: [ribbonPathDefinition]'] : []),
     ...(ctx.flowCount > 0 || ctx.branchCount > 0 ? ['themeDefinitions: PreviewThemeDefinitionBundle.core'] : []),
     ...(definitionNames.length > 0 ? [`composites: [${definitionNames.join(', ')}]`] : []),
   ];

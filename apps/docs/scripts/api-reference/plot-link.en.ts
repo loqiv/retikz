@@ -1,15 +1,15 @@
 /** 链接公开属性的人工审阅英文说明 */
 const translations: Partial<Record<string, string>> = {
-  '连接图元 IR，用于绘制两点连线、参考线、图元关联路径或中心线丝带':
-    'Link mark IR for paired endpoint connections, reference lines, mark-target paths, or centerline ribbons',
+  '连接图元 IR，用于绘制两点连线、参考线或图元关联路径':
+    'Link mark IR for paired endpoint connections, reference lines, or mark-target paths',
   'LinkMark 组件的 React 作者属性': 'React props for LinkMark',
   '根据当前数据行动态计算标签文本的运行时函数；启用时图元需配置 `id`':
     'Runtime callback computing label text from the current data row; requires mark `id`',
   使用简洁连线序列构造每行路径步骤的语法糖: 'Shorthand sequence constructing per-row link steps',
   '路径步骤的简洁连线简写（自动归一化为 `encodings.steps`）':
     'Shorthand connection sequence normalized into `encodings.steps`',
-  '单行独立连接 / 构造路径 / 流带图元（1-to-1 link / steps / ribbon）':
-    'Per-row independent connection, step-constructed path, or centerline ribbon mark (1-to-1)',
+  '单行独立连接 / 构造路径图元（1-to-1 link / steps）':
+    'Per-row independent connection or step-constructed path mark (1-to-1)',
   '端点箭头配置，或用方向字符串快捷启用起点、终点或两端箭头':
     'Endpoint arrow configuration, or direction shorthand enabling start, end, or both arrows',
   '使用 PlotLinkStep 子元素构造逐行路径时的声明子项': 'PlotLinkStep children for constructing a per-row link path',

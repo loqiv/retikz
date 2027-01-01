@@ -17,8 +17,6 @@ import {
   ChildSchema,
   CompositeBaseSchema,
   defineClip,
-  definePath,
-  PathBaseSchema,
   defineComposite,
   LayoutAxisProposalKind,
   LayoutChildProbeKind,
@@ -145,30 +143,14 @@ describe('布局感知复合运行时包装树', () => {
     expect(Object.isFrozen(receivedProposal?.y)).toBe(true);
   });
 
-  const derivedPath = definePath({
-    name: 'derived',
-    schema: PathBaseSchema.extend({ kind: literal('derived') }),
-    layout: ctx => {
-      const part = ctx.layoutStroke({
+  const namedConsumers: Array<[string, IRChild]> = [
+    [
+      'line.to',
+      {
         type: 'path',
         children: [
           { type: 'step', kind: 'move', to: [0, 0] },
           { type: 'step', kind: 'line', to: { id: 'A' } },
-        ],
-      });
-      return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
-    },
-    emit: (ctx, part) => ctx.emitPart(part),
-  });
-  const namedConsumers: Array<[string, IRChild]> = [
-    [
-      'derived path',
-      {
-        type: 'path',
-        kind: 'derived',
-        children: [
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [2, 0] },
         ],
       },
     ],
@@ -250,7 +232,7 @@ describe('布局感知复合运行时包装树', () => {
       },
       compose: (_, chosen, ctx) => ({ children: [ctx.placeChild(chosen.placements![0].layout)] }),
     });
-    const options = { composites: [producer, parent], paths: [derivedPath] };
+    const options = { composites: [producer, parent] };
     const direct = compileTestResult(scene([child]), options);
     const replay = compileTestResult(scene([{ namespace: 'test', type: 'probe' }]), options);
     expect(replay.scene.primitives).toEqual(direct.scene.primitives);

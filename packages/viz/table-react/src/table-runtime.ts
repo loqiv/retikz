@@ -50,7 +50,6 @@ const TABLE_LAYOUT_HOST_PROP_KEYS = [
   'clips',
   'arrows',
   'patterns',
-  'paths',
   'lowerTex',
 ] as const satisfies ReadonlyArray<keyof TableLayoutHostProps>;
 

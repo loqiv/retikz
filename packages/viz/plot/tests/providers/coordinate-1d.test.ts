@@ -48,7 +48,7 @@ const textNodesOf = (scope: IRScope): Array<IRNode> =>
 const pathsOf = (scope: IRScope): Array<IRPath> =>
   scope.children.flatMap(child => {
     if ('namespace' in child) return [];
-    if (child.type === 'path' && Array.isArray(child.children)) return [child as IRPath];
+    if (child.type === 'path') return [child];
     if (child.type === 'scope') return pathsOf(child);
     return [];
   });

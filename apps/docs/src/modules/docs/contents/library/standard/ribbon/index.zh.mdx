@@ -1,0 +1,62 @@
+---
+title: Ribbon · 流带
+description: 沿局部坐标分段骨架、端面断面与弧长宽度绘制桑基、和弦与流程流带
+---
+
+`Ribbon` 是独立的变宽流带复合图元，用于绘制桑基流带、和弦连接、冲积图与流程束带。你声明局部笛卡尔坐标关键点、端面截口、路径连接方式与带宽分布，组件在编译期确定性地求解闭合轮廓与附着标签，并下沉为 Core 的 `Scope`、`Path` 与纯文本 `Node`。
+
+流带本身只负责“带体与附着标签”。桑基图的节点竖条、和弦图的外圈扇环或背景刻度属于独立图元，应由同级的 `Rectangle`、`Sector` 等图形组合呈现，不与流带耦合。
+
+## 职责一览
+
+一份 `Ribbon` 声明由四层正交事实共同决定：
+
+| 层次       | 核心字段                                                                      | 职责说明                                             |
+| ---------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 端点与端面 | `start`、`end`（`position`、`width`、`tangent`、`direction`、`cap`、`curve`） | 决定起止坐标、端宽、截口方向、6 类断面与末段入段曲线 |
+| 路径骨架   | `via`、`curve`、`tension`、`focus`                                            | 决定可选中间经由点、分段中心线几何、张力与和弦焦点   |
+| 宽度与展开 | `width`（含 `stops` / `interpolation`）、`align`、`crossSection`              | 决定沿弧长带宽变化、左右偏置与截口展开方式           |
+| 外观与标签 | `style`、`strokeSides`、`label`、`rotate`、`scale`                            | 决定填充描边、侧边拆分、标签排布与整体变换           |
+
+React 通过 `<Ribbon />`、Vanilla 通过 `ribbon()`、持久化与工具链通过 `createRibbon()` / IR 编写同一份 `standard:ribbon` 契约；具体接入与参数组合见[使用指南](/library/standard/ribbon/usage)。
+
+## 最小流带示例
+
+下面这条流带只需声明 `start` 与 `end` 坐标和宽度，默认按 `s-curve` 主位移轴（水平进出、竖直截口）与 `normal` 模式生成平滑变宽轮廓；省略 `width` 时默认采用 `24`：
+
+<ComponentPreview files="entry" mode="simple" />
+
+两端只声明位置、宽度与截口方向，即可直接用于与左右竖条或外部节点对齐，无需手工推导两侧三次贝塞尔控制点。
+
+## 选择与边界
+
+| 绘图任务                                     | 选择                                               | 原因                                     |
+| -------------------------------------------- | -------------------------------------------------- | ---------------------------------------- |
+| 绘制桑基、和弦、冲积或变宽流程流带           | `Ribbon`                                           | 内置分段中心线、端面断面、变宽展开与标签 |
+| 绘制等宽描边折线、贝塞尔曲线或自定义命令路径 | Core `Path`                                        | 直接声明精确路径命令，不需要带宽轮廓求解 |
+| 绘制桑基节点竖条或外围方框                   | [Rectangle](/library/standard/shape/rectangle)     | 独立的矩形图元，与 `Ribbon` 同级组合     |
+| 绘制和弦图外环扇区或角度刻度                 | [Arc / Sector](/library/standard/shape/arc-sector) | 独立的圆弧与扇形图元，与和弦流带共享圆心 |
+
+首次使用建议先阅读[使用指南](/library/standard/ribbon/usage)掌握常用配置与示例；需要查完整类型、入口函数与 Schema 约束时查阅 [API 参考](/library/standard/ribbon/reference)；关心端面求解、弧长宽度拟合及 `normal` / `section` 几何差异时再阅读[实现原理](/library/standard/ribbon/mechanism)。
+
+## 章节内容
+
+<LinkedSections
+  items={[
+    {
+      title: '使用指南',
+      description: '掌握接入方式、路径曲线、端面断面、变宽、标签与交互调参',
+      url: '/library/standard/ribbon/usage',
+    },
+    {
+      title: '实现原理',
+      description: '拆解端点与路径几何模型、crossSection 差异及轮廓拟合管线',
+      url: '/library/standard/ribbon/mechanism',
+    },
+    {
+      title: 'API 参考',
+      description: '查询 React、Vanilla、Standard 公开导出与全部 Zod Schema',
+      url: '/library/standard/ribbon/reference',
+    },
+  ]}
+/>

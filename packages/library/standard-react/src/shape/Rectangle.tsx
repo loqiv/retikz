@@ -3,8 +3,8 @@ import type { RectangleOptions } from '@retikz/standard-vanilla/shape';
 import { rectangleInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { stripHydrationEventProps } from '../_shared';
 import { StandardDisplayName } from '../display-name';
-import { shapeEmbedProps } from './shared';
 
 /**
  * 矩形与正方形组件 `Rectangle` 的属性配置
@@ -26,4 +26,4 @@ export const Rectangle = RectangleComponent as ReactEmbeddableComponent<Rectangl
 Rectangle.displayName = StandardDisplayName.Rectangle;
 Rectangle.isTier2Embeddable = true;
 Rectangle.inputEmbedAdapter = rectangleInputEmbedAdapter;
-Rectangle.createInputEmbedProps = shapeEmbedProps;
+Rectangle.createInputEmbedProps = stripHydrationEventProps;

@@ -24,7 +24,7 @@ export const PlotMark = {
   Point: 'point',
   /** 集合型路径图元：按顺序连接多行顶点，用于折线、曲线、面积或雷达轮廓 */
   Path: 'path',
-  /** 逐行连接图元：每行绘制独立两点连线、显式步骤路径或中心线丝带 */
+  /** 逐行连接图元：每行绘制独立两点连线或显式步骤路径 */
   Link: 'link',
   /** 区间图元：将各位置角色的区间积经坐标系投影为条形、矩形、扇区或色块 */
   Interval: 'interval',
@@ -70,7 +70,7 @@ export const MarkLowerReferenceSchema = union([
 );
 
 /** 构造宿主图元标签的单条/多条联合校验器（支持字符串简写与非空标签列表） */
-export const createMarkLabelListSchema = <TSchema extends ZodType>(entrySchema: TSchema, description: string) =>
+const createMarkLabelListSchema = <TSchema extends ZodType>(entrySchema: TSchema, description: string) =>
   union([string(), entrySchema, array(union([string(), entrySchema])).min(1)]).describe(description);
 
 /** 各图元共享的身份、坐标视图与局部变换字段 */
@@ -131,7 +131,7 @@ export const MarkNodeLabelListSchema = createMarkLabelListSchema(
   'Single or multiple node-host labels; array order is preserved',
 );
 
-/** 路径与连线图元共享的基础外观与变换属性 */
+/** 路径与连线图元共享的外观、变换、装饰与圆角属性 */
 export const PathSharedHostPropertiesSchema = strictObject({
   ...PathStyleSchema.shape,
   ...PathTransformSchema.shape,
@@ -141,11 +141,6 @@ export const PathSharedHostPropertiesSchema = strictObject({
     paintOnly: true,
     pointerEvents: true,
   }).shape,
-});
-
-/** 描边路径类图元共享的宿主外观、装饰与圆角属性 */
-export const StrokePathSharedHostPropertiesSchema = strictObject({
-  ...PathSharedHostPropertiesSchema.shape,
   ...PathDecorationSchema.omit({ label: true }).shape,
   ...PathGeometrySchema.pick({ cornerRadius: true }).shape,
 });
@@ -157,9 +152,7 @@ export const MarkPathLabelSchema = strictObject({
   displayFormat: NonBlankStringSchema.optional().describe(
     'd3-format or UTC d3-time-format specifier for formatted label values',
   ),
-}).describe(
-  'Plot label attached to a path-like PathLabel host; all geometry fields are inherited from core PathLabelSchema',
-);
+}).describe('Plot label attached to a path label host; all geometry fields are inherited from core PathLabelSchema');
 
 /** 路径类图元标签配置（单个或数组） */
 export const MarkPathLabelListSchema = createMarkLabelListSchema(
@@ -179,7 +172,7 @@ export type IRPlotMarkNodeLabel = ZodInfer<typeof MarkNodeLabelSchema>;
 /** 单个或数组形式的节点标签声明 */
 export type IRPlotMarkNodeLabelList = ZodInfer<typeof MarkNodeLabelListSchema>;
 
-/** 与 Core PathLabelSchema 对齐的路径类宿主标签配置 */
+/** 与 Core PathLabelSchema 对齐的路径宿主标签配置 */
 export type IRPlotMarkPathLabel = ZodInfer<typeof MarkPathLabelSchema>;
 
 /** 单个或数组形式的路径标签声明 */

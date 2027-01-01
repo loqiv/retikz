@@ -3,7 +3,7 @@ import type { ValueOf } from '@retikz/foundation';
 import type { ClipDefinition } from '../clip';
 import type { AnyCompositeDefinition } from '../composite';
 import type { BoundaryDefinition, ShapeDefinition } from '../node';
-import type { AnyPathDefinition, ArrowDefinition, MarkDefinition } from '../path';
+import type { ArrowDefinition, MarkDefinition } from '../path';
 import type { PatternDefinition } from '../pattern';
 
 /** Core 提供者能力的稳定判别值 */
@@ -14,7 +14,6 @@ export const ProviderCapability = {
   Arrow: 'arrow',
   Mark: 'mark',
   Pattern: 'pattern',
-  Path: 'path',
   Composite: 'composite',
 } as const;
 
@@ -50,7 +49,6 @@ export type CoreProviderDefinition =
   | ArrowDefinition
   | MarkDefinition
   | PatternDefinition
-  | AnyPathDefinition
   | AnyCompositeDefinition;
 
 /** 按 Core 编译选项分类的提供者定义 */
@@ -67,8 +65,6 @@ export type CoreProviderDefinitions = Readonly<{
   marks?: ReadonlyArray<MarkDefinition>;
   /** 图案定义 */
   patterns?: ReadonlyArray<PatternDefinition>;
-  /** 路径定义 */
-  paths?: ReadonlyArray<AnyPathDefinition>;
   /** 复合定义 */
   composites?: ReadonlyArray<AnyCompositeDefinition>;
 }>;

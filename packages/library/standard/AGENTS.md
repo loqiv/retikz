@@ -12,13 +12,14 @@
 
 ## 领域术语与包级命名
 
-| 术语                              | 含义与包内命名约束                                                                                                                                                           |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Family`（四家族）                | `STANDARD_NAMESPACE = 'standard'` 下按 `/shape`、`/presentation`、`/collection`、`/block` 四子路径分族（`/shape` 为几何复合图元，区别于 `@retikz/extension` 节点 `Shape`）。 |
-| `Surface` / `SurfaceFrame`        | `Surface` 为任意单子项提供背景、内边距、边框、圆角与裁剪包装；`SurfaceFrame` 为跨包复用的无图元外框计算原语。                                                                |
-| `Axes` / `Grid`                   | `Axes` 为含 `origin`、`extent` 与 `ticks`（`spacing` / `values`）的静态坐标轴；`Grid` 为含主线周期（`major`）与边框层序（`behind` / `front`）的规则参考网格。                |
-| `Legend` / `Sample` / `Ramp`      | `Legend` 互斥区分离散条目 `items`（`sample` + `label`）与连续色带 `ramp`（单 `sample` + 归一化 `offset ∈ [0, 1]` 刻度）。                                                    |
-| `Cell` / `Skeleton` / `BlockPart` | `/collection` 互斥支持显式 `Cell`、`dataExpand` 递归展开与纯示意 `skeleton`；`/block` 提供基础部件与代码实体卡片（`BlockField` 设 `id` 时在首行左右生成 `in`/`out` 锚点）。  |
+| 术语                              | 含义与包内命名约束                                                                                                                                                                      |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Family`（五家族）                | `STANDARD_NAMESPACE = 'standard'` 下按 `/shape`、`/ribbon`、`/presentation`、`/collection`、`/block` 五子路径分族（`/shape` 为几何复合图元，区别于 `@retikz/extension` 节点 `Shape`）。 |
+| `Ribbon`                          | `@retikz/standard/ribbon` 以局部坐标关键点描述单条流带，拥有分段骨架、变宽轮廓、起止断面与标签定位。槽位排列、节点柱和外环由宿主组合。                                                  |
+| `Surface` / `SurfaceFrame`        | `Surface` 为任意单子项提供背景、内边距、边框、圆角与裁剪包装；`SurfaceFrame` 为跨包复用的无图元外框计算原语。                                                                           |
+| `Axes` / `Grid`                   | `Axes` 为含 `origin`、`extent` 与 `ticks`（`spacing` / `values`）的静态坐标轴；`Grid` 为含主线周期（`major`）与边框层序（`behind` / `front`）的规则参考网格。                           |
+| `Legend` / `Sample` / `Ramp`      | `Legend` 互斥区分离散条目 `items`（`sample` + `label`）与连续色带 `ramp`（单 `sample` + 归一化 `offset ∈ [0, 1]` 刻度）。                                                               |
+| `Cell` / `Skeleton` / `BlockPart` | `/collection` 互斥支持显式 `Cell`、`dataExpand` 递归展开与纯示意 `skeleton`；`/block` 提供基础部件与代码实体卡片（`BlockField` 设 `id` 时在首行左右生成 `in`/`out` 锚点）。             |
 
 ## 源码组织
 
@@ -28,6 +29,6 @@
 - Legend 等需要排版的 composite 只消费 `@retikz/layout`，不得复制 solver 或 deep import Layout 私有实现
 - 各 family 的 `_shared/` 目录按职责使用 `schemas/`、`types/` 或语义子域；包内共享但不公开的子域可以有自己的 barrel，但不得进入向上公共 barrel
 - 新能力仍需在 ADR 中确认 package metadata、release group、schema、definition / registry、lowering 和文档闭环
-- package exports 为根入口与 `/shape`、`/presentation`、`/collection`、`/block`；可选 Core provider 归 `@retikz/extension`，通过其根入口消费，不转手导出
+- package exports 为根入口与 `/shape`、`/ribbon`、`/presentation`、`/collection`、`/block`；`Ribbon` 仅从 `/ribbon` 提供；可选 Core provider 归 `@retikz/extension`，通过其根入口消费，不转手导出
 
 - `/block` 持有基础卡片、具名字段、内置代码卡片和自定义代码卡片的 JSON、Definition 与 provider；不持有 Graph 的关系、规则或源码解析。

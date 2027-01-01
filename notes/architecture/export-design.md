@@ -1,6 +1,6 @@
 # 静态格式导出与生态适配讨论记录
 
-> **状态：方向讨论记录（不跟主仓版本），尚未建包，不冻结公开契约、仓库归属或实现排期。** 本文记录基于 `Scene` 的离线静态格式导出方向、前端生态调研结论、技术路线倾向与归属候选项，不改变当前主仓包拓扑或维护承诺。
+> **状态：方向讨论记录（不跟主仓版本），已确定归属 `packages/library/`，尚未建包，不冻结公开契约或实现排期。** 本文记录基于 `Scene` 的离线静态格式导出方向、前端生态调研结论、技术路线倾向与分组边界，不改变当前已发布包拓扑或维护承诺。
 >
 > 关联：[`包拓扑`](./package-topology.md) · [`能力完备性与模块边界`](./capability-design.md) · [`场景表示、绘制顺序与后端边界`](../../packages/kernel/_notes/decisions/settled/scene-rendering.md) · [`Kernel v0.6 Roadmap`](../../packages/kernel/_notes/roadmaps/v0.6.md) · [`Library 能力库设计`](../../packages/library/_notes/architecture/library-design.md)
 
@@ -11,6 +11,8 @@
 Kernel 编译输出的 [`Scene`](../../packages/kernel/core/src/contract/scene/scene.ts) 已收敛为渲染无关的最大公约子集：5 种 [`ScenePrimitive`](../../packages/kernel/core/src/contract/scene/scene.ts)（`rect` / `ellipse` / `path` / `text` / `group`）+ `resources`（`paints` / `clips`）+ `layout`。文字度量、布局、样式解析、箭头与图案单元均已在编译期完成。
 
 因此，静态离线格式导出只需单向消费公开 `Scene`（及 `@retikz/core` / `@retikz/math` / `@retikz/foundation`），天然通吃 Core、Standard、Plot、Chart、Table、Link、Lane 等所有上层领域产出，不反向侵入 IR 或 `Scene` 语义。
+
+同时，静态导出包与 `@retikz/render` 保持清晰分工：`@retikz/render` 是第一支持的完整功能渲染器（覆盖 SVG / Canvas 实时与静态绘制、增量补丁、水合、交互与动画）；静态导出包属于渲染/输出侧的可选拓展，仅针对目标静态交付格式支持 `Scene` 的对应能力子集（不承载交互、水合或增量运行时），因此**不依赖 `@retikz/render`**。
 
 ## 2. 常见图形格式盘点与首期聚焦
 
@@ -67,23 +69,20 @@ Kernel 编译输出的 [`Scene`](../../packages/kernel/core/src/contract/scene/s
 
 若未来重启手绘/漫画风，优先拆分为**纯 `Scene → Scene` 矢量风格变换**（可复用下游 SVG / Canvas / PDF / OOXML），与重度浏览器 GPU 滤镜后端解耦。
 
-## 5. 归属定位、社区治理与启动时机（待思考）
+## 5. 归属定位、依赖边界与启动时机
 
-导出包本质上是**消费 `Scene` 的外围生态适配**，而非核心绘图内核。已明确排除放入 `packages/kernel/`（不进 kernel lockstep）与 `packages/library/`（保持 `library` 专注跨领域复用的输入侧绘图能力库，不与输出后端混置）。
+`library` 定位为面向 Kernel 各层公开扩展点的官方可选扩展库分组（涵盖编译输入侧的 `Extension` / `Layout` / `Standard`、规划中的交互侧 `Widgets`，以及渲染/输出侧的静态格式导出）。静态导出包本质上是消费公开 `Scene` 的渲染侧可选拓展，因此**直接归入主仓 `packages/library/`**，而不放入 `packages/kernel/`（不进 kernel lockstep），也不单开外部仓库。
 
-结合 Vite、PixiJS、Astro、Nuxt、React Native、AntV 等开源项目经验，后续归属在以下候选中抉择：
+具体包组织与依赖边界如下：
 
-| 候选方案                     | 仓库与 Scope                                                                                 | 利弊判断                                                                                                                                                               |
-| ---------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **倾向：同组织独立生态仓**   | 独立仓库（如 `retikz-export` / `retikz-ecosystem`），继续使用 `@retikz/ooxml`、`@retikz/pdf` | 同 Vite / PixiJS / Astro 模式：与主仓 CI 和维护负担彻底解耦；强制通过公开 npm 契约消费 `Scene` 倒逼核心完备；避免早期无外部维护者时自建 `community` scope 造成认知分裂 |
-| 备选 A：主仓独立分组         | 主仓 `packages/export/*`，独立 release group                                                 | 联调成本最低，但会持续卷入主仓 CI、依赖升级与大重构联动维护                                                                                                            |
-| 备选 B：独立社区组织与 Scope | 独立 org + `@retikz-community/*`                                                             | 仅在外部社区贡献者成规模后成立；当前阶段第三方扩展可先通过命名规范（如 `retikz-export-*`）自然生长                                                                     |
+- **按格式独立拆包与独立发布**：未来立项按格式分包（如 `packages/library/ooxml` → `@retikz/ooxml`、`packages/library/pdf` → `@retikz/pdf`），各自使用独立 release group，不合并为单一 `@retikz/export` 总包，避免单格式用户被迫拉入其他格式的重依赖（如 PDF 字体子集化）。在具体 ADR 确认 package manifest 前，不提前建包或写入 `scripts/release-groups.config.js`。
+- **不依赖 `@retikz/render`**：`@retikz/render` 是第一支持的完整功能渲染器；导出包仅支持目标静态格式的能力子集（不含交互、水合、增量更新），默认只单向依赖 `@retikz/core`（`Scene`、`resolveSceneTokens`）、`@retikz/math`、`@retikz/foundation`。
+- **输入侧与输出侧单向隔离**：导出包不得依赖 `Extension` / `Layout` / `Standard` / `Widgets` 或任何领域包；反过来，Kernel、Library 输入侧包与领域包（Plot / Chart / Table / Link / Lane 等）也不得依赖任何导出包，由业务宿主或 `@retikz/cli` 按需组装。
 
-**建议启动窗口**：待主仓 Kernel v0.6 的 `Scene.tokens` 与 `resolveSceneTokens` 契约稳定后再正式立项，既避免 v0.x 跨仓频繁同步 breaking change，又能一次性打通 PPTX 母版主题色（`a:schemeClr`）与 DOCX/PDF 纯值物化路径。
+**建议启动窗口**：待主仓 Kernel v0.6 的 `Scene.tokens` 与 `resolveSceneTokens` 契约稳定后再正式立项，既避免 `Scene` 交接契约变动带来的返工，又能一次性打通 PPTX 母版主题色（`a:schemeClr`）与 DOCX/PDF 纯值物化路径。
 
 ## 6. 后续待定问题
 
-- 最终落仓决策：采用同组织独立生态仓，还是主仓新增 `packages/export/*` 分组。
 - `@retikz/ooxml` 首期范围：是否先聚焦 `./pptx`（Fragment + 独立打包 + 模板插入），稳定后再补 `./docx`。
 - `@retikz/pdf` 首期实现路线：自研轻量矢量流 + `fontkit`，还是先封 `PDFKit`；是否需要“往已有 PDF 模板插图”。
-- `@retikz/cli` 未来接入外部导出包的插件或可选依赖约定。
+- `@retikz/cli` 未来接入导出包的插件或可选依赖约定。

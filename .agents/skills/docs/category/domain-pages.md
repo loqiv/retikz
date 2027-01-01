@@ -33,7 +33,7 @@
 
 ## Extension 并列组件页
 
-适用于 `@retikz/extension` 中多个并列内置 Definition、预设或扩展类型共用一页（如 `pattern`、`arrow`、`boundary`、`mark`、`clip`、`animation`、`shape`；独立复合组件如 `ribbon` 走普通多页结构）：
+适用于 `@retikz/extension` 中多个并列内置 Definition、预设或扩展类型共用一页（如 `pattern`、`arrow`、`boundary`、`mark`、`clip`、`animation`、`shape`）：
 
 1. 开篇一段话说明本页能力集合、分类及可观察结果。
 2. **`## 接入方式` / `## Using this topic`**：导入与装配说明 → 无 controls、`hideCode` 最小预览 → 实际支持的四栏 `DocTabs`（`react-jsx` / `react-ir` / `vanilla-api` / `vanilla-ir`）。

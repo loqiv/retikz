@@ -54,7 +54,6 @@ describe('@retikz/vanilla 入口边界', () => {
       'defineArrow',
       'defineBoundary',
       'defineClip',
-      'definePath',
       'definePattern',
       'fadeIn',
       'drawOn',

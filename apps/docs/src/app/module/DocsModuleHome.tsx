@@ -142,12 +142,6 @@ const MODULE_HOME_CONFIGURATIONS: Record<DocModuleId, ModuleHomeConfiguration> =
         preview: { files: 'shape-composition', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
       {
-        id: 'ribbon',
-        span: { columns: 4, rows: 2 },
-        location: ['library', 'extension', 'ribbon', 'usage'],
-        preview: { files: 'ribbon-basic', size: 'md', ...MODULE_LANDING_PREVIEW },
-      },
-      {
         id: 'surface',
         span: { columns: 4, rows: 2 },
         location: ['library', 'standard', 'presentation', 'surface'],
@@ -224,12 +218,6 @@ const MODULE_HOME_CONFIGURATIONS: Record<DocModuleId, ModuleHomeConfiguration> =
         span: { columns: 5, rows: 3 },
         location: ['viz', 'chart', 'points', 'strip'],
         preview: { files: 'strip-distribution', responsive: true, size: 'md', ...MODULE_LANDING_PREVIEW },
-      },
-      {
-        id: 'path-ribbon',
-        span: { columns: 4, rows: 2 },
-        location: ['viz', 'plot', 'mark', 'link'],
-        preview: { files: 'path-ribbon', size: 'md', ...MODULE_LANDING_PREVIEW },
       },
       {
         id: 'mark-target',

@@ -1,6 +1,6 @@
 ---
 name: retikz-standard
-description: Draw measured outlines, grids, axes, legends, data structures, branching sequences and structured cards. 几何、坐标、图例、集合、树、流程、卡片与代码实体。
+description: Draw measured outlines, variable-width ribbons, grids, axes, legends, data structures, branching sequences and structured cards. 几何、流带、坐标、图例、集合、树、流程、卡片与代码实体。
 ---
 
 # Standard drawings
@@ -18,9 +18,10 @@ const scene = {
 };
 ```
 
-Use `at` for grids, axes, legends, surfaces, collections and cards; outlines use their own coordinates. Omit `viewBox` for auto bounds. Read **only** the matching reference(s) in one turn (skip `manifest.json` and `examples/*.json`):
+Use `at` for grids, axes, legends, surfaces, collections and cards. Outlines and ribbons use their own coordinates. Omit `viewBox` for auto bounds. Read **only** the matching reference(s) in one turn (skip `manifest.json` and `examples/*.json`):
 
 - [Outlines](references/shapes.md): rectangle, circle, ellipse, polygon, star, arc, sector.
+- [Ribbons](references/ribbon.md) for flow bands, chords and tapered arrows.
 - [Guides](references/presentation.md): grid, axes, legend, surface.
 - [Collections](references/collections.md): array, map, matrix, queue, stack, tree, chain.
 - [Cards](references/cards.md): custom record/manifest cards → generic `block` with header, sections, fields and footer.

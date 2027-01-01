@@ -51,7 +51,7 @@ A label gap depends on a path whose coordinates have already been resolved. Thes
 
 ### From steps to locatable segments
 
-Node references resolve to coordinates before <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink> turns Steps into concrete commands. One Step may emit several commands, as a fold does with multiple lines. Each drawable segment records its source Step, subpath, and cumulative distance range.
+Node references resolve to coordinates before <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> turns Steps into concrete commands. One Step may emit several commands, as a fold does with multiple lines. Each drawable segment records its source Step, subpath, and cumulative distance range.
 
 <ComponentPreview files="path-resolution" mode="simple" type="illustration" />
 
@@ -79,7 +79,7 @@ All three panels preserve A, B, and the curve's shape. Blue in the middle panel 
 
 Cubic Béziers, circular arcs, and elliptical arcs likewise retain their command types. When a gap crosses commands, their unremoved ranges are retained separately, then adjacent pieces within the same subpath are joined. Sampling, distance lookup, and shape-preserving slicing algorithms are explained in [Math · Curve slicing](/kernel/packages/math/algorithms#curve-slicing).
 
-Centered labels on unfilled built-in Stroke paths leave gaps by default; `interrupt: false` disables this. Conditions for filled paths and other Path definitions are covered in [Path labels](/kernel/components/path/label).
+Centered labels on unfilled paths leave gaps by default; `interrupt: false` disables this. Conditions for filled paths are covered in [Path labels](/kernel/components/path/label).
 
 ## How arrows shorten endpoints
 
@@ -95,9 +95,9 @@ Default endpoint arrows keep the tip at the target and join their tail to a cut 
       url: '/kernel/components/path/step',
     },
     {
-      title: 'Custom paths',
-      description: 'Define and register whole-path output',
-      url: '/kernel/components/path/custom-path',
+      title: 'Custom arrows',
+      description: 'Define and register endpoint arrow geometry',
+      url: '/kernel/components/path/custom-arrow',
     },
     {
       title: 'API reference',

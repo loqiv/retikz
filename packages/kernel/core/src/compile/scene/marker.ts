@@ -74,15 +74,37 @@ export const calculateArrowMarkerTransforms = (
   ];
 };
 
+/** 端点箭头有自己的绘制上下文，只隔离变换，不替换描边色或叠加宿主透明度。 */
+const cloneMarkerTransforms = (primitive: ScenePrimitive): ScenePrimitive => {
+  if (primitive.type === 'group') {
+    const group = { ...primitive, children: primitive.children.map(cloneMarkerTransforms) };
+    if (group.transforms) group.transforms = group.transforms.map(transform => ({ ...transform }));
+    return group;
+  }
+  if (primitive.type === 'path' && (primitive.arrowStart || primitive.arrowEnd)) {
+    const path = { ...primitive };
+    if (path.arrowStart) path.arrowStart = cloneArrowMarker(path.arrowStart);
+    if (path.arrowEnd) path.arrowEnd = cloneArrowMarker(path.arrowEnd);
+    return path;
+  }
+  return primitive;
+};
+
+const cloneArrowMarker = (arrow: CompiledArrowEnd): CompiledArrowEnd => ({
+  ...arrow,
+  marker: arrow.marker.map(cloneMarkerTransforms),
+});
+
 /** 保留标记结构，递归解析宿主描边色并将透明度因子应用到绘制图元 */
 export const materializeMarkerPrimitive = (
   primitive: ScenePrimitive,
   contextStroke: PaintValue,
   hostOpacity?: number,
 ): ScenePrimitive => {
-  // 一次排除宿主标识，后续仅更新新副本，保留其它嵌套字段的共享引用
+  // 一次排除宿主标识，后续仅更新新副本
   const { id: _id, meta: _meta, ...content } = primitive;
   if (content.type === 'group') {
+    if (content.transforms) content.transforms = content.transforms.map(transform => ({ ...transform }));
     content.children = content.children.map(c => materializeMarkerPrimitive(c, contextStroke, hostOpacity));
     return content;
   }
@@ -90,6 +112,10 @@ export const materializeMarkerPrimitive = (
   const opacity = combineOpacity(content.opacity, hostOpacity);
   if (opacity !== undefined) content.opacity = opacity;
   if (content.type === 'text') return content;
+  if (content.type === 'path') {
+    if (content.arrowStart) content.arrowStart = cloneArrowMarker(content.arrowStart);
+    if (content.arrowEnd) content.arrowEnd = cloneArrowMarker(content.arrowEnd);
+  }
 
   if (typeof content.fill === 'object' && content.fill.kind === 'contextStroke') content.fill = contextStroke;
   if (typeof content.stroke === 'object' && content.stroke.kind === 'contextStroke') content.stroke = contextStroke;

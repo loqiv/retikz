@@ -21,6 +21,8 @@ import {
   StandardPresentationType,
   surfaceDefinition,
 } from '../src/presentation';
+import * as ribbonExports from '../src/ribbon';
+import { StandardRibbonType } from '../src/ribbon';
 import * as shapeExports from '../src/shape';
 import { StandardShapeType } from '../src/shape';
 import { compileTestResult } from './helpers/compilation';
@@ -41,8 +43,8 @@ const gridScene: IRScene = {
 };
 
 describe('@retikz/standard 公开出口与直接定义加载', () => {
-  it('包 manifest 与 publishConfig 公开根入口及四个组件家族子路径', () => {
-    const entries = ['.', './shape', './presentation', './collection', './block'];
+  it('包 manifest 与 publishConfig 公开根入口及五个组件家族子路径', () => {
+    const entries = ['.', './shape', './presentation', './collection', './block', './ribbon'];
     expect(Object.keys(manifest.exports)).toEqual(entries);
     expect(Object.keys(manifest.publishConfig.exports)).toEqual(entries);
   });
@@ -51,14 +53,18 @@ describe('@retikz/standard 公开出口与直接定义加载', () => {
     expect(standardExports).toHaveProperty('RetikzStandardError', RetikzStandardError);
     expect(standardExports).not.toHaveProperty('StandardType');
     expect(standardExports).not.toHaveProperty('gridDefinition');
+    expect(standardExports).not.toHaveProperty('ribbonDefinition');
     expect(collectionExports).not.toHaveProperty('gridDefinition');
     expect(shapeExports).not.toHaveProperty('gridDefinition');
+    expect(ribbonExports).not.toHaveProperty('gridDefinition');
+    expect(ribbonExports).toHaveProperty('ribbonDefinition');
     expect(blockExports).toHaveProperty('createBlock');
 
     const allTypes = [
       ...Object.values(StandardBlockType),
       ...Object.values(StandardCollectionType),
       ...Object.values(StandardPresentationType),
+      ...Object.values(StandardRibbonType),
       ...Object.values(StandardShapeType),
     ];
     expect(new Set(allTypes).size).toBe(allTypes.length);

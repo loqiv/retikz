@@ -11,7 +11,7 @@ import {
 
 import { pathStrokeFlowI18n } from './path-stroke-flow.i18n';
 
-/** 内置 stroke 管线流程图的语言 */
+/** 路径布局与绘制管线流程图的语言 */
 export type PathStrokeFlowProps = { lang?: Lang };
 
 const lines = (pair: readonly [string, string]) => [
@@ -19,7 +19,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
-/** 展示 compileStrokePath 的 layout 四步切片、emit 三路并行与 prepared 命中语义 */
+/** 展示 layoutPath 四步切片、emitPath 三路并行与 prepared 命中语义 */
 const PathStrokeFlow: FC<PathStrokeFlowProps> = props => {
   const { lang = 'zh' } = props;
   const t = pathStrokeFlowI18n[lang];

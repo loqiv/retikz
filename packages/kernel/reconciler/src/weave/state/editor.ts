@@ -39,7 +39,9 @@ type WeaveEditResult = {
 /** 与初建保持一致，剥离 Scope 输入中可能通过结构类型带入的 children */
 const sanitizeWeaveOwnInput = (input: InputWeaveOwn): InputWeaveOwn => {
   if (input.type !== 'scope' || !('children' in input)) return input;
-  const { children: _children, ...scopeOwn } = input as InputWeaveOwn & { children?: unknown };
+  const { children: _children, ...scopeOwn } = input as Extract<InputWeaveOwn, { type: 'scope' }> & {
+    children?: unknown;
+  };
   return scopeOwn;
 };
 

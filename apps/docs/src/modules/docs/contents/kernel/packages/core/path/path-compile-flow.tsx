@@ -19,7 +19,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
-/** 展示 compilePath 的 prepared.emit 短路、目标绑定与 emitDefinedPath 宿主隔离流程 */
+/** 展示 compilePath 的 prepared.emit.overall 短路、layoutPath 与 emitPath 绘制包装流程 */
 const PathCompileFlow: FC<PathCompileFlowProps> = props => {
   const { lang = 'zh' } = props;
   const t = pathCompileFlowI18n[lang];
@@ -76,14 +76,11 @@ const PathCompileFlow: FC<PathCompileFlowProps> = props => {
                 cornerRadius={6}
               >
                 <FlowLayout id="host-inner" kind="linear" direction="right" gap={16} align="center">
-                  <FlowLayout id="host-lanes" kind="linear" direction="down" gap={20} itemWidth="match-largest">
-                    <FlowNodes
-                      items={[
-                        { id: 'builtin-stroke', text: lines(t.builtinStroke), style: logicFigureNodeStyle.important },
-                        { id: 'custom-kind', text: lines(t.customKind) },
-                      ]}
-                    />
-                  </FlowLayout>
+                  <FlowNodes
+                    items={[
+                      { id: 'builtin-stroke', text: lines(t.builtinStroke), style: logicFigureNodeStyle.important },
+                    ]}
+                  />
                   <FlowNodes items={[{ id: 'snapshot', text: lines(t.snapshot) }]} />
                 </FlowLayout>
               </FlowGroup>
@@ -113,8 +110,7 @@ const PathCompileFlow: FC<PathCompileFlowProps> = props => {
           },
           { source: 'bind', target: 'bound' },
           { source: 'bound', target: 'host-group' },
-          { source: 'builtin-stroke', target: 'snapshot', routing: { kind: '-|' } },
-          { source: 'custom-kind', target: 'snapshot', routing: { kind: '-|' } },
+          { source: 'builtin-stroke', target: 'snapshot' },
           {
             source: { id: 'prep-stroke', side: 'top' },
             target: { id: 'host-group', side: 'bottom' },

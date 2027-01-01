@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { literal, strictObject } from 'zod';
-import type { infer as ZodInfer } from 'zod';
 
 import {
-  PathStyleSchema,
   compileNode,
   compilePath,
   compileScope,
@@ -14,7 +11,6 @@ import {
   createPathTargetResolver,
   createPositionEvaluateContext,
   createRootScopeInheritance,
-  definePath,
   fallbackMeasurer,
   resolveArrowRegistry,
   resolveBoundaryRegistry,
@@ -22,56 +18,19 @@ import {
   resolveMarkRegistry,
   resolveNode,
   resolvePath,
-  resolvePathRegistry,
   resolvePatternRegistry,
   resolveScope,
   resolveScopeInheritance,
   resolveShapeRegistry,
   resolveTheme,
 } from '../../src';
-import type {
-  CanonicalScopeInheritance,
-  IRNode,
-  IRPathBase,
-  IRPathStyle,
-  PathCompileContext,
-  PathLayoutPart,
-  ScenePrimitive,
-} from '../../src';
-
-const BadgeSchema = strictObject({ type: literal('path'), kind: literal('badge'), style: PathStyleSchema });
-
-const customPath = definePath<
-  ZodInfer<typeof BadgeSchema>,
-  { host: PathLayoutPart<'labels'>; boundary: PathLayoutPart<'labels'> }
->({
-  name: 'badge',
-  schema: BadgeSchema,
-  layout: context => {
-    const label = context.resolveHostLabel({ text: 'host' });
-    const host = context.layoutHostLabels({
-      labels: [label],
-      samples: [{ point: [30, 0], tangent: [1, 0] }],
-      sourcePath: ['caption'],
-    });
-    const boundary = context.layoutBoundaryLabels([
-      { label: { text: 'edge' }, point: [0, 0], outward: [0, -1], sourcePath: ['edge'] },
-    ]);
-    return { boundsPoints: [...host.boundsPoints, ...boundary.boundsPoints], outputInput: { host, boundary } };
-  },
-  emit: (context, input) => [
-    { type: 'rect', x: 0, y: 0, width: 60, height: 20 },
-    ...context.emitPart(input.host),
-    ...context.emitPart(input.boundary),
-  ],
-});
+import type { CanonicalScopeInheritance, IRNode, IRPath, PathCompileContext, ScenePrimitive } from '../../src';
 
 const arrowRegistry = resolveArrowRegistry();
 const registries = {
   arrowRegistry,
   markRegistry: resolveMarkRegistry(undefined, arrowRegistry),
   patternRegistry: resolvePatternRegistry(),
-  pathRegistry: resolvePathRegistry([customPath]),
 };
 const shapeRegistry = resolveShapeRegistry();
 const boundaryRegistry = resolveBoundaryRegistry();
@@ -120,7 +79,7 @@ const resolveStyledNode = (node: IRNode, inheritance = scope.inheritance) =>
     warn: () => {},
   });
 
-const resolveStyledPath = (path: IRPathBase, inheritance: CanonicalScopeInheritance = scope.inheritance) =>
+const resolveStyledPath = (path: IRPath, inheritance: CanonicalScopeInheritance = scope.inheritance) =>
   resolvePath(path, {
     ...registries,
     theme: inheritance.theme,
@@ -131,7 +90,7 @@ const resolveStyledPath = (path: IRPathBase, inheritance: CanonicalScopeInherita
     warn: () => {},
   });
 
-const line: IRPathBase = {
+const line: IRPath = {
   type: 'path',
   id: 'line',
   children: [
@@ -140,25 +99,20 @@ const line: IRPathBase = {
   ],
 };
 
-const drawPath = (path: IRPathBase) => {
+const drawPath = (path: IRPath) => {
   const paints = createPaintRegistry(round);
   const context: PathCompileContext = {
-    theme,
-    scopeDefaults: scope.inheritance.defaults,
     scopeChain: [],
-    irPath,
-    registries,
     round,
     measureText: fallbackMeasurer,
     boundaryStore: createBoundaryStore(),
     targetResolver: createPathTargetResolver(() => positionContext),
     resolveTransform: composeScopeTransform,
     registerPaint: paints.register,
-    resources: () => ({ paints: paints.getResources(), clips: [] }),
     onWarn: () => {},
   };
   const output = compilePath(resolveStyledPath(path), context);
-  return output.emit!.primitives;
+  return output.emit.overall!.primitives;
 };
 
 const flatten = (primitives: ReadonlyArray<ScenePrimitive>): Array<ScenePrimitive> =>
@@ -244,7 +198,7 @@ describe('类样式与场景标签', () => {
   });
 
   it('路径标签、箭头、标记独立，变换或标记存在时身份落到宿主组', () => {
-    const path: IRPathBase = {
+    const path: IRPath = {
       ...line,
       class: ['a', 'pure-tag', 'a'],
       label: { text: 'link', interrupt: false },
@@ -259,62 +213,9 @@ describe('类样式与场景标签', () => {
       expect(primitives[0]).toMatchObject({ id: 'line', classes: ['a', 'pure-tag'] });
       expect(primitives[0].type === 'group').toBe(input !== path);
       const all = flatten(primitives);
-      expect(all.some(item => item.type === 'text')).toBe(true);
+      expect(all.find(item => item.type === 'text')).toMatchObject({ fontSize: 22, fill: '#123456' });
       expect(all.filter(item => Object.hasOwn(item, 'classes'))).toEqual([primitives[0]]);
     }
     for (const value of [[], undefined]) expect(drawPath({ ...line, class: value })[0]).not.toHaveProperty('classes');
-  });
-
-  it('严格路径定义看不到 class，宿主与边界标签在布局和发射阶段都使用实例类', () => {
-    const primitives = drawPath({ type: 'path', kind: 'badge', class: ['a', 'tag', 'a'] });
-    expect(primitives[0]).toMatchObject({ type: 'rect', classes: ['a', 'tag'] });
-    const labels = flatten(primitives).filter(primitive => primitive.type === 'text');
-    expect(labels).toHaveLength(2);
-    for (const label of labels) {
-      expect(label).toMatchObject({ fontSize: 22, fill: '#123456' });
-      expect(label).not.toHaveProperty('classes');
-    }
-  });
-});
-
-describe('自定义路径描边来源', () => {
-  it.each<{
-    source: string;
-    global?: IRPathStyle;
-    local?: IRPathStyle;
-    zone?: IRPathStyle;
-    own?: IRPathStyle;
-    inline?: IRPathStyle;
-    enabled: boolean;
-  }>([
-    { source: '内置', enabled: false },
-    { source: '主题线宽', global: { strokeWidth: 4 }, enabled: false },
-    { source: '作用域线宽', local: { strokeWidth: 4 }, enabled: false },
-    { source: '作用域类线宽', zone: { strokeWidth: 4 }, enabled: false },
-    { source: '路径类线宽', own: { strokeWidth: '$stroke.thick' }, enabled: true },
-    { source: '行内线宽', inline: { strokeWidth: 4 }, enabled: true },
-    { source: '主题描边', global: { stroke: 'red' }, enabled: true },
-    { source: '作用域描边', local: { stroke: 'red' }, enabled: true },
-    { source: '作用域类描边', zone: { stroke: 'red' }, enabled: true },
-    { source: '路径类描边', own: { stroke: 'red' }, enabled: true },
-    { source: '行内描边', inline: { stroke: 'red' }, enabled: true },
-    { source: '路径类禁用', own: { stroke: 'none' }, inline: { strokeWidth: 5 }, enabled: false },
-    { source: '继承禁用', zone: { stroke: 'none' }, own: { strokeWidth: 5 }, enabled: false },
-    { source: '行内禁用', own: { stroke: 'red' }, inline: { stroke: 'none' }, enabled: false },
-  ])('$source 决定描边意图', ({ global, local, zone, own, inline, enabled }) => {
-    const current = resolveTheme({
-      defaults: { path: { style: global } },
-      classes: {
-        zone: { path: { style: zone } },
-        own: { path: { style: own } },
-      },
-    });
-    const inherited = resolveScopeInheritance(
-      { class: 'zone', defaults: { path: { style: local } } },
-      createRootScopeInheritance(current),
-    );
-    const result = resolveStyledPath({ type: 'path', kind: 'badge', class: ['own', 'tag'], style: inline }, inherited);
-    expect(result.canonicalPath.isStrokeEnabled).toBe(enabled);
-    expect(result.definitionPath).not.toHaveProperty('class');
   });
 });

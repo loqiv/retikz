@@ -87,7 +87,7 @@ export const GraphicStyleSchema = strictObject({
 
 /** 级联继承的图形样式配置 */
 export const CascadingGraphicStyleSchema = GraphicStyleSchema.describe(
-  'Cascading graphic style fields shared by node and path-like elements.',
+  'Cascading graphic style fields shared by node and path elements.',
 );
 
 /** 主体几何的主色、填充、描边、透明度与视觉效果 */

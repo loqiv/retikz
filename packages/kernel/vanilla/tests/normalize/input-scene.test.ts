@@ -381,16 +381,16 @@ describe('@retikz/vanilla InputScene', () => {
   });
 
   it('Path arrow authoring 由 Vanilla normalizer 统一收敛为 marks', () => {
-    const arrowPath = {
-      type: 'path' as const,
+    const arrowPath: InputPath = {
+      type: 'path',
       id: 'edge',
       way: [
         [0, 0],
         [24, 0],
-      ] as const,
+      ],
       arrow: {
-        start: { shape: 'stealth', color: '#dc2626' as const },
-        end: { shape: 'stealth', color: '#2563eb' as const },
+        start: { shape: 'stealth', color: '#dc2626' },
+        end: { shape: 'stealth', color: '#2563eb' },
       },
     };
 

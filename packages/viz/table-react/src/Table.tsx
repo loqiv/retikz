@@ -34,7 +34,6 @@ export type TableLayoutHostProps = Pick<
   | 'clips'
   | 'arrows'
   | 'patterns'
-  | 'paths'
   | 'lowerTex'
 > & {
   /** 独立渲染模式下外层 `<Layout>` 容器的内联 CSS 样式 */

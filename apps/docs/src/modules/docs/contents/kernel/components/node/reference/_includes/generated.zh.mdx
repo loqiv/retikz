@@ -761,7 +761,7 @@ export type IRNode = ZodInput<typeof NodeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeLabel"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={84}>IRNodeLabel</ApiSourceLink> / <ApiSourceLink label={"NodeLabelSchema"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={77}>NodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeLabel"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={82}>IRNodeLabel</ApiSourceLink> / <ApiSourceLink label={"NodeLabelSchema"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={75}>NodeLabelSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -988,9 +988,3 @@ export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
   description="节点或路径端点使用的连接面引用；字符串名称或带 JSON 参数的引用"
   descriptions={{}}
 />
-
-#### <ApiSourceLink label={"BoundaryLabelSchema"} path={"packages/kernel/core/src/schemas/text/label.ts"} startLine={28}>BoundaryLabelSchema</ApiSourceLink>
-
-Kernel 共享的边界标签契约。Node 复用其中的旋转、放置和对齐字段，同时保留自己的位置、引线、文本块及默认值；Ribbon 端点直接使用此 Schema。
-
-<ZodSchema shallow name="BoundaryLabelSchema" />

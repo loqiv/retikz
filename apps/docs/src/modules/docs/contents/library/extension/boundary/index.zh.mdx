@@ -187,7 +187,7 @@ console.log(svg);
 
 ## 补充说明
 
-- **严格参数校验**：所有连接面参数 Schema 均为严格对象，不接受未知字段；非法参数会在编译期抛出 `RetikzExtensionError`（`EXTENSION_AUTHORING_INVALID`）。
+- **严格参数校验**：所有连接面参数 Schema 均为严格对象，不接受未知字段；非法参数会在编译期由 `@retikz/core` 的 `paramsSchema` 校验拒绝，抛出 `RetikzCoreError`（`CORE_COMPILE_LAYOUT_PROBE_RECOVERABLE`，`cause` 为原始 `ZodError`）并附带精确 IR 路径。
 - **有效几何退化检查**：当负 `gap` 或负边距使有效连接矩形宽度或高度小于等于 `0` 时，编译阶段会抛出 `RetikzExtensionError`（`EXTENSION_GEOMETRY_INVALID`），不会静默钳制。
 
 ## 相关属性

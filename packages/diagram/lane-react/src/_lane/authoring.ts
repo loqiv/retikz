@@ -25,7 +25,6 @@ export const laneLayoutHostPropKeys = [
   'clips',
   'arrows',
   'patterns',
-  'paths',
   'composites',
   'themeDefinitions',
   'lowerTex',

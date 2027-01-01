@@ -38,7 +38,7 @@ TableRuntimeEmbed.inputEmbedAdapter = tableInputEmbedAdapter;
 /** 三个表格组件复用的独立渲染视图，负责接线 `<Layout>`、环境主题定义与清单变更通知 */
 export const TableRuntimeView: FC<Readonly<{ input: InputReactTableView }>> = ({ input }) => {
   const { table, lowerOptions, composites, onManifest, display, datasetReference, datasetSource, preparedData } = input;
-  const { lowerTex, shapes, boundaries, clips, arrows, patterns, paths, themeDefinitions, ...hostProps } = display;
+  const { lowerTex, shapes, boundaries, clips, arrows, patterns, themeDefinitions, ...hostProps } = display;
   const [tableSnapshot, setTableSnapshot] = useState<{
     source: InputTableEmbed['table'];
     stable: InputTableEmbed['table'];
@@ -175,7 +175,6 @@ export const TableRuntimeView: FC<Readonly<{ input: InputReactTableView }>> = ({
       clips === undefined &&
       arrows === undefined &&
       patterns === undefined &&
-      paths === undefined &&
       themeDefinitions === undefined
     ) {
       return undefined;
@@ -188,10 +187,9 @@ export const TableRuntimeView: FC<Readonly<{ input: InputReactTableView }>> = ({
       clips,
       arrows,
       patterns,
-      paths,
       themeDefinitions,
     };
-  }, [arrows, boundaries, clips, lowerTex, paths, patterns, shapes, themeDefinitions]);
+  }, [arrows, boundaries, clips, lowerTex, patterns, shapes, themeDefinitions]);
 
   return (
     <Layout

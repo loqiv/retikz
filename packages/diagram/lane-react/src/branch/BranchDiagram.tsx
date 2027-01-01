@@ -57,7 +57,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
     clips,
     arrows,
     patterns,
-    paths,
     composites,
     themeDefinitions,
     // BranchDiagram 内容与扩展定义属性
@@ -149,7 +148,6 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
       clips === undefined &&
       arrows === undefined &&
       patterns === undefined &&
-      paths === undefined &&
       composites === undefined &&
       themeDefinitions === undefined
     ) {
@@ -163,11 +161,10 @@ const BranchDiagramComponent: FC<BranchDiagramProps> = props => {
       clips,
       arrows,
       patterns,
-      paths,
       composites,
       themeDefinitions,
     };
-  }, [arrows, boundaries, clips, composites, lowerTex, paths, patterns, shapes, themeDefinitions]);
+  }, [arrows, boundaries, clips, composites, lowerTex, patterns, shapes, themeDefinitions]);
 
   const embedId = input.id ?? generatedId;
   const embedElement = useMemo(() => <BranchRuntimeEmbed id={embedId} input={input} />, [embedId, input]);

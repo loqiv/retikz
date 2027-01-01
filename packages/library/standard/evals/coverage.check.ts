@@ -1,9 +1,17 @@
-import { resolveCoreProviderDependencies, NodeSchema, PathBaseSchema, ScopePropertiesSchema } from '@retikz/core';
+import {
+  LabelVisualStyleSchema,
+  NodeSchema,
+  PathSchema,
+  PathTransformSchema,
+  resolveCoreProviderDependencies,
+  ScopePropertiesSchema,
+} from '@retikz/core';
 import type { JsonValue } from '@retikz/foundation';
 import * as rootApi from '@retikz/standard';
 import * as block from '@retikz/standard/block';
 import * as collection from '@retikz/standard/collection';
 import * as presentation from '@retikz/standard/presentation';
+import * as ribbon from '@retikz/standard/ribbon';
 import * as shape from '@retikz/standard/shape';
 import { expect, it } from 'vitest';
 import { ZodObject, ZodDefault, ZodType, ZodUnion } from 'zod';
@@ -19,7 +27,7 @@ import { LegendItemsContentSchema, LegendRampContentSchema } from '../src/presen
 import { gradedValuePaths } from './subject';
 import { suites } from './suites';
 
-const families = { rootApi, shape, presentation, collection, block };
+const families = { rootApi, shape, ribbon, presentation, collection, block };
 const bySchema = new Map(suites.map(s => [s.schema, s]));
 const standardSuites = suites.filter(s => s.cases[0].expected.namespace === 'standard');
 const byType = new Map(standardSuites.map(s => [s.cases[0].expected.type, s]));
@@ -35,13 +43,14 @@ it('keeps ids unique and ties each public registration to its own input', () => 
   const parts = block.BlockPartSchema.options.map(schema => schema.shape.type.value);
   const authorTypes = [
     ...Object.values(shape.StandardShapeType),
+    ...Object.values(ribbon.StandardRibbonType),
     ...Object.values(collection.StandardCollectionType),
     ...Object.values(presentation.StandardPresentationType),
   ];
   const allTypes = [...authorTypes, ...Object.values(block.StandardBlockType)];
   expect([...byType.keys()].toSorted()).toEqual(allTypes.toSorted());
 
-  for (const api of [shape, presentation, collection]) {
+  for (const api of [shape, ribbon, presentation, collection]) {
     for (const [name, def] of Object.entries(api)) {
       if (!name.endsWith('Definition')) continue;
       if (!('schema' in def) || !('type' in def)) throw Error(name);
@@ -126,6 +135,13 @@ it('共享单元配置不借用另一层或其他宿主的覆写证据', () => {
 
 // 只借用指定宿主的配置检查；不能用其他地方碰巧同形的对象占位。
 const nested: Record<string, [ZodType, ...Array<string>]> = {
+  RibbonStartSchema: [ribbon.RibbonSchema, 'start'],
+  RibbonEndSchema: [ribbon.RibbonSchema, 'end'],
+  RibbonViaSchema: [ribbon.RibbonSchema, 'via.*'],
+  RibbonWidthSchema: [ribbon.RibbonSchema, 'width'],
+  RibbonWidthStopSchema: [ribbon.RibbonSchema, 'width.stops.*'],
+  RibbonCapSchema: [ribbon.RibbonSchema, 'start.cap', 'end.cap'],
+  RibbonLabelSchema: [ribbon.RibbonSchema, 'label', 'label.*'],
   GridLineDirectionSchema: [presentation.GridSchema, 'line', 'line.vertical', 'line.horizontal'],
   SurfaceBackgroundSchema: [presentation.SurfaceSchema, 'background'],
   SurfaceBorderSchema: [presentation.SurfaceSchema, 'border'],
@@ -152,6 +168,7 @@ function checkMembers(name: string, schema: ZodType, samples: Array<JsonValue>) 
     expect(matches.length, name).toBeGreaterThan(0);
     if (!(option instanceof ZodObject)) continue;
     for (const key of Object.keys(option.shape)) {
+      if (schema === ribbon.RibbonLabelSchema && Object.hasOwn(LabelVisualStyleSchema.shape, key)) continue;
       expect(
         matches.some(value => isJsonObject(value) && Object.hasOwn(value, key)),
         name + '.' + key,
@@ -256,6 +273,17 @@ function localField(type: JsonValue, path: string) {
     /^\$\.(?:box|radius|innerRadius)\.\w+$/.test(path)
   )
     return path;
+  if (type === 'ribbon') {
+    if (
+      /^\$\.(?:start|end|via\[\*\])(?:\.cap)?\.\w+$/.test(path) ||
+      /^\$\.width(?:\.stops\[\*\])?\.\w+$/.test(path) ||
+      /^\$\.label(?:\[\*\])?(?:\.position)?\.\w+$/.test(path)
+    ) {
+      const labelField = /^\$\.label(?:\[\*\])?\.(\w+)$/.exec(path)?.[1];
+      if (labelField && Object.hasOwn(LabelVisualStyleSchema.shape, labelField)) return undefined;
+      return path;
+    }
+  }
   if (type === 'axes') {
     const field = path.replace(/^\$\.[xy]\./, '$.axis.');
     if (
@@ -313,6 +341,9 @@ function entityField(type: JsonValue, path: string) {
 
 function ownsBranch(type: JsonValue, path: string) {
   if (path === '$') return true;
+  if (type === 'ribbon') {
+    return /^\$\.(?:start(?:\.cap)?|end(?:\.cap)?|via\[\*\]|width|label(?:\[\*\])?)$/.test(path);
+  }
   if (type === 'axes') return /^\$\.[xy]\.(extent|line|grid|ticks(?:\.(?:source|labels))?)$/.test(path);
   if (type === 'grid') return ['$.bounds', '$.bounds.position', '$.line'].includes(path);
   if (type === 'legend') return path === '$.content';
@@ -371,9 +402,10 @@ it('入口、私有嵌套对象与相关分支须有实际命中的字段路径'
             typeof type === 'string' &&
             Object.hasOwn(shape, type + 'Definition') &&
             !(type === 'rectangle' && field === 'cornerRadius') &&
-            Object.hasOwn(PathBaseSchema.shape, field)
+            Object.hasOwn(PathSchema.shape, field)
           )
             continue;
+          if (type === 'ribbon' && Object.hasOwn(PathTransformSchema.shape, field)) continue;
           if (regions.has(suite.schema) && regionKeys.has(field)) continue;
           if (entities.has(suite.schema) && suite.schema !== block.ObjectBlockSchema && sectionKeys.has(field))
             continue;
@@ -390,6 +422,20 @@ it('入口、私有嵌套对象与相关分支须有实际命中的字段路径'
 // JSON Schema 不能表达全部 refinement。用完整参考输入局部扰动，确认权威校验仍然参与判分。
 it('拒绝几何冲突、非唯一键、非法引用及互斥输入', () => {
   const invalid: Record<string, [Record<string, JsonValue>, string, string]> = {
+    'ribbon-sankey': [
+      {
+        width: {
+          stops: [
+            { offset: 0.5, width: 10 },
+            { offset: 0.4, width: 12 },
+          ],
+        },
+      },
+      'width.stops.1.offset',
+      'strictly increasing',
+    ],
+    'ribbon-line-align': [{ start: { position: [10, 0], curve: 'line' } }, 'start.curve', 'Unrecognized key'],
+    'ribbon-cap-arrow-align': [{ label: [] }, 'label.0', 'expected object'],
     'star-fixed': [{ innerRadius: 21 }, 'innerRadius', 'cannot exceed'],
     'grid-split': [
       { line: { vertical: { spacing: 0.000001, origin: 0 }, horizontal: { spacing: 6 } } },
@@ -415,8 +461,8 @@ it('拒绝几何冲突、非唯一键、非法引用及互斥输入', () => {
     'matrix-axes': [{ index: { column: { labels: ['X'] } } }, 'index.column.labels', 'axis length'],
     'queue-ends': [{ items: [{ id: 'dup' }, { id: 'dup' }] }, 'items.1.id', 'Duplicate cell'],
     'stack-ends': [{ items: [{ id: 'dup' }, { id: 'dup' }] }, 'items.1.id', 'Duplicate cell'],
-    'circle-contain': [{ outset: 1 }, 'inset', 'not both'],
-    'sector-elliptic': [{ innerRadius: { x: 0, y: 3 } }, 'innerRadius', 'both be zero'],
+    'circle-contain': [{ outset: 1 }, 'outset', 'not both'],
+    'sector-elliptic': [{ innerRadius: { x: 0, y: 3 } }, 'innerRadius.x', 'expected number to be >0'],
     'sector-reference': [{ innerRadius: 2 }, 'innerRadius', 'expected 0'],
     'legend-ramp': [
       {
@@ -437,7 +483,7 @@ it('拒绝几何冲突、非唯一键、非法引用及互斥输入', () => {
     'tree-leaf': [{ root: { id: 'dup', children: [{ id: 'dup' }] } }, 'root.children.0.id', 'Duplicate tree'],
     'chain-bend': [{ layout: { branchAlign: { branch: 2 } } }, 'items.1.layout.branchAlign', 'out of range'],
     'sector-ring': [{ innerRadius: 16 }, 'innerRadius', 'cannot exceed'],
-    'arc-open': [{ endAngle: 120 }, 'startAngle', 'exactly two'],
+    'arc-open': [{ endAngle: 120 }, 'endAngle', 'Unrecognized key'],
     'legend-wrap': [
       {
         content: {
@@ -527,6 +573,18 @@ it('判分能区分方向、路由和对齐策略', () => {
       paths.join(' / '),
     ).toEqual([]);
   }
+  choices(ribbon.RibbonSchema, ['curve'], Object.values(ribbon.RibbonCurve));
+  choices(ribbon.RibbonSchema, ['via.*.curve', 'end.curve'], Object.values(ribbon.RibbonSegmentCurve));
+  choices(ribbon.RibbonSchema, ['align'], Object.values(ribbon.RibbonAlignment));
+  choices(ribbon.RibbonSchema, ['crossSection'], Object.values(ribbon.RibbonCrossSection));
+  choices(ribbon.RibbonSchema, ['strokeSides'], Object.values(ribbon.RibbonStrokeSides));
+  choices(ribbon.RibbonSchema, ['width.interpolation'], Object.values(ribbon.RibbonWidthInterpolation));
+  choices(ribbon.RibbonSchema, ['start.cap.side', 'end.cap.side'], Object.values(ribbon.RibbonArcSide));
+  choices(ribbon.RibbonSchema, ['end.cap.bend'], Object.values(ribbon.RibbonArcBend));
+  choices(ribbon.RibbonSchema, ['end.cap.sweep'], Object.values(ribbon.RibbonArcSweep));
+  choices(ribbon.RibbonSchema, ['end.cap.tip'], Object.values(ribbon.RibbonArrowTip));
+  choices(ribbon.RibbonSchema, ['label.side', 'label.*.side'], Object.values(ribbon.RibbonLabelSide));
+  choices(ribbon.RibbonSchema, ['label.rotate', 'label.*.rotate'], Object.values(ribbon.RibbonLabelRotate));
   choices(presentation.GridSchema, ['border.order'], Object.values(presentation.GridBorderOrder));
   choices(shape.ArcSchema, ['closed'], shape.ArcSchema.options[0].shape.closed.unwrap().options);
   choices(shape.CircleSchema, ['closed'], shape.CircleSchema.options[0].shape.closed.unwrap().options);

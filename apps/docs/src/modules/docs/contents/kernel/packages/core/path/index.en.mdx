@@ -1,13 +1,13 @@
 ---
 title: Element / Path
-description: 'Trace Path end-to-end across Core resolution and compilation: definition binding and policy checks, generic PathDefinition host protocol, built-in stroke algorithms, and PreparedPath slices'
+description: 'Trace Path end-to-end across Core resolution and compilation: style and policy checks, decoration binding, stroke algorithms (target binding, clipping, label gaps, arrow shortening), and PreparedPath slices'
 ---
 
-**Path is where target references, path geometry, and along-path decorations compile into vector primitives inside Core.** Building on [Element / Coordinate](/kernel/packages/core/coordinate) and node boundaries from [Element / Node](/kernel/packages/core/node), this page traces `resolvePath → compilePath` end-to-end: first establishing Path's three data layers, then walking through declaration resolution, compilation, and the built-in `stroke` pipeline.
+**Path is where target references, path geometry, and along-path decorations compile into vector primitives inside Core.** Building on [Element / Coordinate](/kernel/packages/core/coordinate) and node boundaries from [Element / Node](/kernel/packages/core/node), this page traces `resolvePath → compilePath` end-to-end: first establishing Path's three data layers, then walking through declaration resolution, compilation, and the stroke pipeline.
 
 ## Data layers and conversion pipeline
 
-A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={143}>`IRPath`</ApiSourceLink>, definition-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={358}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={185}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={159}>`CompiledPath`</ApiSourceLink> containing target bindings, primitives, and optional stroke slices:
+A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={95}>`IRPath`</ApiSourceLink>, decoration-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={331}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={182}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={131}>`CompiledPath`</ApiSourceLink> containing target bindings, layout slices, and emit slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="Authored path steps, decorations & style shorthands">
@@ -15,7 +15,6 @@ A path moves through three data structures inside Core: authored <ApiSourceLink 
 ```text showLineNumbers={false}
 IRPath
 ├── id / key / type
-├── kind / kindOptions
 ├── children (Step[])
 ├── cornerRadius / rotate / scale
 ├── arrow / label / marks
@@ -28,15 +27,15 @@ IRPath
 ```
 
 </DocColumn>
-<DocColumn title="PathResolution" description="Bound PathDefinition with normalized path config">
+<DocColumn title="PathResolution" description="Bound decorations with normalized path config">
 
 ```text showLineNumbers={false}
 PathResolution
-├── definition (PathDefinition)
-├── stroke? (arrows / marks bound)
-└── canon (CanonicalPath)
-    ├── id / key / kind
-    ├── children (CanonicalStep[])
+├── arrowMap (bound endpoint arrows)
+├── markMap (bound along-path marks)
+└── canonicalPath (CanonicalPath)
+    ├── id / key
+    ├── children (CanonicalPathStep[])
     ├── cornerRadius / rotate / scale
     ├── arrow / label[] / marks[]
     ├── stroke / fill (Paint)
@@ -44,109 +43,92 @@ PathResolution
 ```
 
 </DocColumn>
-<DocColumn title="CompiledPath" description="Target bindings, snapshotted primitives & stroke slices">
+<DocColumn title="CompiledPath" description="Target bindings, layout slices & emit slices">
 
 ```text showLineNumbers={false}
 CompiledPath
 ├── targetMap (ReadonlyMap<string, TargetResolution>)
-├── layout (PreparedPathLayout | null)
-├── emit (PathEmitOutput | null)
-│   ├── primitives[]
-│   └── boundsPoints[]
-├── stroke? (PreparedStrokePathCompilation)
-│   ├── layout (overall / geometry /
-│   │   metrics / positions / labels /
-│   │   marks / body)
-│   └── emit (overall / body /
-│       arrows / labels / marks)
+├── layout (PreparedPathLayout & { overall })
+│   ├── overall (CompiledPathLayout | null)
+│   └── geometry / metrics / positions /
+│       labels / marks / body
+├── emit (PreparedPathEmit & { overall })
+│   ├── overall (PathEmitOutput | null)
+│   └── body / arrows / labels / marks
 └── style.shadow
 ```
 
 </DocColumn>
 </DocColumns>
 
-By responsibility, Path properties fall into seven groups:
+By responsibility, Path properties fall into six groups:
 
-| Category           | Properties                                    | Description                                                                                                                                       |
-| ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Identity**       | `id`, `key`, `type`                           | Identifies the path instance, sibling slot, and element tag; resolution preserves the primary ID for target indexing and scene output             |
-| **Path kind**      | `kind`, `kindOptions`                         | Selects the path provider and passes provider-specific JSON options; resolution binds `PathDefinition`, routing compilation to built-in or custom |
-| **Geometry**       | `children`, `cornerRadius`, `rotate`, `scale` | Describes path steps, corner rounding, and whole-path transforms; resolution normalizes steps, while compilation binds targets and builds paths   |
-| **Decorations**    | `arrow`, `label`, `marks`                     | Defines endpoint arrows, labels, and along-path marks; resolution binds built-in providers, while compilation places and shortens                 |
-| **Visual effects** | `style`, `zIndex`, `animations`               | Controls stroke, fill, dashes, shadow, draw order, and animation tracks; resolution inherits theme paints and validates tracks for emission       |
-| **Participation**  | `paintOnly`, `pointerEvents`                  | Independently suppress bounds/layout contribution or pointer targeting; stripped before provider schemas and attached on output assembly          |
-| **External data**  | `meta`                                        | Carries custom JSON metadata attached to the path; does not affect geometry or decorations and passes through unchanged to Scene primitives       |
+| Category           | Properties                                    | Description                                                                                                                                 |
+| ------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Identity**       | `id`, `key`, `type`                           | Identifies the path instance, sibling slot, and element tag; resolution preserves the primary ID for target indexing and scene output       |
+| **Geometry**       | `children`, `cornerRadius`, `rotate`, `scale` | Describes path steps, corner rounding, and whole-path transforms; resolution normalizes steps, while compilation binds targets and builds   |
+| **Decorations**    | `arrow`, `label`, `marks`                     | Defines endpoint arrows, labels, and along-path marks; resolution binds arrow and mark providers, while compilation places and shortens     |
+| **Visual effects** | `style`, `zIndex`, `animations`               | Controls stroke, fill, dashes, shadow, draw order, and animation tracks; resolution inherits theme paints and validates tracks for emission |
+| **Participation**  | `paintOnly`, `pointerEvents`                  | Independently suppress bounds/layout contribution or pointer targeting; attached on output assembly                                         |
+| **External data**  | `meta`                                        | Carries custom JSON metadata attached to the path; does not affect geometry or decorations and passes through unchanged to Scene primitives |
 
-`resolvePath` binds the definition. The compiler binds targets and runs `definition.layout` for local geometry. Only a selected layout reaches `definition.emit`, followed by host wrapping.
+`resolvePath` merges styles and binds arrow and mark providers. The compiler runs `layoutPath` to bind targets and compute local geometry, decorations, and host transforms, then runs `emitPath` to emit primitives with uniform output wrapping.
 
 <ComponentPreview files="path-flow" mode="simple" type="flow" />
 
-Custom kinds may call `layoutStroke` during layout and pass the resulting part to `emitPart` during output, or draw their own primitives.
+## Resolution: policy assertions, canonicalization, and decoration binding
 
-## Resolution: policy assertions, kind binding, and lazy decorations
-
-Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={281}>`resolvePath`</ApiSourceLink> executes a four-stage dependency chain: mix style/decoration colors and assert policies upfront, bind `PathDefinition` (re-mixing colors only if a custom schema transforms fields), normalize steps and paints, and eagerly bind arrow/mark providers only for built-in `stroke`:
+Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={274}>`resolvePath`</ApiSourceLink> executes a three-stage dependency chain: mix style/decoration colors and assert policies upfront, normalize steps and paints, and bind endpoint arrow and along-path mark providers:
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
-The concrete inputs, <ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={304}>`PathResolveContext`</ApiSourceLink> registries, and <ApiSourceLink label="resolvePathDefinition" path="packages/kernel/core/src/resolve/path/provider.ts" startLine={28}>`resolvePathDefinition`</ApiSourceLink> lookup path map onto the contract below:
+The concrete inputs and <ApiSourceLink label="PathResolveContext" path="packages/kernel/core/src/resolve/path/types.ts" startLine={287}>`PathResolveContext`</ApiSourceLink> registries map onto the contract below:
 
 <ComponentPreview files="path-resolve" mode="simple" type="code" />
 
-| Resolution step               | Core behavior                                                                                                                                                                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Colors & feature checks**   | Resolves contextual colors for the path, arrows, labels, and along-path marks, and ensures automatic label interruption applies only to unfilled built-in `stroke`                                                                                                  |
-| **Kind binding & fast path**  | Looks up the path definition by `kind` (default `'stroke'`), stripping outer `paintOnly` / `pointerEvents` via `extractProviderElementPayload` before schema parsing; built-in strokes reuse prior colors, while custom kinds that rewrite fields run a second pass |
-| **Normalization & lazy bind** | Normalizes `label` / `marks` arrays and resolves fill/stroke paints; **only built-in `stroke`** eagerly binds arrow and mark definitions, keeping custom kinds lightweight                                                                                          |
+| Resolution step             | Core behavior                                                                                                                                      |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Colors & feature checks** | Resolves contextual colors for the path, arrows, labels, and along-path marks, and ensures automatic label interruption applies only when unfilled |
+| **Normalization & paints**  | Normalizes `label` / `marks` arrays, expands step and token defaults, and resolves fill and stroke paint inputs                                    |
+| **Decoration binding**      | Looks up arrow and mark definitions from `arrowRegistry` and `markRegistry`, validating any declared `paramsSchema`                                |
 
-## Compilation: target binding, host contract, and slice skipping
+## Compilation: target binding, two-stage compilation, and slice skipping
 
-Path compilation exposes sibling entries <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={30}>`layoutPath`</ApiSourceLink> and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink>. When callers only need geometry and allocation, `layoutPath` runs without `registerPaint` or `registerClipPath`, using <ApiSourceLink label="createPathLayoutContext" path="packages/kernel/core/src/compile/path/host/layout.ts" startLine={104}>`createPathLayoutContext`</ApiSourceLink> for pure geometry and part layout while freezing host `rotate`/`scale` transforms and `boundsPoints`. For final drawing, callers pass that result as `prepared` to `compilePath`, which hands the same private `outputInput` and part selection to `definition.emit`.
+Path compilation exposes public sibling entries <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={36}>`layoutPath`</ApiSourceLink> and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>. When callers only need geometry and allocation, `layoutPath` runs without `registerPaint` or `registerClipPath`, binds targets, lowers geometry/decorations/body splits, and computes host `rotate`/`scale` transforms and `boundsPoints`. For final drawing, callers pass that result as `prepared` to `compilePath`, which orchestrates `layoutPath` and the internal emission stage <ApiSourceLink label="emitPath" path="packages/kernel/core/src/compile/path/emit.ts" startLine={18}>`emitPath`</ApiSourceLink> to emit the three primitive lanes and wrap primitives with identity, transforms, and metadata.
 
 <ComponentPreview files="path-compile-flow" mode="simple" type="flow" />
-
-The layout context provides `strokeGeometry`, `materializePath`, `layoutStroke`, and label layout helpers—returning opaque `PathLayoutPart` handles without publishing paint resources. The emit context exposes lazy `appearance` and selection-checked `emitPart`, and cannot revise frozen allocation or transforms. Both contexts expire immediately after their callback returns.
 
 <ComponentPreview files="path-compile" mode="simple" type="code" />
 
 ### Prepared targets and layout
 
-`PreparedPathCompilation` can retain validated targets, layout, and emit slices. Pure recoloring preserves geometry (host/boundary labels re-resolve live colors during emit without re-measuring text), whereas changing stroke width or enabling a stroke invalidates layout. Custom layouts need not contain a stroke to be reusable.
+`PreparedPathCompilation` can retain validated targets, layout, and emit slices. Pure recoloring preserves geometry (labels re-resolve live colors during emit without re-measuring text), whereas changing stroke width or enabling a stroke invalidates layout.
 
 `layoutPath` enforces strict consistency on `prepared` and throws a contract violation otherwise:
 
-- A supplied `layout` (including `null`) requires `targetMap` (an empty `Map` is valid), and any non-null `layout` must pass internal `WeakMap` authenticity verification against the current `PathDefinition`;
-- A supplied `emit` (including `null`) requires a `layout` with matching nullability, forbidding layout reconstruction from old drawing output;
-- A supplied `stroke.emit.overall` requires `stroke.layout.overall`.
+- A supplied `layout.overall` (including `null`) requires `targetMap` (an empty `Map` is valid); `CompiledPathLayout` directly holds `boundsPoints`, label/mark/body layouts, and host transforms (cloned before emission to keep the cache isolated);
+- A supplied `emit.overall` (including `null`) requires `layout.overall` with matching nullability, forbidding layout reconstruction from old drawing output.
 
 <ComponentPreview files="path-prepared-flow" mode="simple" type="flow" />
 
 ### `bindPathTargets`: `PropertyPath` indexing and deferred cursor expansion
 
-Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={156}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/types.ts" startLine={129}>`BoundPathResolution`</ApiSourceLink>:
+Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={197}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/target/types.ts" startLine={53}>`BoundPathResolution`</ApiSourceLink>:
 
 <ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
 
 - **Indexed by step slot with direct cache replay**: Every step target (node reference, coordinate, or offset) is stored in a lookup table keyed by its step index and field. On a cache hit, those resolved targets are written straight back into the steps without re-querying namespaces—even an empty table counts as a valid hit when a path has no targets.
 - **Two relative-offset modes and deferred expansion**: A plain relative offset shifts from the current reference without moving it, whereas an accumulating offset advances the cursor to the new point. After an orthogonal (`axis-line`) or `smooth` step whose intermediate geometry is not yet known, trailing relative targets are left untouched for the downstream geometry cursor to expand from the real preceding point.
 
-### `emitDefinedPath`: host isolation and output snapshotting
+## Layout and emission pipeline: `layoutPath` and `emitPath`
 
-Function <ApiSourceLink label="emitDefinedPath" path="packages/kernel/core/src/compile/path/host/emit.ts" startLine={46}>`emitDefinedPath`</ApiSourceLink> provides a single controlled execution boundary for both built-in `stroke` and custom path kinds, then packages the output:
-
-<ComponentPreview files="path-emit-defined" mode="simple" type="flow" />
-The host applies path rotation, scale and metadata once for built-in and custom primitives. A null layout is a computed
-empty result, not a cache miss. Reconciler handles forward references and cross-update invalidation.
-
-## Built-in `stroke`: `layoutStrokePath` and `emitStrokePath` pipeline
-
-Core strictly separates the generic Path host contract from the built-in `stroke` algorithm: every custom `kind` (ribbons, double lines, springs) plugs into the same `PathDefinition` host boundary, while built-in `stroke` (or definitions calling `context.layoutStroke()`) enters the standard stroke stages directly—`host/layout.ts` invokes **`layoutStrokePath`** (geometry, lazy arc-length metrics, decorations, and body splitting), and `host/emit.ts` invokes **`emitStrokePath`** inside `emitPart` (three primitive lanes), each supporting either `overall` short-circuiting or per-slice reuse:
+During layout, **`layoutPath`** handles target binding, geometry lowering, lazy arc-length metrics, decorations, body splitting, and transform projection; during emission, **`emitPath`** runs the three primitive lanes followed by `wrapPathPrimitiveOutput`, each supporting either `overall` short-circuiting or per-slice reuse. A `null` `layout.overall` is a computed empty result, not a cache miss. Reconciler handles forward references and cross-update invalidation:
 
 <ComponentPreview files="path-stroke-flow" mode="simple" type="flow" />
 
 ### Geometry lowering, dual command buffers, and lazy metrics
 
-In the first half of <ApiSourceLink label="layoutStrokePath" path="packages/kernel/core/src/compile/path/stroke/layout.ts" startLine={19}>`layoutStrokePath`</ApiSourceLink>, Core materializes geometry and lazily builds arc-length models:
+In the first half of <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={36}>`layoutPath`</ApiSourceLink>, Core materializes geometry and lazily builds arc-length models:
 
 <ComponentPreview files="path-stroke-geometry" mode="simple" type="flow" />
 
@@ -162,8 +144,8 @@ Decoration layout and emission preserve geometric precision while avoiding redun
 
 - **Arrow protected zones and visible body splitting**: After computing how far start/end arrowheads pull back the stem, Core reserves a small protected zone at each end so label gaps never cut into arrowheads. Pullbacks and label gaps are then merged to slice out visible curve segments without distorting geometry (scaling arrows down on short paths and omitting them at zero length).
 - **Body cache hits also skip arrows and style setup**: Appearance and endpoint arrows are evaluated lazily on demand; when the cached body primitive hits, endpoint arrows and style prep are skipped along with it.
-- **Isolated along-path mark pre-emission and emit-time rebinding**: Because along-path mark envelopes contribute to path allocation while `MarkDefinition` remains single-stage, <ApiSourceLink label="measureStrokeMarkBounds" path="packages/kernel/core/src/compile/path/stroke/decoration/decorations.ts" startLine={164}>`measureStrokeMarkBounds`</ApiSourceLink> calls <ApiSourceLink label="emitLocalMarkVisual" path="packages/kernel/core/src/compile/path/stroke/decoration/marks.ts" startLine={82}>`emitLocalMarkVisual`</ApiSourceLink> with an isolated local `PaintRegistry` to measure `MarkVisual` bounds and capture its transitive paint-resource closure. During emission, <ApiSourceLink label="bindMarkVisual" path="packages/kernel/core/src/compile/path/stroke/decoration/marks.ts" startLine={183}>`bindMarkVisual`</ApiSourceLink> either imports those resources directly into a canonical host via <ApiSourceLink label="findCanonicalImporter" path="packages/kernel/core/src/compile/resource/registration.ts" startLine={19}>`findCanonicalImporter`</ApiSourceLink> (reusing the cached primitives) or re-registers paints on custom hosts, rejecting conflicting alias bindings for the same local ID and immutably remapping `fill`/`stroke` references (including nested groups and path arrow markers) while leaving `meta` untouched.
-- **Bounds aggregation and wrapping**: Path skeleton points, label bounds, mark anchor points, and mark primitive extents are combined in `layoutPath` to freeze host transforms, which `emitDefinedPath` reuses when wrapping final primitives and metadata.
+- **Isolated along-path mark pre-emission and emit-time rebinding**: Because along-path mark envelopes contribute to path allocation while `MarkDefinition` remains single-stage, <ApiSourceLink label="measurePathMarkBounds" path="packages/kernel/core/src/compile/path/decoration/decorations.ts" startLine={182}>`measurePathMarkBounds`</ApiSourceLink> calls <ApiSourceLink label="emitLocalMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={82}>`emitLocalMarkVisual`</ApiSourceLink> with an isolated local `PaintRegistry` to measure `MarkVisual` bounds and capture its transitive paint-resource closure. During emission, <ApiSourceLink label="bindMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={185}>`bindMarkVisual`</ApiSourceLink> either imports those resources directly into a canonical host via <ApiSourceLink label="findCanonicalImporter" path="packages/kernel/core/src/compile/resource/registration.ts" startLine={19}>`findCanonicalImporter`</ApiSourceLink> (reusing the cached primitives) or re-registers paints on custom hosts, rejecting conflicting alias bindings for the same local ID and immutably remapping `fill`/`stroke` references (including nested groups and path arrow markers) while leaving `meta` untouched.
+- **Bounds aggregation and wrapping**: Path skeleton points, label bounds, mark anchor points, and mark primitive extents are combined in `layoutPath` to compute host transforms, which `emitPath` clones in `wrapPathPrimitiveOutput` when wrapping final primitives and metadata.
 
 ## Further reading
 

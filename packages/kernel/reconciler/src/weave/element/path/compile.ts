@@ -4,12 +4,12 @@ import type {
   PathTargetResolver,
   CompiledPath,
   PreparedPathCompilation,
-  PreparedStrokePathEmit,
-  PreparedStrokePathLayout,
+  PreparedPathEmit,
+  PreparedPathLayout,
   ScenePrimitive,
   CanonicalPathLabel,
-  PreparedStrokeLabelLayout,
-  PreparedStrokeLabelEmit,
+  PreparedPathLabelLayout,
+  PreparedPathLabelEmit,
 } from '@retikz/core';
 import { isObjectPropertiesEqual, isJsonStructurallyEqual } from '@retikz/foundation';
 
@@ -25,7 +25,7 @@ import { isTextBlockEqual, createWeaveObservation, restoreWeaveResources, retain
 import type { WeaveExecutionResult, WeaveObservation, WeaveStages, WeavePathState } from '../../shared';
 import {
   isPathResolutionEqual,
-  isStrokeBindingsEqual,
+  isPathBindingsEqual,
   isCanonicalPathEqual,
   isPathStepGeometryEqual,
   isPathMarkContentEqual,
@@ -52,13 +52,12 @@ const withDeferredTargets = (
   };
 };
 
-/** 不含引用、装饰或自定义定义的局部折线；整组复用可额外限定坐标精度 */
+/** 不含引用或装饰的局部折线；整组复用可额外限定坐标精度 */
 export const isLocalPolyline = (path: PathResolution, component?: (value: number) => boolean): boolean =>
-  !!path.stroke &&
   !path.canonicalPath.arrow &&
   !path.canonicalPath.label?.length &&
   !path.canonicalPath.marks?.length &&
-  !!path.canonicalPath.children?.every(
+  path.canonicalPath.children.every(
     step =>
       (step.kind === 'line' || step.kind === 'move') &&
       !('label' in step && step.label) &&
@@ -66,7 +65,7 @@ export const isLocalPolyline = (path: PathResolution, component?: (value: number
       (!component || step.to.every(component)),
   );
 
-/** 选择仍有效的标准描边原子产物；Definition 回调始终由 Core 执行 */
+/** 选择仍有效的路径布局与绘制产物 */
 export const preparePathCompilation = (
   previous: { canon: PathResolution; compiled: CompiledPath },
   current: PathResolution,
@@ -75,78 +74,98 @@ export const preparePathCompilation = (
   const prepared: PreparedPathCompilation = {};
   const primitives: Array<ScenePrimitive> = [];
   const old = previous.canon;
-  const cached = previous.compiled.stroke;
-  if (old.definition !== current.definition) return { prepared, primitives };
+  const { layout, emit } = previous.compiled;
+  const nextLayout: PreparedPathLayout = {};
+  const nextEmit: PreparedPathEmit = {};
   const targetsEqual =
     referencesValid && isPathStepGeometryEqual(old.canonicalPath.children, current.canonicalPath.children);
   if (targetsEqual) prepared.targetMap = previous.compiled.targetMap;
-  // 不调用标准描边的扩展也能保留目标与已求布局，描边启用、线宽、扩展原始载荷和标记输入均为几何事实
+  const opacityEqual = old.canonicalPath.opacity === current.canonicalPath.opacity;
+  // 宿主与标记的非零透明度相乘也可能下溢为零，改变整体包围盒和变换中心。
+  const markVisibilityEqual =
+    !current.canonicalPath.marks?.length ||
+    (opacityEqual && (old.canonicalPath.stroke === 'none') === (current.canonicalPath.stroke === 'none'));
   if (
     targetsEqual &&
+    markVisibilityEqual &&
     isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includePaint: false }) &&
-    isJsonStructurallyEqual(old.definitionPath, current.definitionPath) &&
-    isJsonStructurallyEqual(old.labelDefaults, current.labelDefaults) &&
-    isStrokeBindingsEqual(old.stroke, current.stroke)
+    isPathBindingsEqual(old, current)
   ) {
-    prepared.layout = previous.compiled.layout;
+    nextLayout.overall = layout.overall;
   }
-  if (!cached) return { prepared, primitives };
   const geometryEqual = targetsEqual && old.canonicalPath.cornerRadius === current.canonicalPath.cornerRadius;
-  const layout = cached.layout;
-  const emit = cached.emit;
-  const nextLayout: PreparedStrokePathLayout = {};
-  const nextEmit: PreparedStrokePathEmit = {};
-  if (targetsEqual) nextLayout.originalMetrics = layout?.positions?.original;
+  if (targetsEqual && !geometryEqual) nextLayout.originalMetrics = layout.positions?.original;
   if (geometryEqual) {
-    nextLayout.geometry = layout?.geometry;
-    nextLayout.metrics = layout?.metrics;
-    nextLayout.positions = layout?.positions;
+    nextLayout.geometry = layout.geometry;
+    nextLayout.metrics = layout.metrics;
+    nextLayout.positions = layout.positions;
   }
-  const opacityEqual = old.canonicalPath.opacity === current.canonicalPath.opacity;
+  const EMPTY_LABEL_LAYOUT: PreparedPathLabelLayout = {};
+  const EMPTY_LABEL_EMIT: PreparedPathLabelEmit = {};
   const labelSlots = (
     kind: 'host' | 'steps',
-    before: Array<CanonicalPathLabel | undefined>,
-    after: Array<CanonicalPathLabel | undefined>,
+    before: ReadonlyArray<CanonicalPathLabel | undefined>,
+    after: ReadonlyArray<CanonicalPathLabel | undefined>,
   ) => {
-    const layouts: Array<PreparedStrokeLabelLayout> = [];
-    const emits: Array<PreparedStrokeLabelEmit> = [];
-    for (const [index, label] of after.entries()) {
+    let layouts: Array<PreparedPathLabelLayout> | undefined;
+    let emits: Array<PreparedPathLabelEmit> | undefined;
+    for (let index = 0; index < after.length; index += 1) {
+      const label = after[index];
+      if (label === undefined) continue;
       const prior = before[index];
-      const oldLayout = layout?.labels?.[kind]?.[index];
-      const oldEmit = emit?.labels?.[kind]?.[index];
-      const nextLabelLayout: PreparedStrokeLabelLayout = {};
-      const nextLabelEmit: PreparedStrokeLabelEmit = {};
-      if (prior !== undefined && label !== undefined) {
-        const textEqual = isTextBlockEqual(prior.text, label.text);
-        if (textEqual) nextLabelLayout.measurement = oldLayout?.measurement;
-        if (textEqual && opacityEqual && prior.opacity === label.opacity) nextLabelEmit.content = oldEmit?.content;
-        if (geometryEqual && isJsonStructurallyEqual(prior, label)) {
-          nextLabelLayout.placement = oldLayout?.placement;
-          if (opacityEqual) nextLabelEmit.overall = oldEmit?.overall;
+      if (prior === undefined) continue;
+      const oldLayout = layout.labels?.[kind]?.[index];
+      const oldEmit = emit.labels?.[kind]?.[index];
+      let nextLabelLayout: PreparedPathLabelLayout | undefined;
+      let nextLabelEmit: PreparedPathLabelEmit | undefined;
+      const textEqual = isTextBlockEqual(prior.text, label.text);
+      if (textEqual && oldLayout?.measurement !== undefined) {
+        nextLabelLayout = { measurement: oldLayout.measurement };
+      }
+      if (textEqual && opacityEqual && prior.opacity === label.opacity && oldEmit?.content !== undefined) {
+        nextLabelEmit = { content: oldEmit.content };
+      }
+      if (geometryEqual && isJsonStructurallyEqual(prior, label)) {
+        if (oldLayout?.placement !== undefined) {
+          nextLabelLayout = { ...nextLabelLayout, placement: oldLayout.placement };
+        }
+        if (opacityEqual && oldEmit?.overall !== undefined) {
+          nextLabelEmit = { ...nextLabelEmit, overall: oldEmit.overall };
         }
       }
-      if (nextLabelEmit.overall != null) primitives.push(nextLabelEmit.overall);
-      else if (nextLabelEmit.content !== undefined) primitives.push(...nextLabelEmit.content);
-      layouts.push(nextLabelLayout);
-      emits.push(nextLabelEmit);
+      if (nextLabelEmit?.overall != null) primitives.push(nextLabelEmit.overall);
+      else if (nextLabelEmit?.content !== undefined) primitives.push(...nextLabelEmit.content);
+      if (nextLabelLayout !== undefined) {
+        layouts ??= new Array<PreparedPathLabelLayout>(after.length).fill(EMPTY_LABEL_LAYOUT);
+        layouts[index] = nextLabelLayout;
+      }
+      if (nextLabelEmit !== undefined) {
+        emits ??= new Array<PreparedPathLabelEmit>(after.length).fill(EMPTY_LABEL_EMIT);
+        emits[index] = nextLabelEmit;
+      }
     }
-    return { layouts, emits };
+    return { layouts: layouts ?? [], emits: emits ?? [] };
   };
+  const hasStepLabels = (path: PathResolution) =>
+    path.canonicalPath.children.some(step => 'label' in step && step.label !== undefined);
   const stepLabels = (path: PathResolution) =>
-    (path.canonicalPath.children ?? []).map(step => ('label' in step ? step.label : undefined));
+    path.canonicalPath.children.map(step => ('label' in step ? step.label : undefined));
   const hosts = labelSlots('host', old.canonicalPath.label ?? [], current.canonicalPath.label ?? []);
-  const steps = labelSlots('steps', stepLabels(old), stepLabels(current));
+  const steps =
+    hasStepLabels(old) && hasStepLabels(current)
+      ? labelSlots('steps', stepLabels(old), stepLabels(current))
+      : { layouts: [], emits: [] };
   nextLayout.labels = { host: hosts.layouts, steps: steps.layouts };
   nextEmit.labels = { host: hosts.emits, steps: steps.emits };
   const oldMarks = old.canonicalPath.marks ?? [];
   nextLayout.marks = [];
   nextEmit.marks = (current.canonicalPath.marks ?? []).map((mark, index) => {
     const prior = oldMarks.at(index);
-    const priorBinding = prior === undefined ? undefined : old.stroke?.markMap.get(prior);
-    const binding = current.stroke?.markMap.get(mark);
+    const priorBinding = prior === undefined ? undefined : old.markMap.get(prior);
+    const binding = current.markMap.get(mark);
     const contentEqual =
       priorBinding !== undefined && binding !== undefined && isPathMarkContentEqual(priorBinding, binding);
-    const content = contentEqual ? emit?.marks?.[index]?.content : undefined;
+    const content = contentEqual ? emit.marks?.[index]?.content : undefined;
     if (content !== undefined) primitives.push(...content);
     // 放置只依赖当前位置与几何，局部内容不保存位置历史
     nextLayout.marks!.push(
@@ -156,30 +175,26 @@ export const preparePathCompilation = (
         old.canonicalPath.strokeWidth === current.canonicalPath.strokeWidth &&
         isObjectPropertiesEqual(priorBinding?.geometry, binding?.geometry, { depth: 2 })
         ? {
-            placement: layout?.marks?.[index]?.placement,
-            visual: contentEqual ? layout?.marks?.[index]?.visual : undefined,
+            placement: layout.marks?.[index]?.placement,
+            visual: contentEqual ? layout.marks?.[index]?.visual : undefined,
           }
-        : { visual: contentEqual ? layout?.marks?.[index]?.visual : undefined },
+        : { visual: contentEqual ? layout.marks?.[index]?.visual : undefined },
     );
     return { content };
   });
-  // 填色和描边色只影响绘制；保留箭头绑定与打断标签等主体布局依赖
+  // 主体布局保留箭头绑定与打断标签等依赖，独立于标记的可见性。
   const bodyLayoutEqual =
     geometryEqual &&
     isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includeMarks: false, includePaint: false }) &&
-    isStrokeBindingsEqual(old.stroke, current.stroke, false);
-  if (bodyLayoutEqual) nextLayout.body = layout?.body;
+    isPathBindingsEqual(old, current, false);
+  if (bodyLayoutEqual) nextLayout.body = layout.body;
   if (bodyLayoutEqual && isCanonicalPathEqual(old.canonicalPath, current.canonicalPath, { includeMarks: false })) {
-    nextEmit.body = emit?.body;
-    nextEmit.arrows = emit?.arrows;
+    nextEmit.body = emit.body;
+    nextEmit.arrows = emit.arrows;
     if (nextEmit.body !== undefined) primitives.push(nextEmit.body);
   }
-  prepared.stroke = { layout: nextLayout, emit: nextEmit };
-  // 自定义 Definition 可能本轮不调用 emitStroke，不能预导入尚未实际消费的旧绘制资源
-  if (current.stroke === undefined) {
-    prepared.stroke.emit = undefined;
-    primitives.length = 0;
-  }
+  prepared.layout = nextLayout;
+  prepared.emit = nextEmit;
   return { prepared, primitives };
 };
 
@@ -233,8 +248,6 @@ export const executeWeavePath = (
     previousCompile?.diagnostics.length === 0 &&
     sameTheme &&
     isJsonStructurallyEqual(previousCompile.context.scopeChain, compileInputs.scopeChain);
-  // 派生 Path 与手工标签可独立读取宿主默认值，外层显式颜色相同不能证明这些部件仍有效
-  const canRetain = canPrepare && (canon.stroke !== undefined || samePathDefaults);
   // 刷新世界参考点；只有本轮反投影后的局部点仍相等，才复用已有描边
   let placed: CompiledPath | undefined;
   if (
@@ -260,7 +273,7 @@ export const executeWeavePath = (
   if (
     before != null &&
     previousCompile?.value != null &&
-    (canRetain || placed !== undefined) &&
+    (canPrepare || placed !== undefined) &&
     referencesValid &&
     !observation?.diagnostics.length &&
     isPathResolutionEqual(before, canon)
@@ -280,7 +293,6 @@ export const executeWeavePath = (
     before != null && previousCompile?.value != null && canPrepare
       ? preparePathCompilation({ canon: before, compiled: previousCompile.value }, canon, referencesValid)
       : undefined;
-  if (selected && !canRetain) selected.prepared.layout = undefined;
   if (selected !== undefined)
     restoreWeaveResources(observation.runtime, previousCompile!.resources, selected.primitives);
   const enqueue = runtime.context.deferPathTargets;

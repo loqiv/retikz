@@ -7,7 +7,7 @@ description: How CompileRuntime organizes cross-pass configuration, per-run scen
 
 ## Runtime Overview: env, context & CompileState
 
-Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={33}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only root environment <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileEnv`</ApiSourceLink>, per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink>, and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={24}>`CompileState`</ApiSourceLink>:
+Upon receiving a root scene, <ApiSourceLink label="createCompileRuntime" path="packages/kernel/reconciler/src/execute/runtime/runtime.ts" startLine={33}>`createCompileRuntime`</ApiSourceLink> builds a `CompileRuntime` split at the top level by read/write responsibility into read-only root environment <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={79}>`SharedCompileEnv`</ApiSourceLink>, per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={148}>`ExecutionCompileContext`</ApiSourceLink>, and mutable <ApiSourceLink label="CompileState" path="packages/kernel/reconciler/src/execute/runtime/state/state.ts" startLine={24}>`CompileState`</ApiSourceLink>:
 
 <DocColumns cols={2}>
 <DocColumn title="env & context" description="Rules, host services, and per-run scene inputs kept read-only during compilation">
@@ -48,7 +48,7 @@ The contract diagram below expands how the two top-level slices of `CompileRunti
 
 ```text showLineNumbers={false}
 SharedCompileEnv
-├── registries (9 merged definition maps)
+├── registries (8 merged definition maps)
 ├── host (measureText / lowerTex)
 ├── layout (round)
 └── limits (maxCompositeDepth / maxClipDepth)
@@ -110,7 +110,7 @@ state.composite
 
 ## Shared Environment: Reusable Capabilities & Rules
 
-The shared environment <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={83}>`SharedCompileEnv`</ApiSourceLink> is built by <ApiSourceLink label="buildSharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={98}>`buildSharedCompileEnv`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision` or depth limits throw a contract error immediately rather than failing deep inside traversal (root font size and default node distance now live in `theme.tokens.font.size` and `defaults.position.distance`).
+The shared environment <ApiSourceLink label="SharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={79}>`SharedCompileEnv`</ApiSourceLink> is built by <ApiSourceLink label="buildSharedCompileEnv" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={94}>`buildSharedCompileEnv`</ApiSourceLink>, which validates numeric options, fills defaults, and merges registries once at entry. Invalid `precision` or depth limits throw a contract error immediately rather than failing deep inside traversal (root font size and default node distance now live in `theme.tokens.font.size` and `defaults.position.distance`).
 
 ```ts showLineNumbers={false}
 type SharedCompileEnv = Readonly<{
@@ -121,7 +121,7 @@ type SharedCompileEnv = Readonly<{
 }>;
 ```
 
-Among these four fields, <ApiSourceLink label="CompileEnvLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={69}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileEnvLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={75}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
+Among these four fields, <ApiSourceLink label="CompileEnvLayout" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={65}>`layout`</ApiSourceLink> and <ApiSourceLink label="CompileEnvLimits" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={71}>`limits`</ApiSourceLink> are simple flat value objects pinning geometric defaults and recursion budgets, while `registries` and `host` are expanded below:
 
 <DocColumns cols={2}>
 <DocColumn title="CompileEnvLayout" description="Output coordinate rounding function derived from precision">
@@ -147,7 +147,7 @@ type CompileEnvLimits = Readonly<{
 
 ### registries: Resolving Declarations to Definitions
 
-The registry container <ApiSourceLink label="CompileEnvRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={39}>`CompileEnvRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into nine read-only lookup maps:
+The registry container <ApiSourceLink label="CompileEnvRegistries" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={37}>`CompileEnvRegistries`</ApiSourceLink> merges built-in and caller-supplied definitions into eight read-only lookup maps:
 
 ```ts showLineNumbers={false}
 type CompileEnvRegistries = Readonly<{
@@ -157,20 +157,19 @@ type CompileEnvRegistries = Readonly<{
   arrowRegistry: ReadonlyMap<string, ArrowDefinition>;
   markRegistry: ReadonlyMap<string, MarkDefinition>;
   patternRegistry: ReadonlyMap<string, PatternDefinition>;
-  pathRegistry: ReadonlyMap<string, AnyPathDefinition>;
   compositeRegistry: CompositeRegistry;
   themeRegistry: ReadonlyMap<string, ThemeDefinition>;
 }>;
 ```
 
-- **Geometry & style definitions**: [`shapeRegistry`](/kernel/components/node/custom-shape), [`boundaryRegistry`](/kernel/components/node/custom), [`clipRegistry`](/kernel/components/scope/custom), [`arrowRegistry`](/kernel/components/path/custom-arrow), [`markRegistry`](/kernel/components/path/custom-mark), [`patternRegistry`](/kernel/visual/style/custom-pattern), and [`pathRegistry`](/kernel/components/path/custom-path). Because path marks can reuse arrow geometries as decorations, `markRegistry` shares the same resolved arrow registry as `arrowRegistry`.
+- **Geometry & style definitions**: [`shapeRegistry`](/kernel/components/node/custom-shape), [`boundaryRegistry`](/kernel/components/node/custom), [`clipRegistry`](/kernel/components/scope/custom), [`arrowRegistry`](/kernel/components/path/custom-arrow), [`markRegistry`](/kernel/components/path/custom-mark), and [`patternRegistry`](/kernel/visual/style/custom-pattern). Because path marks can reuse arrow geometries as decorations, `markRegistry` shares the same resolved arrow registry as `arrowRegistry`.
 - **Higher-level & theme definitions**: [`compositeRegistry`](/kernel/components/design/composite) indexes composite definitions by namespace and kind; [`themeRegistry`](/kernel/components/design/theme) stores named themes for theme resolution.
 
 Note the distinction between `registries.clipRegistry` and `workspace.clipRegistry`: the former holds **definitions** describing how to lower a clip declaration into geometry (reused across runs), while the latter collects the **concrete clip resources and allocated IDs** produced during a single pass.
 
 ### host: Wrapping Host Services with a Per-Run Cache
 
-The host contract <ApiSourceLink label="CompileEnvHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={61}>`CompileEnvHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
+The host contract <ApiSourceLink label="CompileEnvHost" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={57}>`CompileEnvHost`</ApiSourceLink> wires two host capabilities: `measureText` (falling back to Core's `fallbackMeasurer` when omitted) and the optional `lowerTex` hook for lowering TeX expressions.
 
 ```ts showLineNumbers={false}
 type CompileEnvHost = Readonly<{
@@ -190,7 +189,7 @@ When `createCompileRuntime` initializes a root run, Reconciler wraps `host.measu
 
 ## Execution Context: Per-Run Scene Inputs
 
-Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={153}>`ExecutionCompileContext`</ApiSourceLink> sits alongside `SharedCompileEnv` on `CompileRuntime`, describing the inputs supplied by the current `IRScene`:
+Per-run <ApiSourceLink label="ExecutionCompileContext" path="packages/kernel/reconciler/src/execute/runtime/context.ts" startLine={148}>`ExecutionCompileContext`</ApiSourceLink> sits alongside `SharedCompileEnv` on `CompileRuntime`, describing the inputs supplied by the current `IRScene`:
 
 ```ts showLineNumbers={false}
 type ExecutionCompileContext = {

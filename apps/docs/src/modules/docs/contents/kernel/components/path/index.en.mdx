@@ -7,12 +7,12 @@ Drawing connects positions into lines, curves, or closed outlines. Use `<Draw wa
 
 ## Responsibilities at a glance
 
-| Member                    | Responsibility                                          | When to read                           |
-| ------------------------- | ------------------------------------------------------- | -------------------------------------- |
-| Draw and way              | Describe a route compactly                              | Everyday connections                   |
-| Path and Step             | Compose subpaths and individual actions                 | Moves, closure, or precise control     |
-| Arrows, marks, and labels | Express direction, along-path markers, and text labels  | Annotating a path                      |
-| Three extension types     | Extend whole-path output, arrow shapes, or inline marks | Built-in capabilities are insufficient |
+| Member                    | Responsibility                                         | When to read                           |
+| ------------------------- | ------------------------------------------------------ | -------------------------------------- |
+| Draw and way              | Describe a route compactly                             | Everyday connections                   |
+| Path and Step             | Compose subpaths and individual actions                | Moves, closure, or precise control     |
+| Arrows, marks, and labels | Express direction, along-path markers, and text labels | Annotating a path                      |
+| Two extension types       | Extend arrow shapes or inline marks                    | Built-in capabilities are insufficient |
 
 ## Overall picture
 
@@ -26,9 +26,9 @@ The Draw `way` value is convenient authoring input, not a separate persistent el
 
 Read [Usage](/kernel/components/path/usage) first, then choose path syntax, step composition, arrows, marks, or labels for your task. `way` describes a route compactly; `Step` specifies actions explicitly. Look up fields and validation constraints in the [API reference](/kernel/components/path/reference).
 
-[Node](/kernel/components/node) owns shape and positioning; [Scope](/kernel/components/scope) owns group transforms and clipping. Standalone path shortcuts for common outlines live in [Standard shapes](/library/standard/shape/circle-ellipse), and variable-width bands belong to [Extension Ribbon](/library/extension/ribbon).
+[Node](/kernel/components/node) owns shape and positioning; [Scope](/kernel/components/scope) owns group transforms and clipping. Standalone path shortcuts for common outlines live in [Standard shapes](/library/standard/shape/circle-ellipse).
 
-Changing color, width, or an existing arrow requires no extension. Use [Custom paths](/kernel/components/path/custom-path) for whole-path output, [Custom arrows](/kernel/components/path/custom-arrow) for endpoint geometry, and [Custom marks](/kernel/components/path/custom-mark) for inline primitives. Each guide covers definition, registration, and use; internal processing is explained in [Implementation](/kernel/components/path/mechanism).
+Changing color, width, or an existing arrow requires no extension. Use [Custom arrows](/kernel/components/path/custom-arrow) for endpoint geometry and [Custom marks](/kernel/components/path/custom-mark) for inline primitives. Each guide covers definition, registration, and use; internal processing is explained in [Implementation](/kernel/components/path/mechanism).
 
 ## Contents
 
@@ -63,11 +63,6 @@ Changing color, width, or an existing arrow requires no extension. Use [Custom p
       title: 'Path labels',
       description: 'Scope, position, orientation, and stroke gaps',
       url: '/kernel/components/path/label',
-    },
-    {
-      title: 'Custom paths',
-      description: 'Define whole-path output',
-      url: '/kernel/components/path/custom-path',
     },
     {
       title: 'Custom arrows',

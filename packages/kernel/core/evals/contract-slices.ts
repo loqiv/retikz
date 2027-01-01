@@ -36,7 +36,7 @@ const rules: Array<SliceRule> = [
   { owners: 'node', paths: 'scale', schemas: 'AxisScale' },
   { owners: 'node', paths: 'label.position label.*.position', schemas: 'NodeLabelSidePosition' },
   { owners: 'node', paths: 'label.pin label.*.pin', schemas: 'NodeLabelPin' },
-  { owners: 'node', paths: 'label label.*', schemas: 'NodeLabelConfig', pick: true },
+  { owners: 'node', paths: 'label label.*', schemas: 'NodeLabelConfig LabelVisualStyle', pick: true },
   {
     owners: 'path',
     paths: 'children.*',
@@ -52,7 +52,7 @@ const rules: Array<SliceRule> = [
   { owners: 'path', paths: 'label label.* children.*.label', schemas: 'PathLabel' },
   { owners: 'path', paths: 'marks.*', schemas: 'PathMarkPlacement' },
   { owners: 'scope', paths: 'defaults.path.label', schemas: 'PathLabelDefault' },
-  { owners: 'path', paths: '$', schemas: 'PathStructure PathGeometry PathDecoration', pick: true },
+  { owners: 'path', paths: '$', schemas: 'PathGeometry PathDecoration', pick: true },
   { owners: 'scope', paths: '$', schemas: 'ScopeProps', pick: true },
   { owners: 'scope scene', paths: 'children.* children.*.children.*', schemas: 'Child' },
   {
@@ -90,15 +90,14 @@ const rules: Array<SliceRule> = [
     schemas: 'PatternLineStyle',
   },
   {
-    owners: 'node boundary-label',
-    paths: 'font style.font label.font text.*.font text.*.segments.*.font',
+    owners: 'node',
+    paths: 'style.font label.font label.*.font text.*.font text.*.segments.*.font',
     schemas: 'Font',
   },
   { owners: 'node', paths: 'style.font.weight label.font.weight text.*.font.weight', schemas: 'FontWeight' },
   { owners: 'node', paths: 'text.*', schemas: 'TextLine' },
   { owners: 'node', paths: 'text.*.segments.*', schemas: 'MathSegment TextSegment' },
   { owners: 'node scene drawable', paths: 'animations.*.keyframes.*', schemas: 'Keyframe' },
-  { owners: 'boundary-label', paths: '$', schemas: 'LabelVisualStyle', pick: true },
 ];
 type Source = { owner: string; id: string; value: JsonValue; rejectsChange: (path: string) => boolean };
 /** 按声明的输入路径取实际题目事实；通配符只遍历数组 */

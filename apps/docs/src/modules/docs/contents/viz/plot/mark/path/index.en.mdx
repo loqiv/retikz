@@ -5,7 +5,7 @@ description: Connect data positions in order with PathMark to draw lines, multip
 
 `PathMark` connects the positions of multiple data rows into paths. `x` and `y` locate each point, `order` determines the connection order, and `series` separates independent paths. The same mark can draw a line, radar outline, or closed region.
 
-Start with one line, then explore grouping, curves, closure, and missing values. Use [LinkMark](/viz/plot/mark/link) for per-row endpoint connections, mark target references, explicit step paths, or ribbons. See [channel bindings](/viz/plot/channel/binding) for field bindings and [Quick start](/viz/plot/get-start) for installation and host setup.
+Start with one line, then explore grouping, curves, closure, and missing values. Use [LinkMark](/viz/plot/mark/link) for per-row endpoint connections, mark target references, or explicit step paths. See [channel bindings](/viz/plot/channel/binding) for field bindings and [Quick start](/viz/plot/get-start) for installation and host setup.
 
 ## Using this topic
 
@@ -305,7 +305,7 @@ The coordinate system defaults to `polar` for a continuous angular scale and `ch
 - `color` requires a categorical field; continuous and temporal fields are rejected.
 - Closed or filled paths reject stroke objects in `connectNulls`; use a boolean.
 - A path segment needs at least two valid positions. Use [PointMark](/viz/plot/mark/point) for isolated points.
-- Paired endpoints (`from` / `to`), explicit steps (`steps`), and ribbons belong to [LinkMark](/viz/plot/mark/link); `PathMark` rejects those fields.
+- Paired endpoints (`from` / `to`) and explicit steps (`steps`) belong to [LinkMark](/viz/plot/mark/link); `PathMark` rejects those fields.
 - The runtime callback `resolveLabel` requires a mark `id` and is not stored in Source IR.
 
 ## Implementation
@@ -376,7 +376,7 @@ Use `encodings.label: 'name'` for a content field or `properties.label: 'Highlig
   items={[
     {
       title: 'LinkMark',
-      description: 'Draw per-row connections with endpoints, constructed steps, and ribbons.',
+      description: 'Draw per-row connections with endpoints and constructed steps.',
       url: '/viz/plot/mark/link',
     },
     { title: 'PointMark', description: 'Add nodes at the data positions of a path.', url: '/viz/plot/mark/point' },
