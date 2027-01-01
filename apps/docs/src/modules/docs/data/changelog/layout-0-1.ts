@@ -97,6 +97,36 @@ export const layoutV01: Release = {
       ],
       subVersions: [
         {
+          version: 'rc.1',
+          date: '2027-01-01',
+          summary: {
+            zh: '进入 RC（冻结公开 API）：将 GridOverlap 统一为 GridOverlapPolicy，适配 Kernel 0.6.0-alpha.3 全局主题与类系统',
+            en: 'Enter RC (frozen public API): rename GridOverlap to GridOverlapPolicy and align with Kernel 0.6.0-alpha.3 Theme/Classes',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：GridOverlap 重命名为 GridOverlapPolicy',
+                en: 'BREAKING: rename GridOverlap to GridOverlapPolicy',
+              },
+              content: {
+                zh: '统一策略命名，将 `GridOverlap` 常量与类型重命名为 `GridOverlapPolicy`，并完成首次 RC 公开面与 JSDoc 核验。',
+                en: 'Unifies policy naming by renaming `GridOverlap` to `GridOverlapPolicy` and passes first-RC public API and JSDoc audits.',
+              },
+            },
+            {
+              label: {
+                zh: '适配 Kernel 0.6 全局 Theme/Tokens、ScopeResetSchema 与 CanonicalTheme.classes',
+                en: 'Align with Kernel 0.6 global Theme/Tokens, ScopeResetSchema, and CanonicalTheme.classes',
+              },
+              content: {
+                zh: '同步适配 Kernel `0.6.0-alpha.3` 的全局主题 Token、具名类表与作用域重置契约。',
+                en: 'Aligns with Kernel `0.6.0-alpha.3` global theme tokens, named class tables, and scope reset contracts.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.2',
           date: '2026-12-27',
           summary: {
@@ -226,6 +256,26 @@ export const layoutV01: Release = {
       highlights: [],
       subVersions: [
         {
+          version: 'rc.1',
+          date: '2027-01-01',
+          summary: {
+            zh: '进入 RC（冻结公开 API）：适配 Kernel 0.6.0-alpha.3 并完成 RC 公开面与 JSDoc 核验',
+            en: 'Enter RC (frozen public API): align with Kernel 0.6.0-alpha.3 and pass RC public-API & JSDoc audits',
+          },
+          items: [
+            {
+              label: {
+                zh: '随 Layout 组进入 RC 并适配 Kernel 0.6.0-alpha.3',
+                en: 'Enter RC with Layout group and align with Kernel 0.6.0-alpha.3',
+              },
+              content: {
+                zh: '同步适配 `@retikz/layout@0.1.0-rc.1` 与 Kernel `0.6.0-alpha.3`，完成首次 RC 公开面与 JSDoc 核验。',
+                en: 'Aligns with `@retikz/layout@0.1.0-rc.1` and Kernel `0.6.0-alpha.3` and passes first-RC public API and JSDoc audits.',
+              },
+            },
+          ],
+        },
+        {
           version: 'beta.2',
           date: '2026-12-27',
           summary: {
@@ -341,6 +391,26 @@ export const layoutV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2027-01-01',
+          summary: {
+            zh: '进入 RC（冻结公开 API）：适配 Kernel 0.6.0-alpha.3 并完成 RC 公开面与 JSDoc 核验',
+            en: 'Enter RC (frozen public API): align with Kernel 0.6.0-alpha.3 and pass RC public-API & JSDoc audits',
+          },
+          items: [
+            {
+              label: {
+                zh: '随 Layout 组进入 RC 并适配 Kernel 0.6.0-alpha.3',
+                en: 'Enter RC with Layout group and align with Kernel 0.6.0-alpha.3',
+              },
+              content: {
+                zh: '同步适配 `@retikz/layout@0.1.0-rc.1` 与 Kernel `0.6.0-alpha.3`，完成首次 RC 公开面与 JSDoc 核验。',
+                en: 'Aligns with `@retikz/layout@0.1.0-rc.1` and Kernel `0.6.0-alpha.3` and passes first-RC public API and JSDoc audits.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.2',
           date: '2026-12-27',

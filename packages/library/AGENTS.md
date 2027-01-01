@@ -6,9 +6,9 @@
 
 ## 分组职责
 
-`library` 是官方维护、相对 Core 可选安装、供作者和官方 Tier 2 包跨领域复用的绘图能力库分组。Extension 提供官方 Core provider 实现与动画效果工厂；Standard 提供通用 Tier 2 绘图组件；Layout 提供领域无关的排版、约束求解、typed artifact 与对应 authoring。
+`library` 是官方维护、相对 Kernel 可选安装的扩展库分组，按 Kernel 公开扩展契约覆盖输入侧（Extension、Standard、Layout）、规划中的交互侧（Widgets）与输出侧静态格式导出（规划中的 OOXML / PDF 等）。Extension 提供官方 Core provider 实现与动画效果工厂；Standard 提供通用 Tier 2 绘图组件；Layout 提供领域无关的排版、约束求解、typed artifact 与对应 authoring；静态导出扩展消费公开 `Scene` 输出特定离线格式。
 
-它不拥有 Core IR、Scene、renderer、数据可视化、逻辑关系模型、Tree / Layered / Force 等算法布局、编辑器运行时或第三方扩展机制。Core 继续拥有 `defineXxx`、registry、compile options 与诊断链路；Library 的官方实现必须与第三方实现走同一条公开路径。
+它不拥有 Core IR、Scene、第一支持的完整功能渲染器（`@retikz/render`）、数据可视化、逻辑关系模型、Tree / Layered / Force 等算法布局、编辑器运行时或第三方扩展机制。Core 继续拥有 `defineXxx`、registry、compile options 与诊断链路；Library 的官方实现必须与第三方实现走同一条公开路径。
 
 ## 包家族
 
@@ -35,5 +35,7 @@ Standard、Extension 与 Layout 分别使用独立 release group `standard`、`e
 - `standard-react` 通过 React traversal 接入对应 Standard Vanilla adapter；`standard-vanilla` 只消费 `standard` 与 `@retikz/vanilla` 的公开能力
 - `layout-react` 通过 React traversal 接入对应 Layout Vanilla adapter；`layout-vanilla` 只消费 `layout` 与 `@retikz/vanilla` 的公开能力
 - 含独立持久化语义的 Tier 2 能力必须 JSON-safe，并通过 Core composite / lowering 下沉为 Core IR；不得建立平行 Scene 或 renderer 分支
-- 只有去除领域词汇后仍成立、至少有两个独立消费场景且可通过公开 Core 契约闭环的能力才可进入本组
+- 只有去除领域词汇后仍成立、至少有两个独立消费场景且可通过公开 Kernel 契约闭环的能力才可进入本组
+- 静态导出扩展属于输出侧，只单向消费公开 `Scene` 与 `@retikz/core` / `@retikz/math` / `@retikz/foundation`，仅支持目标静态格式的能力子集（不含交互、水合与增量运行时），不依赖 `@retikz/render`、Library 输入侧包或领域包；Kernel、Library 输入侧与领域包不得依赖导出包
+- 静态导出按格式独立拆包并使用独立 release group（不合并为统一导出总包，不进 kernel lockstep）；在具体 ADR 确认 package manifest 前不预建包或写入 `release-groups.config.js`
 - Standard 不拥有跨 composite 的 preset 组合层；每个 composite owner 直接导出 Definition、factory、schema 与 lowering

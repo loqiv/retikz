@@ -88,7 +88,7 @@ export const createSceneEdit = (spec: SceneCase, edit: EditId): SceneEdit => {
   let changed: IRNode | IRPath;
   let endpoint: [number, number] | undefined;
   if (edit === 'move-path-end') {
-    if (source.type !== 'path' || !source.children) throw new Error('缺少两步直线');
+    if (source.type !== 'path') throw new Error('缺少两步直线');
     const line = source.children[1];
     if (line.kind !== 'line' || !Array.isArray(line.to)) throw new Error('缺少绝对坐标终点');
     endpoint = shifted(line.to);

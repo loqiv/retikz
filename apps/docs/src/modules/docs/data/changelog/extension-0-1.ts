@@ -9,15 +9,18 @@ export const extensionV01: Release = {
       pkg: '@retikz/extension',
       version: 'v0.1',
       description: {
-        zh: '官方节点形状、箭头、裁剪、流带定义与动画预设，统一从包根按需导入。',
-        en: 'Optional node shapes, arrows, clips, ribbons, and animation presets, all imported from the package root.',
+        zh: '官方节点形状、箭头、连接面、沿线标记、平铺图案、裁剪定义与动画效果预设，统一从包根按需导入。',
+        en: 'Optional node shapes, arrows, boundaries, path marks, tile patterns, clips, and animation effect presets, all imported from the package root.',
       },
       highlights: [
         {
-          label: { zh: '流带布局与输出分离', en: 'Separate Ribbon layout and output' },
+          label: {
+            zh: 'BREAKING：移除旧版 Path Ribbon 实现（迁移至 @retikz/standard/ribbon）',
+            en: 'BREAKING: remove legacy Path Ribbon implementation (migrated to @retikz/standard/ribbon)',
+          },
           content: {
-            zh: 'Ribbon 沿用现有 IR。测量时计算轮廓与标签布局，选中后才生成绘制图元。',
-            en: 'Ribbon keeps the same IR. Measurement computes its outline and label layout, and only selected results produce primitives.',
+            zh: '随 Kernel 0.6 移除自定义 Path 扩展机制，彻底删除 `@retikz/extension` 中的旧版 `ribbon` 路径定义、宽度 profile 与端帽注册体系。迁移方式：流带能力改由独立复合图元 `@retikz/standard/ribbon`（及双宿主入口 `@retikz/standard-vanilla/ribbon`、`@retikz/standard-react/ribbon`）提供。',
+            en: 'Following Kernel 0.6 removal of custom Path extensions, removes the legacy `ribbon` path definition, width profile, and cap registry from `@retikz/extension`. Migration: use the standalone `@retikz/standard/ribbon` composite (with `@retikz/standard-vanilla/ribbon` and `@retikz/standard-react/ribbon`).',
           },
         },
         {
@@ -84,6 +87,36 @@ export const extensionV01: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'rc.1',
+          date: '2027-01-01',
+          summary: {
+            zh: '进入 RC（冻结公开 API）：移除旧版 Path Ribbon 实现并适配 Kernel 0.6.0-alpha.3 主题与路径契约',
+            en: 'Enter RC (frozen public API): remove legacy Path Ribbon implementation and align with Kernel 0.6.0-alpha.3 theme/path contracts',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：移除旧版 ribbon 实现与相关导出',
+                en: 'BREAKING: remove legacy ribbon implementation and exports',
+              },
+              content: {
+                zh: '随 Kernel 0.6 移除自定义 Path 扩展，删除 `@retikz/extension` 中的旧版 `ribbon` 路径定义、profile/cap 注册表与枚举；流带请迁移至 `@retikz/standard/ribbon`。',
+                en: 'Removes the legacy `ribbon` path definition, profile/cap registries, and enums from `@retikz/extension` following Kernel 0.6 custom-path removal; migrate to `@retikz/standard/ribbon`.',
+              },
+            },
+            {
+              label: {
+                zh: '适配 Kernel 0.6 全局主题 Token / 正交样式级联并完成 RC 公开面与 JSDoc 核验',
+                en: 'Align with Kernel 0.6 global Theme/Tokens/cascade and pass RC public-API & JSDoc audits',
+              },
+              content: {
+                zh: '同步适配 Kernel `0.6.0-alpha.3` 全局主题 Token 与样式边界，完成首次 RC 公开导出收敛与 JSDoc 边界核验，冻结 0.1 公开面。',
+                en: 'Aligns with Kernel `0.6.0-alpha.3` theme tokens and style boundaries, passes the first-RC public API convergence and JSDoc audits, and freezes the 0.1 public surface.',
+              },
+            },
+          ],
+        },
         {
           version: 'beta.2',
           date: '2026-12-27',

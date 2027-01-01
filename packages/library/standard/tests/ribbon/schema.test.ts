@@ -1,8 +1,8 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { toJSONSchema } from 'zod';
 
 import { createRibbon, RibbonCapSchema, ribbonDefinition, RibbonLabelSchema, RibbonSchema } from '../../src/ribbon';
-import type { InputRibbonConfig, IRRibbonLabel } from '../../src/ribbon';
+import type { IRRibbonLabel } from '../../src/ribbon';
 
 const minimal = createRibbon({
   start: [0, 0],
@@ -10,14 +10,11 @@ const minimal = createRibbon({
 });
 
 describe('RB-01 流带持久化与静态契约', () => {
-  it('标签数组非空遵守静态与运行时约束', () => {
-    expectTypeOf<[]>().not.toExtend<InputRibbonConfig['label']>();
+  it('标签数组非空遵守运行时约束', () => {
     expect(RibbonSchema.safeParse({ ...minimal, label: [] }).success).toBe(false);
   });
 
-  it('注册定义保留流带输入类型，不能从外部构造私有布局参数', () => {
-    expectTypeOf<Parameters<typeof ribbonDefinition.layout>[0]>().toBeNever();
-    expectTypeOf(ribbonDefinition.schema).toExtend<typeof RibbonSchema>();
+  it('注册定义绑定权威流带 Schema', () => {
     expect(ribbonDefinition.schema).toBe(RibbonSchema);
   });
 

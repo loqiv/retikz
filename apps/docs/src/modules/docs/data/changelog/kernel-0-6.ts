@@ -27,6 +27,26 @@ export const kernelV06: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.3',
+          date: '2027-01-01',
+          summary: {
+            zh: '随 Kernel 0.6.0-alpha.3 同步版本',
+            en: 'Lockstep version bump with Kernel 0.6.0-alpha.3',
+          },
+          items: [
+            {
+              label: {
+                zh: '随 Kernel 组同步发布',
+                en: 'Lockstep release with Kernel group',
+              },
+              content: {
+                zh: '随 Kernel `0.6.0-alpha.3` 同步版本，无公开 API 变更。',
+                en: 'Lockstep version bump with Kernel `0.6.0-alpha.3` with no public API changes.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.2',
           date: '2026-12-31',
           summary: {
@@ -109,6 +129,26 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.3',
+          date: '2027-01-01',
+          summary: {
+            zh: 'curveMetrics.parameterAt 改用区间保护牛顿迭代提升弧长反解性能',
+            en: 'Optimize curveMetrics.parameterAt with bracketed Newton iteration',
+          },
+          items: [
+            {
+              label: {
+                zh: '优化 curveMetrics.parameterAt 弧长反解性能',
+                en: 'Optimize arc-length inversion in curveMetrics.parameterAt',
+              },
+              content: {
+                zh: '将弧长反解由纯二分升级为无闭包三次贝塞尔快路径与带区间保护的牛顿迭代（奇点或越界时自动退回二分），保持公开签名与单调/互逆语义不变。',
+                en: 'Upgrades arc-length inversion from pure bisection to a closure-free cubic fast-path with bracketed Newton iteration (falling back to bisection on singularities or out-of-bracket steps) while preserving public signatures and monotonicity.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.2',
           date: '2026-12-31',
@@ -222,6 +262,36 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.3',
+          date: '2027-01-01',
+          summary: {
+            zh: 'BREAKING：移除自定义 Path 扩展与 BoundaryLabelSchema，新增 NonZeroVector2Schema 并优化 Path 编译管线',
+            en: 'BREAKING: remove custom Path extensions and BoundaryLabelSchema; add NonZeroVector2Schema and optimize Path compilation',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：移除自定义 Path 扩展机制并收回 BoundaryLabelSchema',
+                en: 'BREAKING: remove custom Path extension system and retract BoundaryLabelSchema',
+              },
+              content: {
+                zh: '移除 `PathDefinition`、`definePath`、`kind` / `kindOptions`、`ProviderCapability.Path`、`BuiltinPath` 及 `BoundaryLabelSchema` 公开导出；`Path` 回归单一强类型 `IRPath` 并拍平 `compile/path` 为与 Node/Scope 同构的单层 `layout`/`emit` 契约。迁移：流带请改用 `@retikz/standard/ribbon` 独立 `Composite`。',
+                en: 'Removes `PathDefinition`, `definePath`, `kind`/`kindOptions`, `ProviderCapability.Path`, `BuiltinPath`, and `BoundaryLabelSchema`; simplifies `Path` to a single strongly typed `IRPath` with flattened `layout`/`emit` stages matching Node/Scope. Migration: use the standalone `@retikz/standard/ribbon` composite for ribbons.',
+              },
+            },
+            {
+              label: {
+                zh: '新增 NonZeroVector2Schema 并优化 Path 编译管线与桶边界',
+                en: 'Add NonZeroVector2Schema and optimize Path compilation pipeline',
+              },
+              content: {
+                zh: '公开导出 `NonZeroVector2Schema` 非零二维向量 Schema 供上层方向/切线契约复用；移除 `CompiledPathLayout` WeakMap 验真与逐点冻结，按需推进端点接触缩短并优化无步骤标签槽位分配。',
+                en: 'Exports `NonZeroVector2Schema` for non-zero 2D direction/tangent vectors; removes `CompiledPathLayout` WeakMap branding/per-point freezing, computes endpoint shortening on demand, and trims step-label allocations.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.2',
           date: '2026-12-31',
@@ -346,6 +416,26 @@ export const kernelV06: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.3',
+          date: '2027-01-01',
+          summary: {
+            zh: 'BREAKING：移除 CompileOptions.paths 自定义路径注册并适配扁平 Path 编译管线',
+            en: 'BREAKING: remove CompileOptions.paths custom path registry and align with flattened Path compilation',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：移除 CompileOptions.paths 与路径注册表接线',
+                en: 'BREAKING: remove CompileOptions.paths and custom path registry wiring',
+              },
+              content: {
+                zh: '同步 Core 移除自定义 Path 扩展机制，删除 `CompileOptions.paths` 并精简无步骤标签路径在 Reconciler 中的槽位分配。',
+                en: 'Drops `CompileOptions.paths` following Core custom-path removal and trims empty step-label slot allocations in Reconciler.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.2',
           date: '2026-12-31',
           summary: {
@@ -458,6 +548,26 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.3',
+          date: '2027-01-01',
+          summary: {
+            zh: '随 Kernel 0.6.0-alpha.3 同步版本',
+            en: 'Lockstep version bump with Kernel 0.6.0-alpha.3',
+          },
+          items: [
+            {
+              label: {
+                zh: '随 Kernel 组同步发布',
+                en: 'Lockstep release with Kernel group',
+              },
+              content: {
+                zh: '随 Kernel `0.6.0-alpha.3` 同步版本，无公开 API 变更。',
+                en: 'Lockstep version bump with Kernel `0.6.0-alpha.3` with no public API changes.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.2',
           date: '2026-12-31',
@@ -572,6 +682,26 @@ export const kernelV06: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.3',
+          date: '2027-01-01',
+          summary: {
+            zh: 'BREAKING：移除自定义 Path 扩展输入与 paths 编译选项透传',
+            en: 'BREAKING: remove custom Path extension input and paths compile option forwarding',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：收窄 InputPath 并移除 paths 扩展透传',
+                en: 'BREAKING: narrow InputPath and remove paths extension forwarding',
+              },
+              content: {
+                zh: '同步 Core 移除 `kind` / `kindOptions` 与 `paths` 注册选项，`path()` 与 `InputPath` 回归单一强类型路径契约。',
+                en: 'Removes `kind`/`kindOptions` and `paths` registration forwarding; `path()` and `InputPath` now follow the single strongly typed Path contract.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.2',
           date: '2026-12-31',
           summary: {
@@ -665,6 +795,26 @@ export const kernelV06: Release = {
       ],
       subVersions: [
         {
+          version: 'alpha.3',
+          date: '2027-01-01',
+          summary: {
+            zh: 'BREAKING：移除 Layout.extensions.paths 与 Path/Draw 的 kind/kindOptions 属性',
+            en: 'BREAKING: remove Layout.extensions.paths and kind/kindOptions props on Path/Draw',
+          },
+          items: [
+            {
+              label: {
+                zh: 'BREAKING：移除自定义 Path 扩展属性与宿主透传',
+                en: 'BREAKING: remove custom Path extension props and host forwarding',
+              },
+              content: {
+                zh: '移除 `<Layout extensions={{ paths }}>` 与 `<Path>`/`<Draw>` 的 `kind`/`kindOptions` 属性；流带请迁移至 `@retikz/standard-react/ribbon` 的 `<Ribbon>` 组件。',
+                en: 'Removes `<Layout extensions={{ paths }}>` and `kind`/`kindOptions` on `<Path>`/`<Draw>`. Migrate ribbons to `<Ribbon>` from `@retikz/standard-react/ribbon`.',
+              },
+            },
+          ],
+        },
+        {
           version: 'alpha.2',
           date: '2026-12-31',
           summary: {
@@ -757,6 +907,26 @@ export const kernelV06: Release = {
         },
       ],
       subVersions: [
+        {
+          version: 'alpha.3',
+          date: '2027-01-01',
+          summary: {
+            zh: '随 Kernel 0.6.0-alpha.3 同步版本',
+            en: 'Lockstep version bump with Kernel 0.6.0-alpha.3',
+          },
+          items: [
+            {
+              label: {
+                zh: '随 Kernel 组同步发布',
+                en: 'Lockstep release with Kernel group',
+              },
+              content: {
+                zh: '随 Kernel `0.6.0-alpha.3` 同步版本，无公开 API 变更。',
+                en: 'Lockstep version bump with Kernel `0.6.0-alpha.3` with no public API changes.',
+              },
+            },
+          ],
+        },
         {
           version: 'alpha.2',
           date: '2026-12-31',
