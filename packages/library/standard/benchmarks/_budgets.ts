@@ -18,6 +18,19 @@ export const resolveStandardBudget = (scenario: BenchmarkScenario): BenchmarkBud
     };
   }
 
+  if (id.includes('mount/ribbon-sankey/') || id.includes('mount/ribbon-chord/')) {
+    const small = count <= 8;
+    return {
+      kind: 'workload',
+      metric: 'p50',
+      warningMs: small ? 2 : 8,
+      errorMs: small ? 8 : 25,
+      rationale: small
+        ? '无标签解析路径流带（8 条）整场首次编译预留约八分之一帧，超过 8ms 需排查解析路径退化；不含绘制。'
+        : '无标签解析路径流带（64 条，典型桑基/和弦规模）整场首次编译预留半帧以内，超过 25ms 会拖慢交互；不含绘制。',
+    };
+  }
+
   const lightMount = id.includes('mount/circle/') || id.includes('mount/grid/');
   if (lightMount) {
     const small = count <= 8;
