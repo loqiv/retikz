@@ -95,20 +95,27 @@ export const placePathLabel = (
 const stepLabelOf = (step: CanonicalPathStep): CanonicalPathLabel | undefined =>
   'label' in step ? step.label : undefined;
 
+/** 空步骤标签槽位共享哨兵，避免无标签步骤重复分配空对象 */
+const EMPTY_LABEL_LAYOUT: PreparedPathLabelLayout = {};
+
+/** 路径标签布局上下文 */
+export type PathLabelLayoutContext = Readonly<{
+  round: (value: number) => number;
+  measureText: TextMeasurer;
+  lowerTex?: TexLowerer;
+  onWarn: (warning: CompileWarning) => void;
+  interruptions?: Array<PathInterruptionLabel>;
+  prepared?: PathLabelSlots<PreparedPathLabelLayout>;
+}>;
+
 /** 按当前声明计算标签测量与放置，几何记录不保存旧标签 */
 export const layoutPathLabels = (
   resolution: PathResolution,
   positions: PathPositionModel | undefined,
-  context: Readonly<{
-    round: (value: number) => number;
-    measureText: TextMeasurer;
-    lowerTex?: TexLowerer;
-    onWarn: (warning: CompileWarning) => void;
-  }>,
-  interruptions: Array<PathInterruptionLabel> | undefined,
-  prepared?: PathLabelSlots<PreparedPathLabelLayout>,
+  context: PathLabelLayoutContext,
 ): Required<PathLabelSlots<PreparedPathLabelLayout>> => {
   const { canonicalPath: path, irPath } = resolution;
+  const { interruptions, prepared } = context;
   const layoutLabel = (
     label: CanonicalPathLabel,
     cached: PreparedPathLabelLayout | undefined,
@@ -116,20 +123,29 @@ export const layoutPathLabels = (
     locate: () => { visual?: CurveSegmentSample; logical?: PathLabelSample },
   ): PreparedPathLabelLayout => {
     if (cached?.placement === null) return cached;
-    const located = cached?.placement === undefined ? locate() : undefined;
-    if (cached?.placement === undefined && located?.visual === undefined) return { ...cached, placement: null };
-    const measurement =
-      cached?.measurement ??
-      layoutTextBlock(label.text.lines, label.text, {
+    let placement = cached?.placement;
+    let measurement = cached?.measurement;
+    if (placement === undefined) {
+      const located = locate();
+      if (located.visual === undefined) return { ...cached, placement: null };
+      measurement ??= layoutTextBlock(label.text.lines, label.text, {
         measureText: context.measureText,
         lowerTex: context.lowerTex,
         font: label.text.font,
         warn: (code, message) => context.onWarn({ code, message, path: warningPath }),
       });
-    const placement = cached?.placement ?? {
-      ...placePathLabel(label, located!.visual!, measurement, context),
-      logicalSample: located?.logical,
-    };
+      placement = {
+        ...placePathLabel(label, located.visual, measurement, context),
+        logicalSample: located.logical,
+      };
+    } else {
+      measurement ??= layoutTextBlock(label.text.lines, label.text, {
+        measureText: context.measureText,
+        lowerTex: context.lowerTex,
+        font: label.text.font,
+        warn: (code, message) => context.onWarn({ code, message, path: warningPath }),
+      });
+    }
     // ⚡按步骤、宿主顺序收集已经定位的断线标签，避免 body 再遍历全部步骤
     if (interruptions !== undefined && label.interrupt && placement.logicalSample !== undefined) {
       interruptions.push({
@@ -140,16 +156,28 @@ export const layoutPathLabels = (
     }
     return { measurement, placement };
   };
+
+  let steps: Array<PreparedPathLabelLayout> | undefined;
+  for (let index = 0; index < path.children.length; index += 1) {
+    const label = stepLabelOf(path.children[index]);
+    if (label === undefined) continue;
+    if (steps === undefined) {
+      steps = new Array<PreparedPathLabelLayout>(path.children.length).fill(EMPTY_LABEL_LAYOUT);
+    }
+    steps[index] = layoutLabel(label, prepared?.steps?.[index], [...irPath, 'children', index, 'label'], () =>
+      positions === undefined
+        ? {}
+        : (samplePathPosition(positions, {
+            position: label.position,
+            mode: label.positionMode,
+            geometry: label.positionGeometry,
+            sourceStepIndex: index,
+          }) ?? {}),
+    );
+  }
+
   return {
-    steps: path.children.map((step, index) => {
-      const label = stepLabelOf(step);
-      if (label === undefined) return {};
-      return layoutLabel(label, prepared?.steps?.[index], [...irPath, 'children', index, 'label'], () =>
-        positions === undefined
-          ? {}
-          : (samplePathPosition(positions, label.position, label.positionMode, label.positionGeometry, index) ?? {}),
-      );
-    }),
+    steps: steps ?? [],
     host: (path.label ?? []).map((label, index) =>
       layoutLabel(
         label,
@@ -158,7 +186,11 @@ export const layoutPathLabels = (
         () =>
           positions === undefined
             ? {}
-            : (samplePathPosition(positions, label.position, label.positionMode, label.positionGeometry) ?? {}),
+            : (samplePathPosition(positions, {
+                position: label.position,
+                mode: label.positionMode,
+                geometry: label.positionGeometry,
+              }) ?? {}),
       ),
     ),
   };

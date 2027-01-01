@@ -33,11 +33,9 @@ export const lowerPathGeometry = (
   };
 
   // relative/relativeAccumulate target 已由 compile 目标绑定阶段绑定为当前 scope 的局部坐标
-  const steps = [...canonicalSteps];
-
   // 自包含 shape step（rectangle 自带 from/to 两对角、不依赖游标）单独成 path 合法；其余 step 至少需要起点和一段绘制
-  const soloSelfContained = steps.length === 1 && steps[0].kind === 'rectangle';
-  if (steps.length < 2 && !soloSelfContained) {
+  const soloSelfContained = canonicalSteps.length === 1 && canonicalSteps[0].kind === 'rectangle';
+  if (canonicalSteps.length < 2 && !soloSelfContained) {
     if (path.marks?.length)
       throw new RetikzCoreError(
         RetikzCoreErrorCode.Compile,
@@ -45,27 +43,26 @@ export const lowerPathGeometry = (
       );
     warn(
       BuiltinCompileWarningCode.PathTooShort,
-      `Path requires at least 2 steps (got ${steps.length}); the entire path is skipped`,
+      `Path requires at least 2 steps (got ${canonicalSteps.length}); the entire path is skipped`,
       ['children'],
     );
     return null;
   }
 
   const loweringContext: PathLoweringContext = { targetView, scopeChain, warn };
-  const cursor = new PathCursor(steps, loweringContext);
+  const cursor = new PathCursor(canonicalSteps, loweringContext);
 
-  const commandEmitter = new PathCommandEmitter(value => value);
+  const commandEmitter = new PathCommandEmitter();
   const { commands, provenance, stepIndexes, boundsPoints, endpointSource } = commandEmitter;
   const loweringState: PathLoweringState = { commandEmitter, cursor };
 
-  for (let i = 0; i < steps.length; i++) {
+  for (let i = 0; i < canonicalSteps.length; i++) {
     cursor.advance(i);
 
-    let step = steps[i];
     const originalStep = canonicalSteps[i];
-    commandEmitter.beginStep(i, step.kind);
+    commandEmitter.beginStep(i, originalStep.kind);
 
-    step = evaluatePathStep(step, originalStep, i, loweringContext, cursor);
+    let step = evaluatePathStep({ step: originalStep, originalStep, index: i }, loweringContext, cursor);
 
     // move 自身不绘制；其 to 仅供下个绘制段的 findPrev 引用
     // 显式 move 开启新游标，必须切断 penOverride 并保留子路径边界
@@ -85,7 +82,8 @@ export const lowerPathGeometry = (
 
     const previous = cursor.previous();
     const currentPen = cursor.getPenOverride();
-    if (!previous && currentPen === null) {
+    const currentReference = currentPen ?? previous?.anchor;
+    if (currentReference === undefined) {
       warn(
         BuiltinCompileWarningCode.PathTooShort,
         `Step '${step.kind}' requires a previous position; the entire path is skipped`,
@@ -98,7 +96,6 @@ export const lowerPathGeometry = (
       const targetReference = targetView.pointOfTarget(originalStep.to, scopeChain);
       if (!targetReference) return null;
 
-      const currentReference = currentPen ?? previous!.anchor;
       const projected: IRPosition =
         step.axis === 'horizontal'
           ? [targetReference[0], currentReference[1]]
@@ -147,7 +144,6 @@ export const lowerPathGeometry = (
       provenance,
       sourceStepIndexes: stepIndexes,
       radius: path.cornerRadius,
-      round: value => value,
     });
 
     // 仅在确实改写 commands 时切换输出数组，无圆角或未改写时直接共享原数组引用

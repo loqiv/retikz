@@ -42,7 +42,7 @@ export type PreparedPathLabelEmit = {
 
 /** 按源步骤与宿主声明分别排列，不按最终绘制顺序编号 */
 export type PathLabelSlots<TLabel> = {
-  /** 与 children 的步骤下标对应，非标签步骤使用空对象 */
+  /** 与 children 的步骤下标对应，非标签步骤共享空槽位；无步骤标签时为空数组 */
   steps?: Array<TLabel>;
   /** 与宿主 label 顺序对应 */
   host?: Array<TLabel>;

@@ -100,39 +100,61 @@ export const preparePathCompilation = (
     nextLayout.metrics = layout.metrics;
     nextLayout.positions = layout.positions;
   }
+  const EMPTY_LABEL_LAYOUT: PreparedPathLabelLayout = {};
+  const EMPTY_LABEL_EMIT: PreparedPathLabelEmit = {};
   const labelSlots = (
     kind: 'host' | 'steps',
-    before: Array<CanonicalPathLabel | undefined>,
-    after: Array<CanonicalPathLabel | undefined>,
+    before: ReadonlyArray<CanonicalPathLabel | undefined>,
+    after: ReadonlyArray<CanonicalPathLabel | undefined>,
   ) => {
-    const layouts: Array<PreparedPathLabelLayout> = [];
-    const emits: Array<PreparedPathLabelEmit> = [];
-    for (const [index, label] of after.entries()) {
+    let layouts: Array<PreparedPathLabelLayout> | undefined;
+    let emits: Array<PreparedPathLabelEmit> | undefined;
+    for (let index = 0; index < after.length; index += 1) {
+      const label = after[index];
+      if (label === undefined) continue;
       const prior = before[index];
+      if (prior === undefined) continue;
       const oldLayout = layout.labels?.[kind]?.[index];
       const oldEmit = emit.labels?.[kind]?.[index];
-      const nextLabelLayout: PreparedPathLabelLayout = {};
-      const nextLabelEmit: PreparedPathLabelEmit = {};
-      if (prior !== undefined && label !== undefined) {
-        const textEqual = isTextBlockEqual(prior.text, label.text);
-        if (textEqual) nextLabelLayout.measurement = oldLayout?.measurement;
-        if (textEqual && opacityEqual && prior.opacity === label.opacity) nextLabelEmit.content = oldEmit?.content;
-        if (geometryEqual && isJsonStructurallyEqual(prior, label)) {
-          nextLabelLayout.placement = oldLayout?.placement;
-          if (opacityEqual) nextLabelEmit.overall = oldEmit?.overall;
+      let nextLabelLayout: PreparedPathLabelLayout | undefined;
+      let nextLabelEmit: PreparedPathLabelEmit | undefined;
+      const textEqual = isTextBlockEqual(prior.text, label.text);
+      if (textEqual && oldLayout?.measurement !== undefined) {
+        nextLabelLayout = { measurement: oldLayout.measurement };
+      }
+      if (textEqual && opacityEqual && prior.opacity === label.opacity && oldEmit?.content !== undefined) {
+        nextLabelEmit = { content: oldEmit.content };
+      }
+      if (geometryEqual && isJsonStructurallyEqual(prior, label)) {
+        if (oldLayout?.placement !== undefined) {
+          nextLabelLayout = { ...nextLabelLayout, placement: oldLayout.placement };
+        }
+        if (opacityEqual && oldEmit?.overall !== undefined) {
+          nextLabelEmit = { ...nextLabelEmit, overall: oldEmit.overall };
         }
       }
-      if (nextLabelEmit.overall != null) primitives.push(nextLabelEmit.overall);
-      else if (nextLabelEmit.content !== undefined) primitives.push(...nextLabelEmit.content);
-      layouts.push(nextLabelLayout);
-      emits.push(nextLabelEmit);
+      if (nextLabelEmit?.overall != null) primitives.push(nextLabelEmit.overall);
+      else if (nextLabelEmit?.content !== undefined) primitives.push(...nextLabelEmit.content);
+      if (nextLabelLayout !== undefined) {
+        layouts ??= new Array<PreparedPathLabelLayout>(after.length).fill(EMPTY_LABEL_LAYOUT);
+        layouts[index] = nextLabelLayout;
+      }
+      if (nextLabelEmit !== undefined) {
+        emits ??= new Array<PreparedPathLabelEmit>(after.length).fill(EMPTY_LABEL_EMIT);
+        emits[index] = nextLabelEmit;
+      }
     }
-    return { layouts, emits };
+    return { layouts: layouts ?? [], emits: emits ?? [] };
   };
+  const hasStepLabels = (path: PathResolution) =>
+    path.canonicalPath.children.some(step => 'label' in step && step.label !== undefined);
   const stepLabels = (path: PathResolution) =>
     path.canonicalPath.children.map(step => ('label' in step ? step.label : undefined));
   const hosts = labelSlots('host', old.canonicalPath.label ?? [], current.canonicalPath.label ?? []);
-  const steps = labelSlots('steps', stepLabels(old), stepLabels(current));
+  const steps =
+    hasStepLabels(old) && hasStepLabels(current)
+      ? labelSlots('steps', stepLabels(old), stepLabels(current))
+      : { layouts: [], emits: [] };
   nextLayout.labels = { host: hosts.layouts, steps: steps.layouts };
   nextEmit.labels = { host: hosts.emits, steps: steps.emits };
   const oldMarks = old.canonicalPath.marks ?? [];

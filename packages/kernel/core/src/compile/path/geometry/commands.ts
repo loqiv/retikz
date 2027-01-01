@@ -3,7 +3,7 @@ import { pointAtArcAngle, pointAtEllipseArcAngle } from '@retikz/math';
 import type { PathCommand, CubicPathCommand, ArcPathCommand, EllipseArcPathCommand } from '../../../contract';
 import type { CanonicalPathStep } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
-import { isPointWithinTolerance } from '../target';
+import { isPointWithinTolerance } from './utils';
 
 /** 向路径追加三次贝塞尔曲线所需的控制点和终点 */
 type InputCubicCommandEmission = Pick<CubicPathCommand, 'control1' | 'control2' | 'to'> & {
@@ -23,9 +23,9 @@ type InputEllipseArcCommandEmission = Pick<
   'center' | 'radiusX' | 'radiusY' | 'startAngle' | 'endAngle'
 >;
 
-/** 累积路径命令并同步维护来源、当前端点和边界采样点的写入器 */
+/** 累积未舍入路径命令并同步维护来源、当前端点和边界采样点的写入器 */
 export class PathCommandEmitter {
-  /** 按写入顺序累积的场景命令；坐标与半径已应用 round */
+  /** 按写入顺序累积的未舍入场景命令 */
   readonly commands: Array<PathCommand> = [];
   /** 与 commands 同下标的源步骤种类 */
   readonly provenance: Array<string> = [];
@@ -40,8 +40,6 @@ export class PathCommandEmitter {
     /** 最近一次定位或绘制命令记录的自动连接面来源 */
     lastAutoBoundary: false,
   };
-  /** 舍入输出命令中的坐标和半径，角度及内部端点保持原值 */
-  private readonly round: (value: number) => number;
   /** 当前写入命令所属的源步骤种类 */
   private currentStepKind: CanonicalPathStep['kind'] = 'move';
   /** 当前写入命令所属的源步骤下标 */
@@ -52,11 +50,6 @@ export class PathCommandEmitter {
   private subPathStart: IRPosition | null = null;
   /** 显式 move 步骤要求下一绘制段强制开启新子路径，即使坐标与上一段终点重合 */
   private forceMove = false;
-
-  /** 创建使用指定数值精度的命令写入器 */
-  constructor(round: (value: number) => number) {
-    this.round = round;
-  }
 
   /** 设置后续追加命令的源步骤 */
   beginStep(sourceStepIndex: number, stepKind: CanonicalPathStep['kind']): void {
@@ -88,8 +81,7 @@ export class PathCommandEmitter {
   emitMove(p: IRPosition, sourceAutoBoundary = false): void {
     this.forceMove = false;
     this.noteEndpointSource(sourceAutoBoundary);
-    const rp = this.roundPoint(p);
-    this.commands.push({ kind: 'move', to: rp });
+    this.commands.push({ kind: 'move', to: p });
     this.provenance.push(this.currentStepKind);
     this.stepIndexes.push(this.currentStepIndex);
     this.boundsPoints.push(p);
@@ -100,8 +92,7 @@ export class PathCommandEmitter {
   /** 从当前端点向给定点追加直线 */
   emitLine(p: IRPosition, sourceAutoBoundary = false): void {
     this.noteEndpointSource(sourceAutoBoundary);
-    const rp = this.roundPoint(p);
-    this.commands.push({ kind: 'line', to: rp });
+    this.commands.push({ kind: 'line', to: p });
     this.provenance.push(this.currentStepKind);
     this.stepIndexes.push(this.currentStepIndex);
     this.boundsPoints.push(p);
@@ -119,12 +110,10 @@ export class PathCommandEmitter {
   /** 追加二次贝塞尔曲线并记录控制点与终点 */
   emitQuad(control: IRPosition, p: IRPosition, sourceAutoBoundary = false): void {
     this.noteEndpointSource(sourceAutoBoundary);
-    const rc = this.roundPoint(control);
-    const rp = this.roundPoint(p);
     this.commands.push({
       kind: 'quad',
-      control: rc,
-      to: rp,
+      control,
+      to: p,
     });
     this.provenance.push(this.currentStepKind);
     this.stepIndexes.push(this.currentStepIndex);
@@ -136,14 +125,11 @@ export class PathCommandEmitter {
   /** 追加三次贝塞尔曲线并记录两控制点与终点 */
   emitCubic({ control1, control2, to, sourceAutoBoundary = false }: InputCubicCommandEmission): void {
     this.noteEndpointSource(sourceAutoBoundary);
-    const rc1 = this.roundPoint(control1);
-    const rc2 = this.roundPoint(control2);
-    const rp = this.roundPoint(to);
     this.commands.push({
       kind: 'cubic',
-      control1: rc1,
-      control2: rc2,
-      to: rp,
+      control1,
+      control2,
+      to,
     });
     this.provenance.push(this.currentStepKind);
     this.stepIndexes.push(this.currentStepIndex);
@@ -156,11 +142,10 @@ export class PathCommandEmitter {
   /** 追加圆弧并把终止角对应点设为当前端点 */
   emitArc({ center, radius, startAngle, endAngle }: InputArcCommandEmission): void {
     this.noteEndpointSource(false);
-    const rc = this.roundPoint(center);
     this.commands.push({
       kind: 'arc',
-      center: rc,
-      radius: this.round(radius),
+      center,
+      radius,
       startAngle,
       endAngle,
     });
@@ -174,12 +159,11 @@ export class PathCommandEmitter {
   /** 追加椭圆弧并把终止参数角对应点设为当前端点 */
   emitEllipseArc({ center, radiusX, radiusY, startAngle, endAngle }: InputEllipseArcCommandEmission): void {
     this.noteEndpointSource(false);
-    const rc = this.roundPoint(center);
     this.commands.push({
       kind: 'ellipseArc',
-      center: rc,
-      radiusX: this.round(radiusX),
-      radiusY: this.round(radiusY),
+      center,
+      radiusX,
+      radiusY,
       startAngle,
       endAngle,
     });
@@ -194,11 +178,6 @@ export class PathCommandEmitter {
   startSegment(p: IRPosition, sourceAutoBoundary = false): void {
     if (!this.forceMove && isPointWithinTolerance(p, this.lastEnd)) return;
     this.emitMove(p, sourceAutoBoundary);
-  }
-
-  /** ⚡返回由命令独占的舍入坐标，不再复制同一元组 */
-  private roundPoint(point: IRPosition): IRPosition {
-    return [this.round(point[0]), this.round(point[1])];
   }
 
   /** 同步首末端点的自动连接面来源 */

@@ -93,7 +93,7 @@ description: 深入 Coordinate、Node、Path、Scope 四类基础元素如何沿
 
 ## Path 阶段复用
 
-路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={180}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={69}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
+路径执行器 <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={202}>`executeWeavePath`</ApiSourceLink> 与 <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={69}>`preparePathCompilation`</ApiSourceLink> 同样沿三层漏斗逐级短路，只是求值推迟到所有命名目标就绪后的 `output` 阶段。下图展示 Path 的整条复用主链：
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 

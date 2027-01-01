@@ -93,7 +93,7 @@ The table below summarizes each reusable slice in `PreparedNodeCompilation`:
 
 ## Path Stage Reuse
 
-Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={180}>`executeWeavePath`</ApiSourceLink> and <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={69}>`preparePathCompilation`</ApiSourceLink> follow the same three-layer funnel, with evaluation deferred to the `output` phase after all named targets are ready. The flow diagram below traces Path's full reuse pipeline:
+Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={202}>`executeWeavePath`</ApiSourceLink> and <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={69}>`preparePathCompilation`</ApiSourceLink> follow the same three-layer funnel, with evaluation deferred to the `output` phase after all named targets are ready. The flow diagram below traces Path's full reuse pipeline:
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 

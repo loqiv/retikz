@@ -108,10 +108,12 @@ export const emitLocalMarkVisual = (
       for (const value of [primitive.fill, primitive.stroke])
         if (typeof value === 'object' && value.kind === 'resourceRef') ids.add(value.id);
   };
+  // 一次性索引当前局部注册表，避免闭包遍历时按单个 ID 反复全量扫描
+  const resourceById = new Map(local.getResources().map(resource => [resource.id, resource]));
   // Set 迭代会继续访问本轮追加的依赖，最终按原登记顺序提取闭包
   for (const id of ids) {
-    const resource = local.getResources(new Set([id]))[0];
-    if ('tile' in resource) resource.tile.motif.forEach(collect);
+    const resource = resourceById.get(id);
+    if (resource !== undefined && 'tile' in resource) resource.tile.motif.forEach(collect);
   }
   return { content, references, resources: local.getResources(ids) };
 };
@@ -183,13 +185,17 @@ const remapMarkPrimitive = (
 export const bindMarkVisual = (
   visual: MarkVisual,
   resolution: CanonicalPathMark,
-  round: (value: number) => number,
-  registerPaint: RegisterPaint,
-  owner: { label: string },
+  context: Readonly<{
+    round: (value: number) => number;
+    registerPaint: RegisterPaint;
+    label: string;
+  }>,
 ): Array<ScenePrimitive> => {
   const { mark } = resolution;
   const { content, references, resources } = visual;
   if (!references.length) return content;
+  const { round, registerPaint, label } = context;
+  const owner = { label };
   const adopt = findCanonicalImporter(registerPaint, round);
   if (adopt) {
     for (const resource of resources) adopt(resource);

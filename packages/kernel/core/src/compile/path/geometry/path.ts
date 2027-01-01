@@ -106,7 +106,7 @@ export const roundPoint = (point: IRPosition, round: (value: number) => number):
 ];
 
 /** 将绘制命令转换为数学曲线段 */
-const curveSegmentOfOccurrence = ({ command, from, to }: PathCommandGeometry): CurveSegment => {
+export const curveSegmentOfCommand = ({ command, from, to }: PathCommandGeometry): CurveSegment => {
   if (command.kind === 'line' || command.kind === 'close') {
     return { kind: 'line', from, to };
   }
@@ -116,12 +116,13 @@ const curveSegmentOfOccurrence = ({ command, from, to }: PathCommandGeometry): C
   throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Cannot map a non-drawable path command to a curve.');
 };
 
-/** 按绘制命令的局部参数采样位置与切线 */
-export const samplePathOccurrence = (occurrence: PathCommandOccurrence, parameter: number): CurveSegmentSample => {
-  const segment = occurrence.metrics.segment;
+/** 按曲线段的局部参数采样位置与切线，贝塞尔零速奇点回退高阶导数方向 */
+export const sampleCurveSegment = (segment: CurveSegment, parameter: number): CurveSegmentSample => {
   const t = clampUnit(parameter);
   const sample = curve.sampleAt(segment, t);
   if (segment.kind !== 'quadraticBezier' && segment.kind !== 'cubicBezier') return sample;
+  // ⚡curve.sampleAt 仅在导数退化时回退为 [1, 0]，其余非水平切线无需重复求导
+  if (sample.tangent[0] !== 1 || sample.tangent[1] !== 0) return sample;
 
   const inverse = 1 - t;
   const derivative = (axis: 0 | 1): number =>
@@ -155,6 +156,10 @@ export const samplePathOccurrence = (occurrence: PathCommandOccurrence, paramete
   const magnitude = Math.hypot(dx, dy);
   return magnitude === 0 ? sample : { point: sample.point, tangent: [dx / magnitude, dy / magnitude] };
 };
+
+/** 按绘制命令的局部参数采样位置与切线 */
+export const samplePathOccurrence = (occurrence: PathCommandOccurrence, parameter: number): CurveSegmentSample =>
+  sampleCurveSegment(occurrence.metrics.segment, parameter);
 
 /** 根据最终命令及其源步骤下标建立路径度量 */
 export const buildPathMetrics = (
@@ -191,7 +196,7 @@ export const buildPathMetrics = (
       }
       case 'arc':
       case 'ellipseArc': {
-        const arcSegment = curveSegmentOfOccurrence({ command, from: cursor, to: cursor });
+        const arcSegment = curveSegmentOfCommand({ command, from: cursor, to: cursor });
         from = curve.sampleAt(arcSegment, 0).point;
         to = curve.sampleAt(arcSegment, 1).point;
         break;
@@ -212,7 +217,7 @@ export const buildPathMetrics = (
       subPathLogicalStart: subPaths[subPathIndex].logicalStart,
       subPathLogicalEnd: 0,
     };
-    const metrics = curveMetrics.prepare(curveSegmentOfOccurrence(rawOccurrence));
+    const metrics = curveMetrics.prepare(curveSegmentOfCommand(rawOccurrence));
     if (metrics === null)
       throw new RetikzCoreError(RetikzCoreErrorCode.Compile, 'Path curve measurement did not converge.');
     const length = metrics.length;
@@ -239,14 +244,8 @@ export const buildPathMetrics = (
 
 /** 沿断线前的整条逻辑路径采样宿主标签 */
 const samplePathMetrics = (geometry: PathMetrics, position: number): PathLabelSample | undefined => {
-  const { occurrences } = geometry;
-  if (occurrences.length === 0) return undefined;
-
-  const totalLength = occurrences.reduce(
-    (length, occurrence) => length + occurrence.logicalEnd - occurrence.logicalStart,
-    0,
-  );
-  if (!Number.isFinite(totalLength) || totalLength <= DISTANCE_EPSILON) return undefined;
+  const { occurrences, totalLength } = geometry;
+  if (occurrences.length === 0 || !Number.isFinite(totalLength) || totalLength <= DISTANCE_EPSILON) return undefined;
 
   const lastDrawableIndex = occurrences.findLastIndex(
     occurrence => occurrence.logicalEnd - occurrence.logicalStart > DISTANCE_EPSILON,
@@ -275,16 +274,16 @@ const samplePathMetrics = (geometry: PathMetrics, position: number): PathLabelSa
   return undefined;
 };
 
-/** 保留原曲线形状，输出给定参数区间的命令 */
-export const sliceOccurrenceCommand = (
-  occurrence: PathCommandOccurrence,
+/** 保留原曲线形状，输出给定曲线段在参数区间的命令 */
+export const sliceCurveSegmentCommand = (
+  sourceSegment: CurveSegment,
   fromParameter: number,
   toParameter: number,
   round: (value: number) => number,
 ): PathCommand => {
   const start = clampUnit(fromParameter);
   const end = clampUnit(toParameter);
-  const segment = curve.slice(occurrence.metrics.segment, start, end);
+  const segment = curve.slice(sourceSegment, start, end);
 
   switch (segment.kind) {
     case 'line': {
@@ -334,6 +333,14 @@ export const sliceOccurrenceCommand = (
   }
 };
 
+/** 保留原曲线形状，输出给定参数区间的命令 */
+export const sliceOccurrenceCommand = (
+  occurrence: PathCommandOccurrence,
+  fromParameter: number,
+  toParameter: number,
+  round: (value: number) => number,
+): PathCommand => sliceCurveSegmentCommand(occurrence.metrics.segment, fromParameter, toParameter, round);
+
 /**
  * 按绘制段均分参数采样参考路径，圆角路径按最终几何弧长采样
  * @param commands 参考路径命令
@@ -356,7 +363,6 @@ export const samplePathRoute = (
       provenance: commands.map(command => command.kind),
       sourceStepIndexes,
       radius: cornerRadius,
-      round: coordinate => coordinate,
     });
     return samplePathMetrics(buildPathMetrics(rounded.commands, rounded.sourceStepIndexes), t)?.sample;
   }

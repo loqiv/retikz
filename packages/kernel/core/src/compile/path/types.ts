@@ -9,6 +9,7 @@ import type { ClipRegistry, RegisterPaint } from '../resource';
 import type { TexLowerer } from '../text';
 import type {
   LoweredPathBody,
+  MeasuredPathMark,
   PathArrowSlots,
   PreparedPathArrowEmit,
   PreparedPathMarkEmit,
@@ -68,13 +69,18 @@ export type PathLayoutContext = Omit<PathCompileContext, 'registerPaint' | 'regi
 /** 路径绘制只消费舍入和资源登记能力 */
 export type PathEmitContext = Pick<PathCompileContext, 'round' | 'registerPaint' | 'registerClipPath'>;
 
-declare const PATH_LAYOUT_BRAND: unique symbol;
-
-/** 经私有 WeakMap 验真的完整路径布局，宿主变换随布局一起冻结 */
+/** 完整路径布局，保留绘制阶段消费的局部布局产物与宿主变换 */
 export type CompiledPathLayout = Readonly<{
-  readonly [PATH_LAYOUT_BRAND]?: never;
   /** 已应用宿主变换后的全部占位点 */
   boundsPoints: ReadonlyArray<IRPosition>;
+  /** 步骤与宿主标签布局 */
+  labels: Required<PathLabelSlots<PreparedPathLabelLayout>>;
+  /** 已定位并测量的沿线标记 */
+  marks: ReadonlyArray<MeasuredPathMark>;
+  /** 断线与箭头截短后的可见主线 */
+  body: LoweredPathBody;
+  /** 宿主路径整体旋转与缩放变换 */
+  transforms: ReadonlyArray<Readonly<Transform>>;
 }>;
 
 /** 调用方确认有效的路径布局原子产物 */

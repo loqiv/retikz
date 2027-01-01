@@ -18,17 +18,26 @@ import type {
 /** 局部标签内容的原点坐标 */
 const LOCAL_LABEL_ORIGIN: Position = [0, 0];
 
+/** 空步骤标签绘制槽位共享哨兵 */
+const EMPTY_LABEL_EMIT: PreparedPathLabelEmit = {};
+
 const identityRound = (value: number): number => value;
+
+/** 标签局部内容发射上下文 */
+type PathLabelContentEmitContext = Readonly<{
+  hostOpacity: number | undefined;
+  registerClipPath?: ClipRegistry['registerPath'];
+  round: (value: number) => number;
+}>;
 
 /** 在原点产生可复用的文本和公式内容，保留未舍入坐标；局部裁区按当前精度登记 */
 const emitPathLabelContent = (
   canon: CanonicalPathLabel,
   block: CompiledTextBlockLayout,
-  hostOpacity: number | undefined,
-  registerClipPath?: ClipRegistry['registerPath'],
-  round: (value: number) => number = identityRound,
-): PathLabelContent =>
-  emitTextBlock(
+  context: PathLabelContentEmitContext,
+): PathLabelContent => {
+  const { hostOpacity, registerClipPath, round } = context;
+  return emitTextBlock(
     block,
     {
       lines: canon.text.lines,
@@ -52,6 +61,7 @@ const emitPathLabelContent = (
               }),
     },
   );
+};
 
 /** 将单个局部文本或公式图元平移并按场景精度舍入 */
 const placePathLabelItem = (
@@ -116,35 +126,45 @@ const placePathLabelContent = (
 export const emitPathLabels = (
   resolution: PathResolution,
   layouts: Required<PathLabelSlots<PreparedPathLabelLayout>>,
-  context: Readonly<{ round: (value: number) => number; registerClipPath?: ClipRegistry['registerPath'] }>,
-  prepared?: PathLabelSlots<PreparedPathLabelEmit>,
+  context: Readonly<{
+    round: (value: number) => number;
+    registerClipPath?: ClipRegistry['registerPath'];
+    prepared?: PathLabelSlots<PreparedPathLabelEmit>;
+  }>,
 ) => {
+  const { round, registerClipPath, prepared } = context;
   const slots: Required<PathLabelSlots<PreparedPathLabelEmit>> = {
-    steps: layouts.steps.map(() => ({})),
-    host: layouts.host.map(() => ({})),
+    steps:
+      layouts.steps.length === 0 ? [] : new Array<PreparedPathLabelEmit>(layouts.steps.length).fill(EMPTY_LABEL_EMIT),
+    host: layouts.host.length === 0 ? [] : new Array<PreparedPathLabelEmit>(layouts.host.length).fill(EMPTY_LABEL_EMIT),
   };
   const primitives: Array<ScenePrimitive> = [];
+  const contentContext: PathLabelContentEmitContext = {
+    hostOpacity: resolution.canonicalPath.opacity,
+    registerClipPath,
+    round,
+  };
   visitPathLabels(resolution, layouts, (label, layout, kind, index) => {
     const cached = prepared?.[kind]?.[index];
     if (layout?.placement === undefined || layout.placement === null) {
       slots[kind][index] = { ...cached, overall: null };
       return;
     }
+    if (cached?.overall !== undefined) {
+      slots[kind][index] = cached;
+      if (cached.overall !== null) primitives.push(cached.overall);
+      return;
+    }
     const content =
       cached?.content ??
-      (cached?.overall === undefined
-        ? emitPathLabelContent(
-            label,
-            layout.measurement!,
-            resolution.canonicalPath.opacity,
-            context.registerClipPath,
-            context.round,
-          )
-        : undefined);
-    const overall =
-      cached?.overall !== undefined ? cached.overall : placePathLabelContent(content!, layout.placement, context.round);
-    slots[kind][index] = { ...cached, ...(content === undefined ? {} : { content }), overall };
-    if (overall !== null) primitives.push(overall);
+      (layout.measurement === undefined ? undefined : emitPathLabelContent(label, layout.measurement, contentContext));
+    if (content === undefined) {
+      slots[kind][index] = { ...cached, overall: null };
+      return;
+    }
+    const overall = placePathLabelContent(content, layout.placement, round);
+    slots[kind][index] = { ...cached, content, overall };
+    primitives.push(overall);
   });
   return { slots, primitives };
 };

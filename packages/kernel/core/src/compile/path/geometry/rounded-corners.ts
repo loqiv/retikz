@@ -18,21 +18,21 @@ export type PathCornerSpan = {
   commandRange: NumericRange;
 };
 
-/** 将 `ContourCommand` 转为 `PathCommand`，坐标与半径统一走 Scene 精度舍入以保证超大半径夹紧一致 */
-const contourToPathCommand = (command: ContourCommand, round: (value: number) => number): PathCommand => {
+/** 将 `ContourCommand` 转为未舍入 `PathCommand` */
+const contourToPathCommand = (command: ContourCommand): PathCommand => {
   switch (command.kind) {
     case 'move':
-      return { kind: 'move', to: [round(command.to[0]), round(command.to[1])] };
+      return { kind: 'move', to: command.to };
     case 'line':
-      return { kind: 'line', to: [round(command.to[0]), round(command.to[1])] };
+      return { kind: 'line', to: command.to };
     case 'close':
       return { kind: 'close' };
   }
 
   const arc: PathCommand = {
     kind: 'arc',
-    center: [round(command.center[0]), round(command.center[1])],
-    radius: round(command.radius),
+    center: command.center,
+    radius: command.radius,
     startAngle: command.startAngleDeg,
     endAngle: command.endAngleDeg,
   };
@@ -63,8 +63,6 @@ type InputRoundedCorners = {
   sourceStepIndexes: Array<number>;
   /** 连接处的圆角半径 */
   radius: number;
-  /** 统一新增几何数值精度的函数 */
-  round: (n: number) => number;
 };
 
 /** 圆角改写后的 command 与其 source step 映射 */
@@ -108,8 +106,6 @@ const appendRoundedCommands = (target: RoundedCommandsResult, source: RoundedRun
           Math.min(1, ((point[0] - segment.from[0]) * dx + (point[1] - segment.from[1]) * dy) / squareLength),
         );
   };
-  const lineCommands = rounded.filter(command => command.kind === 'line');
-
   for (const command of rounded) {
     if (command.kind === 'move') {
       output.push(command);
@@ -140,7 +136,7 @@ const appendRoundedCommands = (target: RoundedCommandsResult, source: RoundedRun
         outputSpans.push([
           {
             sourceCommandIndex: sourceCommandIndexes[lineIndex],
-            sourceRange: [parameter(lineIndex, lineCommands[lineIndex].to), 1],
+            sourceRange: [parameter(lineIndex, cursor), 1],
             commandRange: [0, 0.5],
           },
           {
@@ -178,7 +174,6 @@ export const applyRoundedCorners = ({
   provenance,
   sourceStepIndexes,
   radius,
-  round,
 }: InputRoundedCorners): RoundedCommandsResult => {
   // 收集连续直线命令段；move 或非直线命令会打断连续段
   const out: Array<PathCommand> = [];
@@ -218,13 +213,10 @@ export const applyRoundedCorners = ({
     const lineEnds: Array<Position> = [];
     const commandStart = index;
 
-    while (
-      index < commands.length &&
-      commands[index].kind === 'line' &&
-      (provenance[index] === 'line' || provenance[index] === 'axis-line')
-    ) {
-      const lineCommand = commands[index] as { kind: 'line'; to: Position };
-      lineEnds.push(lineCommand.to);
+    while (index < commands.length) {
+      const current = commands[index];
+      if (current.kind !== 'line' || (provenance[index] !== 'line' && provenance[index] !== 'axis-line')) break;
+      lineEnds.push(current.to);
       index++;
     }
 
@@ -259,7 +251,7 @@ export const applyRoundedCorners = ({
         spans.pop();
         const indexes = Array.from({ length: segments.length }, (_, offset) => commandStart + offset);
         appendRoundedCommands(target, {
-          rounded: rounded.map(item => contourToPathCommand(item, round)),
+          rounded: rounded.map(contourToPathCommand),
           lineStepIndexes: indexes.map(itemIndex => sourceStepIndexes[itemIndex]),
           sourceCommandIndexes: indexes,
           segments,
@@ -268,11 +260,10 @@ export const applyRoundedCorners = ({
         index = closeIndex + 1;
         // 闭合圆角轮廓的 move 起点可能已沿首边移动；若紧随非 move 续绘命令，需显式恢复原闭合笔位
         if (index < commands.length && commands[index].kind !== 'move') {
-          const roundedStart: Position = [round(start[0]), round(start[1])];
-          out.push({ kind: 'move', to: roundedStart });
+          out.push({ kind: 'move', to: start });
           outStepIndexes.push(sourceStepIndexes[closeIndex] ?? -1);
           spans.push([]);
-          subPathStart = roundedStart;
+          subPathStart = start;
         }
         continue;
       }
@@ -284,7 +275,7 @@ export const applyRoundedCorners = ({
       const fillets = filletContour(segments, radius, false);
       const rounded = contourCommands(segments, radius, fillets, false);
       appendRoundedCommands(target, {
-        rounded: rounded.filter(item => item.kind !== 'move').map(item => contourToPathCommand(item, round)),
+        rounded: rounded.filter(item => item.kind !== 'move').map(contourToPathCommand),
         lineStepIndexes: sourceStepIndexes.slice(commandStart, commandEnd),
         sourceCommandIndexes: Array.from({ length: segments.length }, (_, offset) => commandStart + offset),
         segments,

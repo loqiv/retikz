@@ -157,14 +157,20 @@ const locateSpan = (spans: ReadonlyArray<PathPositionSpan>, position: number, mo
   return { span, parameter };
 };
 
+/** 路径沿线定位查询参数 */
+export type PathPositionQuery = Readonly<{
+  position: number;
+  mode: PathPositionMode;
+  geometry: PathPositionGeometry;
+  sourceStepIndex?: number;
+}>;
+
 /** 共用标签和标记的双模式查询；original 已被圆角移除时不返回断线位置 */
 export const samplePathPosition = (
   model: PathPositionModel,
-  position: number,
-  mode: PathPositionMode,
-  geometry: PathPositionGeometry,
-  sourceStepIndex?: number,
+  query: PathPositionQuery,
 ): { visual: CurveSegmentSample; logical?: PathLabelSample } | undefined => {
+  const { position, mode, geometry, sourceStepIndex } = query;
   // 圆角 step 必须先定位原始段，再映射；闭合接缝不能改变原始参数起点
   const useOriginal = geometry === PathPositionGeometry.Original || mode === PathPositionMode.Step;
   const spans =

@@ -164,6 +164,17 @@ export const resolvePathContextualColors = (path: IRPath, context: PathContextua
             return resolvePathLabelColors(label, resolveLabelMaster(label, labelPath), theme, labelPath);
           })();
 
+  const stepColorContext: StepLabelColorContext = { resolveLabelMaster, theme, irPath };
+  let resolvedChildren: Array<StepColorSource> | undefined;
+  for (let index = 0; index < children.length; index += 1) {
+    const step = children[index];
+    const resolved = resolveStepLabelColors(step, index, stepColorContext);
+    if (resolved !== step && resolvedChildren === undefined) {
+      resolvedChildren = children.slice(0, index) as Array<StepColorSource>;
+    }
+    resolvedChildren?.push(resolved);
+  }
+
   return {
     ...source,
     ...(arrow === undefined
@@ -212,7 +223,7 @@ export const resolvePathContextualColors = (path: IRPath, context: PathContextua
             }),
           }),
     },
-    children: children.map((step, index) => resolveStepLabelColors(step, index, { resolveLabelMaster, theme, irPath })),
+    children: resolvedChildren ?? (children as Array<StepColorSource>),
     ...(resolvedHostLabel === undefined ? {} : { label: resolvedHostLabel }),
     ...(marks === undefined
       ? {}

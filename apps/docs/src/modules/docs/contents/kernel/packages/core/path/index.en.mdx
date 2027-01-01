@@ -7,7 +7,7 @@ description: 'Trace Path end-to-end across Core resolution and compilation: styl
 
 ## Data layers and conversion pipeline
 
-A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={95}>`IRPath`</ApiSourceLink>, decoration-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={331}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={182}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={125}>`CompiledPath`</ApiSourceLink> containing target bindings, layout slices, and emit slices:
+A path moves through three data structures inside Core: authored <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={95}>`IRPath`</ApiSourceLink>, decoration-bound <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={331}>`PathResolution`</ApiSourceLink> (holding <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={182}>`CanonicalPath`</ApiSourceLink>), and final <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={131}>`CompiledPath`</ApiSourceLink> containing target bindings, layout slices, and emit slices:
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="Authored path steps, decorations & style shorthands">
@@ -72,13 +72,13 @@ By responsibility, Path properties fall into six groups:
 | **Participation**  | `paintOnly`, `pointerEvents`                  | Independently suppress bounds/layout contribution or pointer targeting; attached on output assembly                                         |
 | **External data**  | `meta`                                        | Carries custom JSON metadata attached to the path; does not affect geometry or decorations and passes through unchanged to Scene primitives |
 
-`resolvePath` merges styles and binds arrow and mark providers. The compiler runs `layoutPath` to bind targets, compute local geometry and decorations, and freeze transforms, then runs `emitPath` to emit primitives with uniform output wrapping.
+`resolvePath` merges styles and binds arrow and mark providers. The compiler runs `layoutPath` to bind targets and compute local geometry, decorations, and host transforms, then runs `emitPath` to emit primitives with uniform output wrapping.
 
 <ComponentPreview files="path-flow" mode="simple" type="flow" />
 
 ## Resolution: policy assertions, canonicalization, and decoration binding
 
-Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={245}>`resolvePath`</ApiSourceLink> executes a three-stage dependency chain: mix style/decoration colors and assert policies upfront, normalize steps and paints, and bind endpoint arrow and along-path mark providers:
+Beyond shared style inheritance and theme color mixing covered in [Contract / Declaration Resolution](/kernel/packages/core/resolution), <ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={274}>`resolvePath`</ApiSourceLink> executes a three-stage dependency chain: mix style/decoration colors and assert policies upfront, normalize steps and paints, and bind endpoint arrow and along-path mark providers:
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
@@ -94,7 +94,7 @@ The concrete inputs and <ApiSourceLink label="PathResolveContext" path="packages
 
 ## Compilation: target binding, two-stage compilation, and slice skipping
 
-Path compilation exposes public sibling entries <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={59}>`layoutPath`</ApiSourceLink> and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>. When callers only need geometry and allocation, `layoutPath` runs without `registerPaint` or `registerClipPath`, binds targets, lowers geometry/decorations/body splits, and freezes host `rotate`/`scale` transforms and `boundsPoints`. For final drawing, callers pass that result as `prepared` to `compilePath`, which orchestrates `layoutPath` and the internal emission stage <ApiSourceLink label="emitPath" path="packages/kernel/core/src/compile/path/emit.ts" startLine={19}>`emitPath`</ApiSourceLink> to emit the three primitive lanes and wrap primitives with identity, transforms, and metadata.
+Path compilation exposes public sibling entries <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={36}>`layoutPath`</ApiSourceLink> and <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>. When callers only need geometry and allocation, `layoutPath` runs without `registerPaint` or `registerClipPath`, binds targets, lowers geometry/decorations/body splits, and computes host `rotate`/`scale` transforms and `boundsPoints`. For final drawing, callers pass that result as `prepared` to `compilePath`, which orchestrates `layoutPath` and the internal emission stage <ApiSourceLink label="emitPath" path="packages/kernel/core/src/compile/path/emit.ts" startLine={18}>`emitPath`</ApiSourceLink> to emit the three primitive lanes and wrap primitives with identity, transforms, and metadata.
 
 <ComponentPreview files="path-compile-flow" mode="simple" type="flow" />
 
@@ -106,14 +106,14 @@ Path compilation exposes public sibling entries <ApiSourceLink label="layoutPath
 
 `layoutPath` enforces strict consistency on `prepared` and throws a contract violation otherwise:
 
-- A supplied `layout.overall` (including `null`) requires `targetMap` (an empty `Map` is valid), and any non-null `layout.overall` must pass object-identity verification against a private `WeakMap` (internal layout data and frozen transforms are kept off the public layout object so cloning descriptors cannot forge a layout, and transforms are cloned before emission to keep the cache isolated);
+- A supplied `layout.overall` (including `null`) requires `targetMap` (an empty `Map` is valid); `CompiledPathLayout` directly holds `boundsPoints`, label/mark/body layouts, and host transforms (cloned before emission to keep the cache isolated);
 - A supplied `emit.overall` (including `null`) requires `layout.overall` with matching nullability, forbidding layout reconstruction from old drawing output.
 
 <ComponentPreview files="path-prepared-flow" mode="simple" type="flow" />
 
 ### `bindPathTargets`: `PropertyPath` indexing and deferred cursor expansion
 
-Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={161}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/target/types.ts" startLine={53}>`BoundPathResolution`</ApiSourceLink>:
+Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={197}>`bindPathTargets`</ApiSourceLink> resolves the seven forms of <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> into <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/target/types.ts" startLine={53}>`BoundPathResolution`</ApiSourceLink>:
 
 <ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
 
@@ -122,13 +122,13 @@ Function <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/c
 
 ## Layout and emission pipeline: `layoutPath` and `emitPath`
 
-During layout, **`layoutPath`** handles target binding, geometry lowering, lazy arc-length metrics, decorations, body splitting, and transform freezing; during emission, **`emitPath`** runs the three primitive lanes followed by `wrapPathPrimitiveOutput`, each supporting either `overall` short-circuiting or per-slice reuse. A `null` `layout.overall` is a computed empty result, not a cache miss. Reconciler handles forward references and cross-update invalidation:
+During layout, **`layoutPath`** handles target binding, geometry lowering, lazy arc-length metrics, decorations, body splitting, and transform projection; during emission, **`emitPath`** runs the three primitive lanes followed by `wrapPathPrimitiveOutput`, each supporting either `overall` short-circuiting or per-slice reuse. A `null` `layout.overall` is a computed empty result, not a cache miss. Reconciler handles forward references and cross-update invalidation:
 
 <ComponentPreview files="path-stroke-flow" mode="simple" type="flow" />
 
 ### Geometry lowering, dual command buffers, and lazy metrics
 
-In the first half of <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={59}>`layoutPath`</ApiSourceLink>, Core materializes geometry and lazily builds arc-length models:
+In the first half of <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={36}>`layoutPath`</ApiSourceLink>, Core materializes geometry and lazily builds arc-length models:
 
 <ComponentPreview files="path-stroke-geometry" mode="simple" type="flow" />
 
@@ -144,8 +144,8 @@ Decoration layout and emission preserve geometric precision while avoiding redun
 
 - **Arrow protected zones and visible body splitting**: After computing how far start/end arrowheads pull back the stem, Core reserves a small protected zone at each end so label gaps never cut into arrowheads. Pullbacks and label gaps are then merged to slice out visible curve segments without distorting geometry (scaling arrows down on short paths and omitting them at zero length).
 - **Body cache hits also skip arrows and style setup**: Appearance and endpoint arrows are evaluated lazily on demand; when the cached body primitive hits, endpoint arrows and style prep are skipped along with it.
-- **Isolated along-path mark pre-emission and emit-time rebinding**: Because along-path mark envelopes contribute to path allocation while `MarkDefinition` remains single-stage, <ApiSourceLink label="measurePathMarkBounds" path="packages/kernel/core/src/compile/path/decoration/decorations.ts" startLine={168}>`measurePathMarkBounds`</ApiSourceLink> calls <ApiSourceLink label="emitLocalMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={82}>`emitLocalMarkVisual`</ApiSourceLink> with an isolated local `PaintRegistry` to measure `MarkVisual` bounds and capture its transitive paint-resource closure. During emission, <ApiSourceLink label="bindMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={183}>`bindMarkVisual`</ApiSourceLink> either imports those resources directly into a canonical host via <ApiSourceLink label="findCanonicalImporter" path="packages/kernel/core/src/compile/resource/registration.ts" startLine={19}>`findCanonicalImporter`</ApiSourceLink> (reusing the cached primitives) or re-registers paints on custom hosts, rejecting conflicting alias bindings for the same local ID and immutably remapping `fill`/`stroke` references (including nested groups and path arrow markers) while leaving `meta` untouched.
-- **Bounds aggregation and wrapping**: Path skeleton points, label bounds, mark anchor points, and mark primitive extents are combined in `layoutPath` to freeze host transforms, which `emitPath` reuses in `wrapPathPrimitiveOutput` when wrapping final primitives and metadata.
+- **Isolated along-path mark pre-emission and emit-time rebinding**: Because along-path mark envelopes contribute to path allocation while `MarkDefinition` remains single-stage, <ApiSourceLink label="measurePathMarkBounds" path="packages/kernel/core/src/compile/path/decoration/decorations.ts" startLine={182}>`measurePathMarkBounds`</ApiSourceLink> calls <ApiSourceLink label="emitLocalMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={82}>`emitLocalMarkVisual`</ApiSourceLink> with an isolated local `PaintRegistry` to measure `MarkVisual` bounds and capture its transitive paint-resource closure. During emission, <ApiSourceLink label="bindMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={185}>`bindMarkVisual`</ApiSourceLink> either imports those resources directly into a canonical host via <ApiSourceLink label="findCanonicalImporter" path="packages/kernel/core/src/compile/resource/registration.ts" startLine={19}>`findCanonicalImporter`</ApiSourceLink> (reusing the cached primitives) or re-registers paints on custom hosts, rejecting conflicting alias bindings for the same local ID and immutably remapping `fill`/`stroke` references (including nested groups and path arrow markers) while leaving `meta` untouched.
+- **Bounds aggregation and wrapping**: Path skeleton points, label bounds, mark anchor points, and mark primitive extents are combined in `layoutPath` to compute host transforms, which `emitPath` clones in `wrapPathPrimitiveOutput` when wrapping final primitives and metadata.
 
 ## Further reading
 

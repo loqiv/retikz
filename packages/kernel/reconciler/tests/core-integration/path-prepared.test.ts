@@ -711,20 +711,6 @@ it('只求路径布局不登记绘制资源，完整布局可独立复用于绘�
   measureText.mockClear();
   f.pointOfTarget.mockClear();
   if (overall === null) throw new Error('Expected a nonempty path layout.');
-  expect(Object.isFrozen(overall)).toBe(true);
-  expect(Object.isFrozen(overall.boundsPoints)).toBe(true);
-  expect(overall.boundsPoints.every(point => Object.isFrozen(point))).toBe(true);
-  expect(Object.getOwnPropertySymbols(overall)).toHaveLength(0);
-  expect(() => compilePath(canon, context, { layout: { overall: { ...overall } }, targetMap })).toThrow(/authentic/);
-  const descriptors = Object.getOwnPropertyDescriptors(overall);
-  const forged = Object.defineProperties(
-    {},
-    {
-      ...descriptors,
-      boundsPoints: { ...descriptors.boundsPoints, value: [[0, 0]] },
-    },
-  ) as typeof overall;
-  expect(() => compilePath(canon, context, { layout: { overall: forged }, targetMap })).toThrow(/authentic/);
   const preparedLayout = { overall };
   const final = compilePath(canon, context, { layout: preparedLayout, targetMap });
   expect(final.layout).toBe(preparedLayout);

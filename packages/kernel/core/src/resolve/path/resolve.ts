@@ -4,7 +4,8 @@ import { formatPropertyPath } from '@retikz/foundation';
 import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { IRPath } from '../../schemas';
-import { BendAngleSchema, PathPositionMode, SmoothTensionSchema } from '../../schemas';
+import { DEFAULT_SMOOTH_TENSION, PathPositionMode } from '../../schemas';
+import { DEFAULT_BEND_ANGLE } from '../../shared/geometry';
 import { resolveAnimations } from '../animation';
 import { resolveStructuredPaint } from '../resource';
 import {
@@ -34,8 +35,6 @@ import type {
 } from './types';
 
 const DEFAULT_MARK_POSITION_MODE = PathPositionMode.Length;
-const DEFAULT_SMOOTH_TENSION = SmoothTensionSchema.parse(undefined);
-const DEFAULT_BEND_ANGLE = BendAngleSchema.parse(undefined);
 
 type PathCanonicalizeContext = Readonly<{
   canAutomaticallyInterrupt: boolean;
@@ -79,6 +78,15 @@ const assertPathLabelInterruptionPolicy = (path: PathColorSource, irPath: Proper
   }
 };
 
+const hasNumericCornerRadius = (
+  step: Extract<StepColorSource, { kind: 'rectangle' }>,
+): step is Extract<CanonicalPathStep, { kind: 'rectangle' }> =>
+  step.cornerRadius === undefined || typeof step.cornerRadius === 'number';
+
+const hasNoStepLabel = <TStep extends StepColorSource & { label?: PathLabelColorSource }>(
+  step: TStep,
+): step is TStep & { label?: never } => step.label === undefined;
+
 /** 为路径步骤及其标签补齐静态默认值并物化矩形步骤圆角 Token，保留目标引用供后续解析 */
 const canonicalizeStep = (
   step: StepColorSource,
@@ -88,13 +96,17 @@ const canonicalizeStep = (
   const { canAutomaticallyInterrupt, theme, irPath } = context;
   if (step.kind === 'move' || step.kind === 'cycle') return step;
   if (step.kind === 'rectangle') {
-    if (step.cornerRadius === undefined) return { ...step, cornerRadius: undefined };
+    if (hasNumericCornerRadius(step)) return step;
+    const cornerRadius = step.cornerRadius;
+    if (cornerRadius === undefined || typeof cornerRadius === 'number') return { ...step, cornerRadius };
     return {
       ...step,
-      cornerRadius:
-        typeof step.cornerRadius === 'number'
-          ? step.cornerRadius
-          : resolveRadiusToken(step.cornerRadius, theme.tokens.radius, [...irPath, 'children', index, 'cornerRadius']),
+      cornerRadius: resolveRadiusToken(cornerRadius, theme.tokens.radius, [
+        ...irPath,
+        'children',
+        index,
+        'cornerRadius',
+      ]),
     };
   }
 
@@ -111,16 +123,23 @@ const canonicalizeStep = (
     switch (step.via) {
       case '-|-':
       case '|-|':
+        if (hasNoStepLabel(step) && step.fraction !== undefined) return { ...step, fraction: step.fraction };
         return { ...step, label, fraction: step.fraction ?? 0.5 };
       case '-|':
       case '|-':
-        return { ...step, label };
+        return hasNoStepLabel(step) ? step : { ...step, label };
     }
   }
 
-  if (step.kind === 'smooth') return { ...step, label, tension: step.tension ?? DEFAULT_SMOOTH_TENSION };
+  if (step.kind === 'smooth') {
+    if (hasNoStepLabel(step) && step.tension !== undefined) return { ...step, tension: step.tension };
+    return { ...step, label, tension: step.tension ?? DEFAULT_SMOOTH_TENSION };
+  }
   if (step.kind === 'bend') {
-    if ('outAngle' in step || 'inAngle' in step) return { ...step, label };
+    if ('outAngle' in step || 'inAngle' in step) return hasNoStepLabel(step) ? step : { ...step, label };
+    if (hasNoStepLabel(step) && step.bendDirection !== undefined && step.bendAngle !== undefined) {
+      return { ...step, bendDirection: step.bendDirection, bendAngle: step.bendAngle };
+    }
     return {
       ...step,
       label,
@@ -154,7 +173,7 @@ const canonicalizeStep = (
     return { ...step, label, closed: 'closed' };
   }
 
-  return { ...step, label };
+  return hasNoStepLabel(step) ? step : { ...step, label };
 };
 
 /** 合入路径样式并展开步骤、标签、圆角、线宽与阴影 Token 默认值，填充和描边资源随后解析 */
@@ -192,6 +211,16 @@ const canonicalizePath = (
     onWarn: warning => context.warn?.(warning.code, warning.message),
   });
 
+  let canonicalChildren: Array<CanonicalPathStep> | undefined;
+  for (let index = 0; index < children.length; index += 1) {
+    const step = children[index];
+    const canonical = canonicalizeStep(step, index, stepContext);
+    if (canonical !== step && canonicalChildren === undefined) {
+      canonicalChildren = children.slice(0, index) as Array<CanonicalPathStep>;
+    }
+    canonicalChildren?.push(canonical);
+  }
+
   return {
     ...source,
     ...visual,
@@ -208,7 +237,7 @@ const canonicalizePath = (
     fillOpacity: 1,
     strokeOpacity: 1,
     ...resolveGraphicOpacity(opacity),
-    children: children.map((step, index) => canonicalizeStep(step, index, stepContext)),
+    children: canonicalChildren ?? (children as Array<CanonicalPathStep>),
     marks: marks?.map(mark => {
       const positionMode = mark.positionMode ?? DEFAULT_MARK_POSITION_MODE;
       return {

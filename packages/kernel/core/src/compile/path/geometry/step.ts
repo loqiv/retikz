@@ -23,14 +23,20 @@ const resolveRelativeTarget = (
   return { point, accumulate };
 };
 
+/** 单步延迟目标求值的步骤上下文 */
+type InputPathStepEvaluation = Readonly<{
+  step: CanonicalPathStep;
+  originalStep: CanonicalPathStep;
+  index: number;
+}>;
+
 /** 根据当前游标基线求值延迟的相对目标，并维护后续步骤使用的基线 */
 export const evaluatePathStep = (
-  step: CanonicalPathStep,
-  originalStep: CanonicalPathStep,
-  index: number,
+  input: InputPathStepEvaluation,
   context: Pick<PathLoweringContext, 'targetView' | 'scopeChain'>,
   cursor: PathCursor,
 ): CanonicalPathStep => {
+  const { step, originalStep, index } = input;
   const { targetView, scopeChain } = context;
   const baseline = cursor.relativeBaseline ?? ORIGIN;
 

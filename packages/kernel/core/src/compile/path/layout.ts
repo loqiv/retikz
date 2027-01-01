@@ -1,42 +1,19 @@
 import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
-import type { Transform } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
 import type { PathResolution } from '../../resolve';
 import { createContractViolationError } from '../../resolve';
 import type { IRPosition } from '../../schemas';
 import { hasPreparedOverall } from '../_shared';
-import {
-  buildPathInterruptionIntervals,
-  calculatePathEndpointContact,
-  layoutPathMarks,
-  lowerPathBody,
-  measurePathMarkBounds,
-} from './decoration';
-import type { LoweredPathBody, PathInterruptionProtectedRange } from './decoration';
+import { layoutPathMarks, lowerPathBody, measurePathMarkBounds } from './decoration';
+import type { MeasuredPathMark } from './decoration';
 import { buildPathMetrics, buildPathPositionModel, lowerPathGeometry } from './geometry';
 import type { PathInterruptionLabel } from './geometry';
 import { layoutPathLabels, visitPathLabels } from './label';
 import { projectPathTransforms } from './output';
 import { bindPathTargets, createPathTargetView } from './target';
 import type { CompiledPathLayout, PathLayoutContext, PathLayoutResult, PreparedPathCompilation } from './types';
-
-type PathLayoutData = Readonly<{
-  labels: ReturnType<typeof layoutPathLabels>;
-  marks: ReturnType<typeof layoutPathMarks>;
-  body: LoweredPathBody;
-  transforms: ReadonlyArray<Readonly<Transform>>;
-}>;
-
-const pathLayoutData = new WeakMap<CompiledPathLayout, PathLayoutData>();
-
-/** 仅允许绘制阶段读取由本模块登记的局部布局与宿主变换 */
-export const readPathLayoutData = (layout: CompiledPathLayout): PathLayoutData => {
-  const data = pathLayoutData.get(layout);
-  if (data === undefined) throw createContractViolationError('Prepared Path layout is not authentic.');
-  return data;
-};
 
 const assertFiniteBoundsPoints = (
   points: ReadonlyArray<IRPosition>,
@@ -70,8 +47,6 @@ export const layoutPath = (
   if (hasPreparedOverall(layout)) {
     const targetMap = prepared?.targetMap;
     if (targetMap === undefined) throw createContractViolationError('Prepared Path layout requires a targetMap.');
-    if (layout.overall !== null && !pathLayoutData.has(layout.overall))
-      throw createContractViolationError('Prepared Path layout is not authentic.');
     return { targetMap, layout };
   }
   const bound = bindPathTargets(resolution, context, prepared?.targetMap);
@@ -82,12 +57,11 @@ export const layoutPath = (
       ? layout.geometry
       : lowerPathGeometry(
           bound,
-          createPathTargetView(
-            targetMap,
-            (code, message, reference) => onWarn({ code, message, path: reference?.irPath ?? resolution.irPath }),
+          createPathTargetView(targetMap, {
+            warn: (code, message, reference) => onWarn({ code, message, path: reference?.irPath ?? resolution.irPath }),
             boundaryStore,
             resolveTransform,
-          ),
+          }),
           context,
         );
   if (geometry === null) return { targetMap, layout: { ...layout, geometry, overall: null } };
@@ -107,65 +81,47 @@ export const layoutPath = (
     layout?.positions ??
     (metrics === undefined ? undefined : buildPathPositionModel(geometry, metrics, layout?.originalMetrics));
   const interruptions: Array<PathInterruptionLabel> = [];
-  const labels = layoutPathLabels(
-    bound,
-    positions,
-    context,
-    layout?.body === undefined ? interruptions : undefined,
-    layout?.labels,
-  );
-  const marks = layoutPathMarks(bound, positions, round, layout?.marks);
-  let body = layout?.body;
-  if (body === undefined) {
-    const contact = calculatePathEndpointContact(bound, geometry.endpointSource);
-    const protectedRanges: Array<PathInterruptionProtectedRange> = [];
-    const first = metrics?.occurrences.find(occurrence => occurrence.command.kind !== 'close');
-    const last = metrics?.occurrences.findLast(occurrence => occurrence.command.kind !== 'close');
-    const strokeWidth = path.strokeWidth;
-    if (path.arrow?.start !== undefined && first !== undefined)
-      protectedRanges.push({
-        subPathIndex: first.subPathIndex,
-        start: first.logicalStart,
-        end: Math.min(first.logicalEnd, first.logicalStart + contact.shrinkStart * strokeWidth + strokeWidth / 2),
-      });
-    if (path.arrow?.end !== undefined && last !== undefined)
-      protectedRanges.push({
-        subPathIndex: last.subPathIndex,
-        start: Math.max(last.logicalStart, last.logicalEnd - contact.shrinkEnd * strokeWidth - strokeWidth / 2),
-        end: last.logicalEnd,
-      });
-    body = lowerPathBody({
+  const labels = layoutPathLabels(bound, positions, {
+    round,
+    measureText: context.measureText,
+    lowerTex: context.lowerTex,
+    onWarn,
+    interruptions: layout?.body === undefined ? interruptions : undefined,
+    prepared: layout?.labels,
+  });
+  const placedMarks = layoutPathMarks(bound, positions, { round, prepared: layout?.marks });
+  const body =
+    layout?.body ??
+    lowerPathBody({
+      resolution: bound,
       commands: geometry.commands,
+      endpointSource: geometry.endpointSource,
       metrics,
-      intervals: buildPathInterruptionIntervals(interruptions, strokeWidth, protectedRanges),
-      contact,
-      strokeWidth,
+      interruptions,
       round,
     });
-  }
   const localBoundsPoints = [...geometry.boundsPoints];
   visitPathLabels(bound, labels, (_, slot) => {
     if (slot?.placement) {
       for (const point of slot.placement.boundsPoints) localBoundsPoints.push(point);
     }
   });
-  if (marks.length) {
-    const bounds = measurePathMarkBounds(bound, marks, round, layout?.marks);
+  let marks: Array<MeasuredPathMark> = [];
+  if (placedMarks.length) {
+    const measured = measurePathMarkBounds(bound, placedMarks, { round, prepared: layout?.marks });
+    marks = measured.marks;
     for (const mark of marks) localBoundsPoints.push(mark.placement.point);
-    if (bounds) localBoundsPoints.push([bounds.x, bounds.y], [bounds.x + bounds.width, bounds.y + bounds.height]);
+    if (measured.bounds) {
+      localBoundsPoints.push(
+        [measured.bounds.x, measured.bounds.y],
+        [measured.bounds.x + measured.bounds.width, measured.bounds.y + measured.bounds.height],
+      );
+    }
   }
   assertFiniteBoundsPoints(localBoundsPoints, resolution.irPath);
   const { boundsPoints, transforms } = projectPathTransforms(path, localBoundsPoints, round);
   if (transforms.length > 0) assertFiniteBoundsPoints(boundsPoints, resolution.irPath, 'rotate / scale');
 
-  const overall: CompiledPathLayout = Object.freeze({
-    boundsPoints: Object.freeze(boundsPoints.map(([x, y]) => Object.freeze([x, y]) as IRPosition)),
-  });
-  pathLayoutData.set(overall, {
-    labels,
-    marks,
-    body,
-    transforms: Object.freeze(transforms.map(transform => Object.freeze({ ...transform }))),
-  });
+  const overall: CompiledPathLayout = { boundsPoints, labels, marks, body, transforms };
   return { targetMap, layout: { geometry, metrics, positions, labels, marks, body, overall } };
 };

@@ -7,7 +7,7 @@ description: 纵贯 Path 在 Core 中的声明解析与编译流程：样式与�
 
 ## 数据结构与转换主链
 
-一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={95}>`IRPath`</ApiSourceLink>、绑定装饰定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={331}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={182}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、布局与绘制分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={125}>`CompiledPath`</ApiSourceLink>：
+一条路径在 Core 中依次经历三态数据结构：作者书写的 <ApiSourceLink label="PathSchema" path="packages/kernel/core/src/schemas/path/path.ts" startLine={95}>`IRPath`</ApiSourceLink>、绑定装饰定义并补全默认样式的 <ApiSourceLink label="PathResolution" path="packages/kernel/core/src/resolve/path/types.ts" startLine={331}>`PathResolution`</ApiSourceLink>（内含 <ApiSourceLink label="CanonicalPath" path="packages/kernel/core/src/resolve/path/types.ts" startLine={182}>`CanonicalPath`</ApiSourceLink>），以及最终交付目标绑定、布局与绘制分片的 <ApiSourceLink label="CompiledPath" path="packages/kernel/core/src/compile/path/types.ts" startLine={131}>`CompiledPath`</ApiSourceLink>：
 
 <DocColumns cols={3}>
 <DocColumn title="IRPath" description="作者声明的路径步骤、装饰与样式简写">
@@ -72,13 +72,13 @@ CompiledPath
 | **参与策略**   | `paintOnly`、`pointerEvents`                  | 独立控制是否跳过边界/布局贡献与禁用指针命中；组装输出时附加到路径图元                              |
 | **外部数据**   | `meta`                                        | 承载附加给路径的自定义 JSON 元数据；不参与几何与装饰计算，解析与编译期原样透传至 Scene 图元        |
 
-`resolvePath` 合并样式并绑定箭头与标记定义。编译器先经 `layoutPath` 绑定目标、求解局部几何与装饰并冻结宿主变换，再经 `emitPath` 生成图元并统一包装输出。
+`resolvePath` 合并样式并绑定箭头与标记定义。编译器先经 `layoutPath` 绑定目标、求解局部几何、装饰与宿主变换，再经 `emitPath` 生成图元并统一包装输出。
 
 <ComponentPreview files="path-flow" mode="simple" type="flow" />
 
 ## 声明解析：策略断言、规范化与装饰绑定
 
-在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承与主题混色基础上，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={245}>`resolvePath`</ApiSourceLink> 沿三步依赖链完成确定化——先合并样式与装饰色并前置拦截非法策略，再规范步骤与绘制资源，最后绑定端点箭头与沿线标记定义：
+在[契约 / 声明解析](/kernel/packages/core/resolution)的通用样式继承与主题混色基础上，<ApiSourceLink label="resolvePath" path="packages/kernel/core/src/resolve/path/resolve.ts" startLine={274}>`resolvePath`</ApiSourceLink> 沿三步依赖链完成确定化——先合并样式与装饰色并前置拦截非法策略，再规范步骤与绘制资源，最后绑定端点箭头与沿线标记定义：
 
 <ComponentPreview files="path-resolve-flow" mode="simple" type="flow" />
 
@@ -94,7 +94,7 @@ CompiledPath
 
 ## 编译求值：目标绑定、两段编译与切片跳过
 
-路径编译对外暴露同级入口 <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={59}>`layoutPath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>：只求尺寸与占位时，调用方直接调 `layoutPath`（不接收 `registerPaint` / `registerClipPath`），执行目标绑定、几何降级、装饰与主线裁切，并冻结宿主 `rotate`/`scale` 变换及 `boundsPoints`；正式绘制时，再把返回值作为 `prepared` 传给 `compilePath`，由其依次编排 `layoutPath` 与内部发射阶段 <ApiSourceLink label="emitPath" path="packages/kernel/core/src/compile/path/emit.ts" startLine={19}>`emitPath`</ApiSourceLink>，生成三路图元并包装路径身份、变换与元数据。
+路径编译对外暴露同级入口 <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={36}>`layoutPath`</ApiSourceLink> 与 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink>：只求尺寸与占位时，调用方直接调 `layoutPath`（不接收 `registerPaint` / `registerClipPath`），执行目标绑定、几何降级、装饰与主线裁切，并计算宿主 `rotate`/`scale` 变换及 `boundsPoints`；正式绘制时，再把返回值作为 `prepared` 传给 `compilePath`，由其依次编排 `layoutPath` 与内部发射阶段 <ApiSourceLink label="emitPath" path="packages/kernel/core/src/compile/path/emit.ts" startLine={18}>`emitPath`</ApiSourceLink>，生成三路图元并包装路径身份、变换与元数据。
 
 <ComponentPreview files="path-compile-flow" mode="simple" type="flow" />
 
@@ -106,14 +106,14 @@ CompiledPath
 
 入口 `layoutPath` 对 `prepared` 执行强一致性校验，违反即抛契约错误：
 
-- 传入已求 `layout.overall`（含 `null`）时必须配套 `targetMap`（空 Map 合法），且非空 `layout.overall` 须通过私有 `WeakMap` 按对象身份验真（绘制数据与冻结变换不挂在公开对象上，复制属性描述符亦无法伪造，发射时会浅拷贝变换以隔离缓存）；
+- 传入已求 `layout.overall`（含 `null`）时必须配套 `targetMap`（空 Map 合法），`CompiledPathLayout` 直接持有占位点、标签/标记/主线布局与宿主变换，发射时会浅拷贝变换以隔离缓存；
 - 传入已求 `emit.overall`（含 `null`）时必须配套 `layout.overall` 且两者空值状态一致，禁止用旧绘制反推布局。
 
 <ComponentPreview files="path-prepared-flow" mode="simple" type="flow" />
 
 ### `bindPathTargets`：属性路径索引与游标延迟展开
 
-函数 <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={161}>`bindPathTargets`</ApiSourceLink> 在引用就绪后消费 <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> 的七类目标，产出 <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/target/types.ts" startLine={53}>`BoundPathResolution`</ApiSourceLink>：
+函数 <ApiSourceLink label="bindPathTargets" path="packages/kernel/core/src/compile/path/target/bind.ts" startLine={197}>`bindPathTargets`</ApiSourceLink> 在引用就绪后消费 <ApiSourceLink label="TargetSchema" path="packages/kernel/core/src/schemas/path/target.ts" startLine={18}>`TargetSchema`</ApiSourceLink> 的七类目标，产出 <ApiSourceLink label="BoundPathResolution" path="packages/kernel/core/src/compile/path/target/types.ts" startLine={53}>`BoundPathResolution`</ApiSourceLink>：
 
 <ComponentPreview files="path-bind-targets" mode="simple" type="flow" />
 
@@ -122,13 +122,13 @@ CompiledPath
 
 ## 布局与绘制管线：`layoutPath` 与 `emitPath`
 
-布局阶段由 **`layoutPath`** 完成目标绑定、几何降级、按需弧长、装饰与主线裁切并冻结变换，发射阶段由 **`emitPath`** 执行三路图元生成并经 `wrapPathPrimitiveOutput` 统一包装，每段均支持 `overall` 整体短路或逐项切片复用；`layout.overall` 为 `null` 表示已求空，不是缓存缺失。前向引用与跨轮失效归 Reconciler：
+布局阶段由 **`layoutPath`** 完成目标绑定、几何降级、按需弧长、装饰与主线裁切并计算变换，发射阶段由 **`emitPath`** 执行三路图元生成并经 `wrapPathPrimitiveOutput` 统一包装，每段均支持 `overall` 整体短路或逐项切片复用；`layout.overall` 为 `null` 表示已求空，不是缓存缺失。前向引用与跨轮失效归 Reconciler：
 
 <ComponentPreview files="path-stroke-flow" mode="simple" type="flow" />
 
 ### 几何降级、双版本命令与按需弧长模型
 
-在 <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={59}>`layoutPath`</ApiSourceLink> 的前半段，Core 按需构造几何与参数化采样模型：
+在 <ApiSourceLink label="layoutPath" path="packages/kernel/core/src/compile/path/layout.ts" startLine={36}>`layoutPath`</ApiSourceLink> 的前半段，Core 按需构造几何与参数化采样模型：
 
 <ComponentPreview files="path-stroke-geometry" mode="simple" type="flow" />
 
@@ -144,8 +144,8 @@ CompiledPath
 
 - **先给箭头留保护区，再切分可见线身**：算出首尾箭头需要往里退缩多少后，会在路径两端划出一段保护区，确保打断主线的标签缺口不会把箭头尖端切坏；接着把箭头退缩和标签缺口合在一起，沿着原曲线精准切出可见线段（路径太短时箭头自动等比缩小，零长度则省略）。
 - **命中主线缓存连带省掉箭头与外观计算**：路径的外观与端点箭头按需延迟计算；如果主线图元已经命中缓存，连端点箭头和样式准备都无需重跑，直接复用。
-- **沿线 Mark 的隔离预发射与正式重绑**：由于沿线标记（`marks`）的图元包络参与路径占位而 `MarkDefinition` 未拆阶段，<ApiSourceLink label="measurePathMarkBounds" path="packages/kernel/core/src/compile/path/decoration/decorations.ts" startLine={168}>`measurePathMarkBounds`</ApiSourceLink> 在布局阶段通过 <ApiSourceLink label="emitLocalMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={82}>`emitLocalMarkVisual`</ApiSourceLink> 借助隔离的本地 `PaintRegistry` 预发射 `MarkVisual` 算包络并收集传递资源闭包；到正式发射阶段，<ApiSourceLink label="bindMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={183}>`bindMarkVisual`</ApiSourceLink> 对标准宿主经 <ApiSourceLink label="findCanonicalImporter" path="packages/kernel/core/src/compile/resource/registration.ts" startLine={19}>`findCanonicalImporter`</ApiSourceLink> 直接导入资源并复用原图元，对自定义宿主则重新登记 paint、校验同一局部 ID 不存在冲突绑定，并仅重绑图元 `fill`/`stroke`（含嵌套 `group` 与路径箭头 `marker`）而不改动 `meta`。
-- **汇总真实可见边界并套壳**：把路径骨架点、标签范围、标记落点和标记图形的实际包围盒合并在一起，在 `layoutPath` 冻结宿主变换，再于 `emitPath` 经 `wrapPathPrimitiveOutput` 复用同一变换与元数据输出。
+- **沿线 Mark 的隔离预发射与正式重绑**：由于沿线标记（`marks`）的图元包络参与路径占位而 `MarkDefinition` 未拆阶段，<ApiSourceLink label="measurePathMarkBounds" path="packages/kernel/core/src/compile/path/decoration/decorations.ts" startLine={182}>`measurePathMarkBounds`</ApiSourceLink> 在布局阶段通过 <ApiSourceLink label="emitLocalMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={82}>`emitLocalMarkVisual`</ApiSourceLink> 借助隔离的本地 `PaintRegistry` 预发射 `MarkVisual` 算包络并收集传递资源闭包；到正式发射阶段，<ApiSourceLink label="bindMarkVisual" path="packages/kernel/core/src/compile/path/decoration/marks.ts" startLine={185}>`bindMarkVisual`</ApiSourceLink> 对标准宿主经 <ApiSourceLink label="findCanonicalImporter" path="packages/kernel/core/src/compile/resource/registration.ts" startLine={19}>`findCanonicalImporter`</ApiSourceLink> 直接导入资源并复用原图元，对自定义宿主则重新登记 paint、校验同一局部 ID 不存在冲突绑定，并仅重绑图元 `fill`/`stroke`（含嵌套 `group` 与路径箭头 `marker`）而不改动 `meta`。
+- **汇总真实可见边界并套壳**：把路径骨架点、标签范围、标记落点和标记图形的实际包围盒合并在一起，在 `layoutPath` 计算宿主变换，再于 `emitPath` 经 `wrapPathPrimitiveOutput` 复用同一变换副本与元数据输出。
 
 ## 延伸阅读
 

@@ -35,6 +35,14 @@ export type PreparedPathMarkLayout = {
   placement?: PathMarkPlacement;
 };
 
+/** 完成定位与局部视觉测量的不可变单标记布局 */
+export type MeasuredPathMark = Readonly<{
+  /** 标记的路径定位及变换 */
+  placement: PathMarkPlacement;
+  /** 标记的局部视觉，不持有宿主注册能力 */
+  visual: MarkVisual;
+}>;
+
 /** 单标记的局部 provider 图元和已放置结果 */
 export type PreparedPathMarkEmit = {
   /** 尚未应用宿主颜色、透明度与放置的局部图元 */

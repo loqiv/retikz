@@ -1,5 +1,6 @@
 import type { CanonicalPathStep } from '../../../resolve';
 import type { IRPosition } from '../../../schemas';
+import { FoldStepVia } from '../../../schemas';
 import {
   DEFAULT_BEND_IN_ANGLE,
   DEFAULT_BEND_LOOSENESS,
@@ -7,9 +8,10 @@ import {
   bendControlPoints,
   outInControlPoints,
 } from '../../../shared/geometry';
-import { clipTarget, foldCornersOf, isAutoBoundaryTarget, isPointWithinTolerance } from '../target';
+import { isAutoBoundaryTarget } from '../target';
 import type { PathCommandEmitter } from './commands';
 import type { PathLoweringContext, PathPreviousTarget } from './cursor';
+import { clipTarget, isPointWithinTolerance } from './utils';
 
 /** 连接前驱目标与当前目标的普通 path segment step */
 type PathSegmentStep = Extract<CanonicalPathStep, { kind: 'line' | 'axis-line' | 'curve' | 'cubic' | 'bend' | 'fold' }>;
@@ -26,6 +28,30 @@ type InputSegmentStepLowering = Readonly<{
 
 const PATH_SEGMENT_STEP_KINDS: ReadonlySet<string> = new Set(['line', 'axis-line', 'curve', 'cubic', 'bend', 'fold']);
 
+/** 根据 fold step 的方向计算正交折角点 */
+const foldCornersOf = (
+  previous: IRPosition,
+  current: IRPosition,
+  via: FoldStepVia,
+  fraction = 0.5,
+): Array<IRPosition> => {
+  if (via === FoldStepVia.HorizontalThenVertical) return [[current[0], previous[1]]];
+  if (via === FoldStepVia.VerticalThenHorizontal) return [[previous[0], current[1]]];
+  if (via === FoldStepVia.HorizontalVerticalHorizontal) {
+    const x = previous[0] + (current[0] - previous[0]) * fraction;
+    return [
+      [x, previous[1]],
+      [x, current[1]],
+    ];
+  }
+
+  const y = previous[1] + (current[1] - previous[1]) * fraction;
+  return [
+    [previous[0], y],
+    [current[0], y],
+  ];
+};
+
 /** 判断 step 是否属于普通 segment family */
 export const isPathSegmentStep = (canon: CanonicalPathStep): canon is PathSegmentStep =>
   PATH_SEGMENT_STEP_KINDS.has(canon.kind);
@@ -39,12 +65,16 @@ export const lowerSegmentStep = (
 ): boolean => {
   const { previous, currentAnchor, penOverride } = input;
   const { targetView, scopeChain } = context;
+  const fromReference = penOverride ?? previous?.anchor;
+  if (fromReference === undefined) return false;
 
   const sourceAuto = penOverride === null && previous !== null && isAutoBoundaryTarget(previous.step.to);
+  const clipFrom = (toward: IRPosition): IRPosition | null =>
+    penOverride ?? (previous === null ? null : clipTarget(previous.step.to, toward, context));
 
   if (step.kind === 'line') {
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, currentAnchor, context);
-    const toClip = clipTarget(step.to, penOverride ?? previous!.anchor, context);
+    const fromClip = clipFrom(currentAnchor);
+    const toClip = clipTarget(step.to, fromReference, context);
     if (!fromClip || !toClip) return false;
 
     commandEmitter.startSegment(fromClip, sourceAuto);
@@ -54,7 +84,7 @@ export const lowerSegmentStep = (
   }
 
   if (step.kind === 'axis-line') {
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, currentAnchor, context);
+    const fromClip = clipFrom(currentAnchor);
     if (!fromClip) return false;
 
     commandEmitter.startSegment(fromClip, sourceAuto);
@@ -64,7 +94,7 @@ export const lowerSegmentStep = (
   }
 
   if (step.kind === 'curve') {
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, step.control, context);
+    const fromClip = clipFrom(step.control);
     const toClip = clipTarget(step.to, step.control, context);
     if (!fromClip || !toClip) return false;
 
@@ -75,7 +105,7 @@ export const lowerSegmentStep = (
   }
 
   if (step.kind === 'cubic') {
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, step.control1, context);
+    const fromClip = clipFrom(step.control1);
     const toClip = clipTarget(step.to, step.control2, context);
     if (!fromClip || !toClip) return false;
 
@@ -91,7 +121,6 @@ export const lowerSegmentStep = (
   }
 
   if (step.kind === 'bend') {
-    const fromReference = penOverride ?? previous!.anchor;
     const [control1, control2] =
       'outAngle' in step || 'inAngle' in step
         ? outInControlPoints(
@@ -102,7 +131,7 @@ export const lowerSegmentStep = (
             step.looseness ?? DEFAULT_BEND_LOOSENESS,
           )
         : bendControlPoints(fromReference, currentAnchor, step.bendDirection, step.bendAngle);
-    const fromClip = penOverride ?? clipTarget(previous!.step.to, control1, context);
+    const fromClip = clipFrom(control1);
     const toClip = clipTarget(step.to, control2, context);
     if (!fromClip || !toClip) return false;
 
@@ -117,7 +146,6 @@ export const lowerSegmentStep = (
     return true;
   }
 
-  const fromReference = penOverride ?? previous!.anchor;
   const corners =
     step.via === '-|-' || step.via === '|-|'
       ? foldCornersOf(fromReference, currentAnchor, step.via, step.fraction)
@@ -128,12 +156,13 @@ export const lowerSegmentStep = (
 
   if (sourceAutoBoundary) points = targetView.clipPolylineTarget(previous.step.to, points, scopeChain);
   if (targetAutoBoundary) points = targetView.clipPolylineTarget(step.to, points.toReversed(), scopeChain).reverse();
-  if (points.length === 0) return true;
+  const lastPoint = points.at(-1);
+  if (lastPoint === undefined) return true;
 
   const fromToward = points.find(candidate => !isPointWithinTolerance(candidate, points[0])) ?? currentAnchor;
-  const toToward = points.findLast(candidate => !isPointWithinTolerance(candidate, points.at(-1)!)) ?? fromReference;
-  const fromClip = sourceAutoBoundary ? points[0] : (penOverride ?? clipTarget(previous!.step.to, fromToward, context));
-  const toClip = targetAutoBoundary ? points.at(-1)! : clipTarget(step.to, toToward, context);
+  const toToward = points.findLast(candidate => !isPointWithinTolerance(candidate, lastPoint)) ?? fromReference;
+  const fromClip = sourceAutoBoundary ? points[0] : clipFrom(fromToward);
+  const toClip = targetAutoBoundary ? lastPoint : clipTarget(step.to, toToward, context);
   if (!fromClip || !toClip) return false;
 
   points = [fromClip, ...points.slice(1, -1), toClip].filter(

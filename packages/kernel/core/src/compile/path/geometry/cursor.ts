@@ -34,8 +34,10 @@ export type PathPreviousTarget = {
 export class PathCursor {
   /** axis-line 激活后的相对坐标基线；null 表示继续使用预归一化结果 */
   relativeBaseline: IRPosition | null = null;
-  /** 当前编译持有的步骤数组，运行时目标求值会更新其中的步骤 */
-  private readonly steps: Array<CanonicalPathStep>;
+  /** 当前编译持有的步骤序列，运行时目标求值按需写时复制 */
+  private steps: ReadonlyArray<CanonicalPathStep>;
+  /** 写时复制后的可变步骤数组 */
+  private mutableSteps?: Array<CanonicalPathStep>;
   /** 与步骤同下标的预解析目标 anchor */
   private readonly anchors: Array<IRPosition | null>;
   /** 最近一个具有普通目标的前驱步骤下标 */
@@ -46,7 +48,7 @@ export class PathCursor {
   private penOverride: IRPosition | null = null;
 
   /** 使用已绑定的目标预解析 anchor，不再访问 namespace 或 provider */
-  constructor(steps: Array<CanonicalPathStep>, { targetView, scopeChain, warn }: PathLoweringContext) {
+  constructor(steps: ReadonlyArray<CanonicalPathStep>, { targetView, scopeChain, warn }: PathLoweringContext) {
     this.steps = steps;
     this.anchors = steps.map((step, index) => {
       if (!isPathTargetStep(step)) return null;
@@ -92,7 +94,11 @@ export class PathCursor {
 
   /** 用运行时解析结果替换指定 target step 与 anchor */
   setTargetAt(index: number, step: PathTargetStep, anchor: IRPosition): void {
-    this.steps[index] = step;
+    if (this.mutableSteps === undefined) {
+      this.mutableSteps = [...this.steps];
+      this.steps = this.mutableSteps;
+    }
+    this.mutableSteps[index] = step;
     this.anchors[index] = anchor;
   }
 

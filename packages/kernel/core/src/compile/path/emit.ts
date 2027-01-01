@@ -11,7 +11,6 @@ import {
   splitSubPathsForEndpointArrows,
 } from './decoration';
 import { emitPathLabels } from './label';
-import { readPathLayoutData } from './layout';
 import { wrapPathPrimitiveOutput } from './output';
 import type { CompiledPath, PreparedPathEmit, PathEmitContext } from './types';
 
@@ -25,11 +24,10 @@ export const emitPath = (
   if (hasPreparedOverall(prepared)) {
     if ((prepared.overall === null) !== (layout.overall === null))
       throw createContractViolationError('Prepared Path emit requires a matching layout.');
-    if (layout.overall !== null) readPathLayoutData(layout.overall);
     return prepared;
   }
   if (layout.overall === null) return { ...prepared, overall: null };
-  const layoutData = readPathLayoutData(layout.overall);
+  const layoutData = layout.overall;
   const { registerPaint } = context;
   const { canonicalPath: canon } = resolution;
   // 将已解析路径样式转换为 Scene 路径外观，并注册绘制资源
@@ -51,33 +49,44 @@ export const emitPath = (
       ...(canon.blendMode === 'normal' ? {} : { blendMode: canon.blendMode }),
     });
 
-  const labels = emitPathLabels(resolution, layoutData.labels, context, prepared?.labels);
-  const marks = emitPathMarks(
-    resolution,
-    layoutData.marks,
-    { round: context.round, getOrCreateAppearance, registerPaint },
-    prepared?.marks,
-  );
-  const arrowOutput =
-    prepared?.body === undefined
-      ? emitPathArrows(resolution, layoutData.body.contacts, context.round, registerPaint, prepared?.arrows)
-      : undefined;
-  const body =
-    prepared?.body ??
-    (layoutData.body.kind === 'continuous'
-      ? splitSubPathsForEndpointArrows(layoutData.body.commands, getOrCreateAppearance(), arrowOutput!.arrows)
-      : emitInterruptedPathFragments(layoutData.body.fragments, getOrCreateAppearance(), arrowOutput!.arrows));
+  const labels = emitPathLabels(resolution, layoutData.labels, {
+    round: context.round,
+    registerClipPath: context.registerClipPath,
+    prepared: prepared?.labels,
+  });
+  const marks = emitPathMarks(resolution, layoutData.marks, {
+    round: context.round,
+    getOrCreateAppearance,
+    registerPaint,
+    prepared: prepared?.marks,
+  });
+
+  let body = prepared?.body;
+  let arrowSlots: PreparedPathEmit['arrows'];
+  if (body === undefined) {
+    const arrowOutput = emitPathArrows(resolution, layoutData.body.contacts, {
+      round: context.round,
+      registerPaint,
+      prepared: prepared?.arrows,
+    });
+    arrowSlots = arrowOutput.slots;
+    body =
+      layoutData.body.kind === 'continuous'
+        ? splitSubPathsForEndpointArrows(layoutData.body.commands, getOrCreateAppearance(), arrowOutput.arrows)
+        : emitInterruptedPathFragments(layoutData.body.fragments, getOrCreateAppearance(), arrowOutput.arrows);
+  }
+
   const primitives = wrapPathPrimitiveOutput({
     path: canon,
     bodyPrimitives: [body, ...marks.primitives, ...labels.primitives],
-    transforms: layoutData.transforms.map(transform => ({ ...transform })),
+    transforms: layoutData.transforms.length === 0 ? [] : layoutData.transforms.map(transform => ({ ...transform })),
   });
   return {
     ...prepared,
     body,
     labels: labels.slots,
     marks: marks.slots,
-    ...(arrowOutput === undefined ? {} : { arrows: arrowOutput.slots }),
-    overall: { primitives, boundsPoints: [...layout.overall.boundsPoints] },
+    ...(arrowSlots === undefined ? {} : { arrows: arrowSlots }),
+    overall: { primitives, boundsPoints: [...layoutData.boundsPoints] },
   };
 };
