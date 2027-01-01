@@ -10,16 +10,16 @@ retikz 将包的代码归属和发布节奏分开管理。
 
 文件目录按领域组织：
 
-| 领域    | 目录                 | 职责                                                                 |
-| ------- | -------------------- | -------------------------------------------------------------------- |
-| kernel  | `packages/kernel/*`  | 基础契约、绘图编译与协调、渲染、adapter 和可选 Kernel 集成（如 TeX） |
-| library | `packages/library/*` | 相对 Core 可选、供作者与官方 Tier 2 包跨领域复用的绘图能力库         |
-| diagram | `packages/diagram/*` | 结构化图形与自动布局（Link / Lane 等职能包族）                       |
-| viz     | `packages/viz/*`     | 可视化底座和 plot 等上层功能包                                       |
+| 领域    | 目录                 | 职责                                                                                              |
+| ------- | -------------------- | ------------------------------------------------------------------------------------------------- |
+| kernel  | `packages/kernel/*`  | 基础契约、绘图编译与协调、渲染、adapter 和可选 Kernel 集成（如 TeX）                              |
+| library | `packages/library/*` | 相对 Kernel 可选的官方扩展库（跨领域绘图组件、布局、Core 扩展，及规划中的交互部件与静态格式导出） |
+| diagram | `packages/diagram/*` | 结构化图形与自动布局（Link / Lane 等职能包族）                                                    |
+| viz     | `packages/viz/*`     | 可视化底座和 plot 等上层功能包                                                                    |
 
 领域目录只表达代码归属和依赖方向，不表示同目录下所有包必须共享版本。
 
-跨领域复用的官方绘图能力库只归 `packages/library/*`，不再以“可选 kernel 扩展”的名义进入 `packages/kernel/*`。它相对 Core 保持可选，但 Plot、Table 等官方 Tier 2 包可以使用兼容版本单向依赖所需 Standard capability。
+面向 Kernel 各层公开扩展点的官方可选扩展库统一归 `packages/library/*`，不再以“可选 kernel 扩展”的名义进入 `packages/kernel/*`。它相对 Kernel 保持可选，按能力族使用独立发布组；Plot、Table、Link、Lane 等官方 Tier 2 包可以使用兼容版本单向依赖所需输入侧 capability（如 Standard / Layout / Extension），但不得依赖输出侧静态导出包。规划中的静态导出包（如 OOXML / PDF）按格式独立拆包并只单向消费公开 `Scene`，不依赖 `@retikz/render`，在具体 ADR 确认 package manifest 后再进入 release group 真源。
 
 Diagram 领域按结构化图形职能拆分为独立包族，当前位于 `packages/diagram/*`，包含 `@retikz/link`（节点-连线拓扑与流程图）与 `@retikz/lane`（多轨道并行推进与分支图）两个发布组。各包族直接下沉到 Core 与 Standard 的公开能力，不经由中间关系层；Standard 不反向依赖任何 Diagram 包族。
 
