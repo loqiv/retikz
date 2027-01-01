@@ -5,7 +5,7 @@ description: 了解 Standard 的能力范围、包结构、设计定位以及与
 
 Standard 是 Retikz 的标准绘图组件库。当绘图任务已经明确为“一个圆”“一张结构化卡片”“一组数组/树状态”或“参考网格与图例”时，直接用对应组件描述对象参数，组件负责计算轮廓、排布单元格或组织外围边界。
 
-下图概览 `@retikz/standard` 的上游依赖、四个能力子入口以及两个代表子模块的公开导出，右侧子模块展示其内部如何按契约分层：
+下图概览 `@retikz/standard` 的上游依赖、五个能力子入口以及两个代表子模块的公开导出，右侧子模块展示其内部如何按契约分层：
 
 <ComponentPreview
   files={['standard-package-overview', 'standard-package-overview.i18n.ts']}
@@ -17,12 +17,13 @@ Standard 是 Retikz 的标准绘图组件库。当绘图任务已经明确为“
 
 ## 把常见绘图任务写成组件
 
-Standard 将高频绘图对象沉淀为四组独立语义组件，编译时全部下沉为 Core 的 `Node`、`Path` 和 `Scope`，因此可以直接与普通图元混排在同一张图中，并共用同一套 SVG / Canvas 输出：
+Standard 将高频绘图对象沉淀为五组独立语义组件，编译时全部下沉为 Core 的 `Node`、`Path` 和 `Scope`，因此可以直接与普通图元混排在同一张图中，并共用同一套 SVG / Canvas 输出：
 
 | 家族   | 解决的绘图任务                     | 组件成员                                                             |
 | ------ | ---------------------------------- | -------------------------------------------------------------------- |
 | 形状   | 已知中心、尺寸或角度，绘制独立轮廓 | `Circle`、`Ellipse`、`Rectangle`、`Polygon`、`Star`、`Arc`、`Sector` |
 | 展示   | 为已有图形补充参考线、外观与说明   | `Grid`、`Axes`、`Surface`、`Legend`                                  |
+| 流带   | 沿分段中心线与端面断面展开变宽流带 | `Ribbon`                                                             |
 | 结构块 | 组织带标题、分区与字段连线的卡片   | 基础 `Block` 家族及 8 种代码实体预设（`TypeBlock`、`ClassBlock` 等） |
 | 集合   | 展示顺序、键值、二维、进出或树结构 | `Array`、`Map`、`Matrix`、`Stack`、`Queue`、`Chain`、`Tree`          |
 
@@ -46,7 +47,7 @@ Standard 专注**领域中立的通用绘图表达**：`Axes` 接收作者给定
 
 ## 三个包与四种等价写法
 
-React 入口在 `@retikz/standard-react`，Vanilla 入口在 `@retikz/standard-vanilla`，可序列化 JSON 契约与 `Definition` 在 `@retikz/standard`。三个包均按 `/shape`、`/block`、`/collection`、`/presentation` 划分能力子入口：
+React 入口在 `@retikz/standard-react`，Vanilla 入口在 `@retikz/standard-vanilla`，可序列化 JSON 契约与 `Definition` 在 `@retikz/standard`。三个包均按 `/shape`、`/presentation`、`/ribbon`、`/block`、`/collection` 划分能力子入口：
 
 - **React + JSX / Vanilla API**：组件与工厂自动收集所需 `Definition` 与依赖，开箱即用。
 - **React + IR / Vanilla + IR**：适合持久化、传输或工具链生成，编译时显式传入对应 `Definition` 或 `Provider`。

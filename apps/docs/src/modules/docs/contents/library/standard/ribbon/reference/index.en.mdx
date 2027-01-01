@@ -1,0 +1,144 @@
+---
+title: API reference
+description: Browse Ribbon React, Vanilla, and Standard public exports, enum constants, and all Zod schemas
+---
+
+This page documents the public declarations and serializable schemas exported by `@retikz/standard-react/ribbon`, `@retikz/standard-vanilla/ribbon`, and `@retikz/standard/ribbon`. See [Usage](/library/standard/ribbon/usage) for examples and [Implementation](/library/standard/ribbon/mechanism) for geometry details.
+
+## React entrypoint
+
+Import path: `@retikz/standard-react/ribbon`
+
+### <ApiSourceLink label="Ribbon" path="packages/library/standard-react/src/ribbon/Ribbon.tsx" startLine={15}>Ribbon</ApiSourceLink> / <ApiSourceLink label="RibbonProps" path="packages/library/standard-react/src/ribbon/Ribbon.tsx" startLine={9}>RibbonProps</ApiSourceLink>
+
+Draws a variable-width ribbon between local Cartesian `start` and `end` endpoints with optional intermediate `via` waypoints, auto-wiring `ribbonProvider` and supporting React hydration event props (`id` required for event binding) plus `itemKey`.
+
+```tsx
+export type RibbonProps = WithReactItemKey<RibbonOptions> & HydrationEventProps;
+
+export const Ribbon: ReactEmbeddableComponent<RibbonProps>;
+```
+
+## Vanilla entrypoint
+
+Import path: `@retikz/standard-vanilla/ribbon`
+
+### <ApiSourceLink label="ribbon" path="packages/library/standard-vanilla/src/ribbon/ribbon.ts" startLine={26}>ribbon</ApiSourceLink> / <ApiSourceLink label="RibbonOptions" path="packages/library/standard-vanilla/src/ribbon/ribbon.ts" startLine={10}>RibbonOptions</ApiSourceLink>
+
+Creates a ribbon embeddable directly inside a Vanilla scene child list, collecting `ribbonProvider` during scene normalization and mirroring `id` onto the embed handle.
+
+```ts
+export type RibbonOptions = InputRibbonConfig;
+
+export const ribbon: (options: RibbonOptions) => InputEmbed<RibbonOptions>;
+```
+
+### <ApiSourceLink label="ribbonInputEmbedAdapter" path="packages/library/standard-vanilla/src/ribbon/ribbon.ts" startLine={13}>ribbonInputEmbedAdapter</ApiSourceLink>
+
+Embed adapter that lowers Vanilla `RibbonOptions` to a `standard:ribbon` composite node with its `ribbonProvider` dependency.
+
+```ts
+export const ribbonInputEmbedAdapter: InputEmbedAdapter<RibbonOptions>;
+```
+
+## Standard factory & definition
+
+Import path: `@retikz/standard/ribbon`
+
+### <ApiSourceLink label="createRibbon" path="packages/library/standard/src/ribbon/composite.ts" startLine={33}>createRibbon</ApiSourceLink> / <ApiSourceLink label="InputRibbonConfig" path="packages/library/standard/src/ribbon/schema.ts" startLine={295}>InputRibbonConfig</ApiSourceLink>
+
+Constructs a `standard:ribbon` composite IR node while preserving author-omitted defaults and setting fixed `namespace` and `type`.
+
+```ts
+export type InputRibbonConfig = Omit<IRRibbon, 'namespace' | 'type'>;
+
+export const createRibbon: (input: InputRibbonConfig) => IRRibbon;
+```
+
+### <ApiSourceLink label="ribbonDefinition" path="packages/library/standard/src/ribbon/composite.ts" startLine={22}>ribbonDefinition</ApiSourceLink> / <ApiSourceLink label="ribbonProvider" path="packages/library/standard/src/ribbon/composite.ts" startLine={40}>ribbonProvider</ApiSourceLink>
+
+Core composite definition and dependency provider for direct IR compilation.
+
+```ts
+export const ribbonDefinition: AnyCompositeDefinition & {
+  readonly namespace: 'standard';
+  readonly type: 'ribbon';
+  readonly schema: typeof RibbonSchema;
+};
+
+export const ribbonProvider: CoreDependencyProvider;
+```
+
+## Constants & enums
+
+All constants below are exported from `@retikz/standard/ribbon` together with matching union types:
+
+| Constant                                                                                                                                                           | Values                                                           | Description                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------- |
+| <ApiSourceLink label="StandardRibbonType" path="packages/library/standard/src/ribbon/constants.ts" startLine={4}>`StandardRibbonType`</ApiSourceLink>              | `'ribbon'`                                                       | Composite registration type                       |
+| <ApiSourceLink label="RibbonCurve" path="packages/library/standard/src/ribbon/constants.ts" startLine={12}>`RibbonCurve`</ApiSourceLink>                           | `'line' \| 's-curve' \| 'smooth' \| 'chord'`                     | Default centerline connection mode                |
+| <ApiSourceLink label="RibbonSegmentCurve" path="packages/library/standard/src/ribbon/constants.ts" startLine={26}>`RibbonSegmentCurve`</ApiSourceLink>             | `'line' \| 's-curve' \| 'smooth' \| 'chord' \| 'arc'`            | Per-waypoint and `end` incoming connection mode   |
+| <ApiSourceLink label="RibbonCrossSection" path="packages/library/standard/src/ribbon/constants.ts" startLine={35}>`RibbonCrossSection`</ApiSourceLink>             | `'normal' \| 'section'`                                          | Width expansion axis mode                         |
+| <ApiSourceLink label="RibbonAlignment" path="packages/library/standard/src/ribbon/constants.ts" startLine={45}>`RibbonAlignment`</ApiSourceLink>                   | `'center' \| 'left' \| 'right'`                                  | Width distribution relative to the forward spine  |
+| <ApiSourceLink label="RibbonWidthInterpolation" path="packages/library/standard/src/ribbon/constants.ts" startLine={57}>`RibbonWidthInterpolation`</ApiSourceLink> | `'linear' \| 'smooth' \| 'step'`                                 | Arc-length interpolation between width knots      |
+| <ApiSourceLink label="RibbonCapKind" path="packages/library/standard/src/ribbon/constants.ts" startLine={69}>`RibbonCapKind`</ApiSourceLink>                       | `'flat' \| 'square' \| 'round' \| 'arc' \| 'arrow' \| 'chevron'` | End cap profile kind                              |
+| <ApiSourceLink label="RibbonArcSide" path="packages/library/standard/src/ribbon/constants.ts" startLine={87}>`RibbonArcSide`</ApiSourceLink>                       | `'inner' \| 'outer'`                                             | Guided band side for centered arc caps            |
+| <ApiSourceLink label="RibbonArcBend" path="packages/library/standard/src/ribbon/constants.ts" startLine={97}>`RibbonArcBend`</ApiSourceLink>                       | `'outward' \| 'inward'`                                          | Convex/concave bend direction for radius arc caps |
+| <ApiSourceLink label="RibbonArcSweep" path="packages/library/standard/src/ribbon/constants.ts" startLine={107}>`RibbonArcSweep`</ApiSourceLink>                    | `'short' \| 'long'`                                              | Minor vs major arc sweep for radius arc caps      |
+| <ApiSourceLink label="RibbonArrowTip" path="packages/library/standard/src/ribbon/constants.ts" startLine={117}>`RibbonArrowTip`</ApiSourceLink>                    | `'align' \| 'extend'`                                            | Arrowhead tip placement relative to the endpoint  |
+| <ApiSourceLink label="RibbonStrokeSides" path="packages/library/standard/src/ribbon/constants.ts" startLine={127}>`RibbonStrokeSides`</ApiSourceLink>              | `'all' \| 'edges' \| 'caps'`                                     | Stroke scope (all / side edges / end caps)        |
+| <ApiSourceLink label="RibbonLabelPlacement" path="packages/library/standard/src/ribbon/constants.ts" startLine={139}>`RibbonLabelPlacement`</ApiSourceLink>        | `'inside' \| 'outside'`                                          | Label placement inside or outside the band        |
+| <ApiSourceLink label="RibbonLabelSide" path="packages/library/standard/src/ribbon/constants.ts" startLine={149}>`RibbonLabelSide`</ApiSourceLink>                  | `'left' \| 'right'`                                              | Side of the band for outside along-band labels    |
+| <ApiSourceLink label="RibbonLabelRotate" path="packages/library/standard/src/ribbon/constants.ts" startLine={159}>`RibbonLabelRotate`</ApiSourceLink>              | `'none' \| 'tangent' \| 'radial'`                                | Automatic label rotation mode                     |
+
+## Schema reference
+
+All Zod schemas and their `IR*` input types are exported from `@retikz/standard/ribbon`.
+
+### RibbonSchema
+
+Input type: <ApiSourceLink label="IRRibbon" path="packages/library/standard/src/ribbon/schema.ts" startLine={292}>`IRRibbon`</ApiSourceLink> / <ApiSourceLink label="RibbonSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={243}>`RibbonSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonSchema" />
+
+### RibbonStartSchema
+
+Input type: <ApiSourceLink label="IRRibbonStart" path="packages/library/standard/src/ribbon/schema.ts" startLine={278}>`IRRibbonStart`</ApiSourceLink> / <ApiSourceLink label="RibbonStartSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={143}>`RibbonStartSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonStartSchema" />
+
+### RibbonEndSchema
+
+Input type: <ApiSourceLink label="IRRibbonEnd" path="packages/library/standard/src/ribbon/schema.ts" startLine={280}>`IRRibbonEnd`</ApiSourceLink> / <ApiSourceLink label="RibbonEndSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={148}>`RibbonEndSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonEndSchema" />
+
+### RibbonViaSchema
+
+Input type: <ApiSourceLink label="IRRibbonVia" path="packages/library/standard/src/ribbon/schema.ts" startLine={282}>`IRRibbonVia`</ApiSourceLink> / <ApiSourceLink label="RibbonViaSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={153}>`RibbonViaSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonViaSchema" />
+
+### RibbonCapSchema
+
+Input type: <ApiSourceLink label="IRRibbonCap" path="packages/library/standard/src/ribbon/schema.ts" startLine={284}>`IRRibbonCap`</ApiSourceLink> / <ApiSourceLink label="RibbonCapSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={96}>`RibbonCapSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonCapSchema" />
+
+### RibbonLabelSchema
+
+Input type: <ApiSourceLink label="IRRibbonLabel" path="packages/library/standard/src/ribbon/schema.ts" startLine={286}>`IRRibbonLabel`</ApiSourceLink> / <ApiSourceLink label="RibbonLabelSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={205}>`RibbonLabelSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonLabelSchema" />
+
+### RibbonWidthSchema
+
+Input type: <ApiSourceLink label="IRRibbonWidth" path="packages/library/standard/src/ribbon/schema.ts" startLine={290}>`IRRibbonWidth`</ApiSourceLink> / <ApiSourceLink label="RibbonWidthSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={238}>`RibbonWidthSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonWidthSchema" />
+
+### RibbonWidthStopSchema
+
+Input type: <ApiSourceLink label="IRRibbonWidthStop" path="packages/library/standard/src/ribbon/schema.ts" startLine={288}>`IRRibbonWidthStop`</ApiSourceLink> / <ApiSourceLink label="RibbonWidthStopSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={210}>`RibbonWidthStopSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonWidthStopSchema" />

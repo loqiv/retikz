@@ -1,5 +1,6 @@
 import { convertReactToInputScene, Layout, Node } from '@retikz/react';
 import { Axes, Grid, Legend, LegendItem, Surface } from '@retikz/standard-react/presentation';
+import { Ribbon } from '@retikz/standard-react/ribbon';
 import { gridDefinition, gridProvider, LegendContentKind, legendProvider } from '@retikz/standard/presentation';
 import { compileToScene, normalizeScene, renderToSvg } from '@retikz/vanilla';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -11,6 +12,7 @@ describe('Standard React 定义加载', () => {
       <>
         <Grid id="mesh" bounds={{ start: [0, 0], end: [20, 20] }} line={{ spacing: 10 }} />
         <Axes x={{ extent: 20, label: 'axisX' }} y={{ extent: 20 }} />
+        <Ribbon id="flow" start={[0, 0]} end={[80, 20]} width={12} />
         <Surface id="contract" padding={8}>
           <Node position={[0, 0]} text="Body" />
         </Surface>
@@ -21,7 +23,7 @@ describe('Standard React 定义加载', () => {
     );
     const warnings: Array<string> = [];
     const compile = { onWarn: (warning: { code: string }) => warnings.push(warning.code) };
-    // SSR 只输出空 SVG 宿主。另取同一 JSX 的编译结果，验证四项均有实际内容。
+    // SSR 只输出空 SVG 宿主。另取同一 JSX 的编译结果，验证各组件均有实际内容。
     expect(
       renderToStaticMarkup(
         <Layout compile={compile} width={120} height={80}>
@@ -31,7 +33,8 @@ describe('Standard React 定义加载', () => {
     ).toContain('<svg');
     const svg = renderToSvg(compileToScene(convertReactToInputScene(children), { compile }).scene);
     expect(warnings).toEqual([]);
-    for (const marker of ['data-retikz-id="mesh"', 'axisX', 'Body', 'Sample']) expect(svg).toContain(marker);
+    for (const marker of ['data-retikz-id="mesh"', 'axisX', 'data-retikz-id="flow"', 'Body', 'Sample'])
+      expect(svg).toContain(marker);
   });
 
   it('通过 Legend Vanilla 适配器转发嵌套的第 2 层功能加载', () => {

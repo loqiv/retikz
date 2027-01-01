@@ -6,6 +6,7 @@ Subpath entries:
 
 - `@retikz/standard`: shared namespace constant and `RetikzStandardError`
 - `@retikz/standard/shape`: `Rectangle`, `Circle`, `Ellipse`, `Polygon`, `Star`, `Arc`, `Sector`
+- `@retikz/standard/ribbon`: `Ribbon`
 - `@retikz/standard/presentation`: `Grid`, `Axes`, `Legend`, `Surface`
 - `@retikz/standard/collection`: `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`
 - `@retikz/standard/block`: `Block`, `Block*` structural parts, built-in code entities (`ObjectBlock`, `TypeBlock`, `ClassBlock`, `InstanceBlock`, `FunctionBlock`, `LogicBlock`, `PackageBlock`, `ModuleBlock`), and `defineCodeBlock`

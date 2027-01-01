@@ -329,6 +329,21 @@ export const librarySection: Array<Section> = [
         ],
       },
       {
+        id: 'ribbon',
+        label: 'library.standardRibbon',
+        sidebarGroup: 'library.standardGeneralGroup',
+        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          { id: 'usage', label: 'common.usage', difficulty: 'beginner' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
+          },
+        ],
+      },
+      {
         id: 'block',
         label: 'library.standardBlocks',
         sidebarGroup: 'library.standardStructureGroup',

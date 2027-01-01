@@ -225,6 +225,7 @@
     "standardArray": "Array · 数组",
     "standardMap": "Map · 映射",
     "standardLegend": "Legend · 图例",
+    "standardRibbon": "Ribbon · 流带",
     "layout": "Layout · 布局包",
     "layoutNavigationDescription": "使用容器与约束组织图形布局",
     "flexLayout": "Flex · 弹性布局",

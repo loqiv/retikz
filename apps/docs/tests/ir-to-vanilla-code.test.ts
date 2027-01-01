@@ -1,5 +1,6 @@
 import type { IRScene } from '@retikz/core';
 import { createBlock, createBlockField, createBlockSection } from '@retikz/standard/block';
+import { createRibbon } from '@retikz/standard/ribbon';
 import { parseWay } from '@retikz/vanilla';
 import { describe, expect, it } from 'vitest';
 
@@ -26,6 +27,20 @@ describe('irToVanillaCode', () => {
     expect(code).toContain('@retikz/standard-vanilla/block');
     expect(code).not.toContain('@retikz/graph');
     for (const factory of ['block', 'blockSection', 'blockField']) expect(code).toContain(factory + '({');
+  });
+
+  it('从 Standard /ribbon 子路径导入 ribbon 工厂', () => {
+    const code = irToVanillaCode(
+      ir([
+        createRibbon({
+          start: [0, 0],
+          end: [180, 48],
+          width: 20,
+        }),
+      ]),
+    );
+    expect(code).toContain("import { ribbon } from '@retikz/standard-vanilla/ribbon';");
+    expect(code).toContain('ribbon({');
   });
 
   it('import-header：恒定 vanilla import + scene 装配', () => {

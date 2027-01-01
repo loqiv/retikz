@@ -28,6 +28,10 @@
       "schema": "SectorSchema",
       "description": "Fill a circular or elliptical wedge or annular sector."
     },
+    "ribbon": {
+      "schema": "RibbonSchema",
+      "description": "Draw a variable-width ribbon along a segmented spine with shaped end caps and labels."
+    },
     "grid": {
       "schema": "GridSchema",
       "description": "Draw a Cartesian lattice with independent line styles, major lines and a border."

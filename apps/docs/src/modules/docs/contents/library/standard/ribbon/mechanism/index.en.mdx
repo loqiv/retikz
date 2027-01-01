@@ -1,0 +1,135 @@
+---
+title: Implementation
+description: Decompose Ribbon into endpoints and spine geometry, compare normal vs section crossSection modes, and trace adaptive contour fitting
+---
+
+Read [Usage](/library/standard/ribbon/usage) first. This page explains how `Ribbon` deterministically turns keypoints, end cuts, widths, and labels into closed paths and text nodes—focusing on three questions: how a ribbon separates into **endpoints** and a **spine**, why `crossSection` distinguishes `normal` from `section`, and how both side edges are fitted into compact cubic paths.
+
+## Decomposing a ribbon into endpoints and spine
+
+Geometrically, every variable-width ribbon is determined by two orthogonal sets of facts that meet at its four corner attachments:
+
+- **Endpoints & caps** (blue): control start/end cut directions (`direction`), departure/arrival tangent negotiation, axial retraction (`pullback`), end-cap contours (`flat` / `square` / `round` / `arc` / `arrow` / `chevron`), and endpoint label support points (`supportPoint`).
+- **Spine & width** (orange): control the segmented centerline equations (`line` / `s-curve` / `smooth` / `chord` / `arc`), cumulative arc-length parameterization, and the width value $w(s)$ plus expansion axis at every arc-length position $s$.
+
+The anatomy diagram below uses a single S-curve ribbon—starting with a vertical flat cut and ending with an `arrow(tip: 'align')` cap—to show how both sides are solved independently and joined at the attachment corners:
+
+<ComponentPreview files={['ribbon-anatomy', 'ribbon-anatomy.i18n.ts']} mode="simple" type="illustration" />
+
+Evaluation runs strictly in one direction: solve the spine and arc-length width model first, evaluate the two end sections and their four attachments (`leftAttachment` / `rightAttachment`) on the trimmed spine, and then fit the left and right edges between them. Swapping end caps never perturbs the centerline formula, and tweaking widths never breaks cap geometry.
+
+## Endpoints & caps: cut negotiation, pullback, and unified evaluation
+
+### Undirected cut axes and tangent negotiation
+
+An endpoint `direction` (`'vertical'`, `'horizontal'`, an angle, or a vector) specifies an **undirected cut line** with no inherent left or right. Before constructing the centerline in <ApiSourceLink label="buildSpine" path="packages/library/standard/src/ribbon/geometry/spine.ts" startLine={191}>`buildSpine`</ApiSourceLink>, `Ribbon` negotiates each end's tangent and oriented cut axis:
+
+- **Standard cuts**: take the cut line's unit normal and dot it against the vector toward the neighboring keypoint to pick the forward tangent automatically. For same-side U-turns, supply an explicit `tangent` on the keypoint to override that direction.
+- **Centered arc caps**: when `cap` is `{ kind: 'arc', center, side }`, the radial vector from `center` to the endpoint guides the departure/arrival direction (`side: 'inner'` faces the center; `side: 'outer'` faces away) and derives the perpendicular tangent cut axis automatically.
+- **Left-oriented cut axes**: once the spine tangents are known, both cut axes are oriented to the **left** of the forward spine (in screen coordinates where $y$ points down, `leftNormal([tx, ty]) = [ty, -tx]`). A cut axis parallel to the local tangent fails loudly at compile time.
+
+### Axial pullback and oblique thickness compensation
+
+Not every cap sits strictly outside the author's endpoint. An `arrow` with `tip: 'align'` must place its tip at the endpoint coordinate, retracting the band body back to the arrowhead base:
+
+1. **Trim before sampling**: in <ApiSourceLink label="buildSections" path="packages/library/standard/src/ribbon/geometry/section.ts" startLine={349}>`buildSections`</ApiSourceLink>, an aligned arrow computes its `pullback` arc length, steps inward along the spine to the base point, and samples local tangent, cut axis, and width there (taking the left-hand limit when `width.interpolation` is `'step'` and the base falls directly on a stop).
+2. **Oblique cut projection**: in `normal` mode, whenever the cut axis $\mathbf{a}$ is not perpendicular to the spine tangent $\mathbf{t}$, the chord across the cut scales by $\frac{w}{|\mathbf{a} \times \mathbf{t}|}$ so the perpendicular thickness of the band remains exactly $w$.
+
+### Unified cap table and penetration checks
+
+All six built-in caps (`flat`, `square`, `round`, `arc`, `arrow`, `chevron`) share a single internal dispatch contract returning left/right attachments, cap path commands (`line` / `arc`), inward depth `inward`, and the outward support point `supportPoint`.
+
+- **Exact curved support lines**: for `round` and convex `arc` caps, `supportPoint` is computed from the exact maximum projection of the arc along the outward normal, so endpoint labels clear the outermost apex of the arc rather than the flat chord.
+- **Two-layer penetration guard**: inward caps (`arrow(align)`, `chevron`, concave `arc`) verify both that their combined `inward` depths fit within the available incident spine length (merging collinear consecutive straight segments) and that cap segments do not cross the fitted side edges around tight bends or narrow waists.
+
+## Spine & width: segmented curves, tangent inheritance, and arc length
+
+### Segmented curves and $C^1$ tangent inheritance
+
+Each consecutive pair across `start`, optional intermediate `via`, and `end` compiles to an `@retikz/math` `CurveSegment` (`line`, `arc`, or `cubicBezier`), enabling mixed-curve spines in a single ribbon:
+
+| Curve     | Segment kind  | Tangent & control-point rule                                                                                                                |
+| --------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `line`    | `line`        | Straight segment; endpoint directions only shape the end cuts                                                                               |
+| `s-curve` | `cubicBezier` | Extends cubic handles along guide tangents scaled by `tension`; under `auto`, infers horizontal or vertical tangents from the dominant axis |
+| `smooth`  | `cubicBezier` | Local centripetal Catmull-Rom spline using only the current segment and its immediate neighbors                                             |
+| `chord`   | `cubicBezier` | Pulls both cubic handles toward the shared `focus` by `tension` (default `2/3`)                                                             |
+| `arc`     | `arc`         | Intersects the guide normal with the chord perpendicular bisector; falls back to a semicircle                                               |
+
+Whenever a `line` segment enters an `s-curve`, `smooth`, or `arc` segment—or a curved segment enters a `line`—<ApiSourceLink label="buildSpine" path="packages/library/standard/src/ribbon/geometry/spine.ts" startLine={191}>`buildSpine`</ApiSourceLink> automatically inherits the straight segment's tangent. That gives effortless $C^1$ continuity for straight label lead-ins transitioning into curved bands without manual intermediate tangents.
+
+### Cumulative arc length and three-mode widths
+
+Each spine segment prepares an `@retikz/math` `CurveLengthModel` once to establish total arc length $L$. <ApiSourceLink label="buildWidths" path="packages/library/standard/src/ribbon/geometry/width.ts" startLine={39}>`buildWidths`</ApiSourceLink> merges every explicit width source onto absolute arc-length knots:
+
+- Endpoint/waypoint widths (`start.width`, `via[i].width`, `end.width`) map to their segment boundary arc lengths; `width.stops` map to `offset * L` and override coincident widths; omitted endpoint widths fall back to global `width` (number or `width.value`, default `24`).
+- Redundant interior knots across constant-width regions are folded away so they do not unnecessarily split analytic side curves.
+- At any distance $s$, <ApiSourceLink label="widthAt" path="packages/library/standard/src/ribbon/geometry/width.ts" startLine={89}>`widthAt`</ApiSourceLink> and its exact first derivative <ApiSourceLink label="widthSlope" path="packages/library/standard/src/ribbon/geometry/width.ts" startLine={100}>`widthSlope`</ApiSourceLink> drive the edge fitter: `linear` has constant slope, `smooth` uses the cubic smoothstep $3t^2 - 2t^3$ (zero derivative at both knots), and `step` holds the prior width right-continuously with straight jump risers. Finally, `align` (`center` / `left` / `right`) splits both width and slope into left/right offsets.
+
+## Comparing `RibbonCrossSection` modes: `normal` vs `section`
+
+At every arc-length position $s$, expanding the centerline into left and right edges requires a unit axis $\mathbf{a}(s)$. The two `crossSection` modes define that axis differently (see <ApiSourceLink label="sectionAxis" path="packages/library/standard/src/ribbon/geometry/width.ts" startLine={123}>`sectionAxis`</ApiSourceLink>).
+
+Below, the **exact same steep S-curve** (identical endpoints, vertical end cuts, and constant width `34`) is rendered side by side in both modes, with a vertical reference line and midpoint axis ruler:
+
+<ComponentPreview files={['ribbon-cross-section', 'ribbon-cross-section.i18n.ts']} mode="simple" type="illustration" />
+
+Comparing the two halves highlights the trade-off:
+
+| Aspect                         | `crossSection: 'normal'` (default)                              | `crossSection: 'section'`                                                                        |
+| ------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Expansion axis $\mathbf{a}(s)$ | Always the local left unit normal $\mathbf{n}(s)$               | Shortest-angle interpolation from start cut axis $\mathbf{a}_0$ to end $\mathbf{a}_1$ by $s / L$ |
+| Preserved invariant            | **Perpendicular thickness** across the spine equals $w(s)$      | **Cross-section height** measured along the cut axis equals $w(s)$                               |
+| Steep-slope appearance         | Vertical slice grows to $\frac{w}{\cos\theta}$, looking thicker | With parallel vertical cuts, vertical height stays strictly $w(s)$ everywhere                    |
+| Best fit                       | Process arrows, chord bands, uniform-stroke-feel ribbons        | Sankey diagrams, alluvial bands, stacked parallel-axis flows                                     |
+
+### Singularity and flip detection in `section` mode
+
+Because `section` decouples expansion direction from the local tangent, a spine that bends sharply past the interpolated cut axis ($\mathbf{a}(s) \times \mathbf{t}(s) \le 0$) would invert left and right sides into a bow-tie twist.
+
+Before fitting, `Ribbon` guards against inversions directly: for parallel-cut cubic segments it expands $\mathbf{a}_0 \times \mathbf{c}'(t)$ as a quadratic Bernstein polynomial to prove its minimum stays strictly positive; for general curved segments it scans uniformly along arc length and runs ternary search around the minimum projection, throwing a `crossSection` error if any local flip occurs.
+
+## Contour fitting, analytic fast paths, and lowering
+
+From canonical resolution to Core primitives, compilation executes a five-stage unidirectional pipeline with no backtracking:
+
+<ComponentPreview files={['ribbon-pipeline-flow', 'ribbon-pipeline-flow.i18n.ts']} mode="simple" type="flow" />
+
+### Three contour generation paths
+
+The outline builder <ApiSourceLink label="buildOutline" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={502}>`buildOutline`</ApiSourceLink> avoids brute-force subdivision whenever an exact analytic contour exists:
+
+1. **Analytic two-point chord**: for a single `chord` segment under `normal` expansion with no interior width stops and `flat` or `arc(center)` caps, both side edges are built directly as cubic Béziers pulling the four cap attachments toward `focus` by `tension`—producing a **4-command** closed contour. Winding and intersection checks automatically try reversing the end-cap pairing, or (when `tension` is implicit) shortening only a folding side handle to keep the contour simple.
+2. **Exact straight & parallel-shift fast paths**:
+   - A `line` segment with a fixed axis and linear width keeps straight side edges and emits single `line` commands.
+   - A parallel-cut `section` cubic segment with constant width simply translates the centerline's four control points by $\pm o$ along the fixed cut axis—zero approximation error in a single `cubic` command.
+3. **General adaptive cubic Hermite fitting**: all remaining curved or variable-width spans are split at spine seams and width knots. At each span endpoint, `Ribbon` computes the exact side position and first arc-length derivative:
+
+$$
+\mathbf{p}'(s) = \mathbf{t}(s) + o(s)\,\omega(s)\,\mathbf{a}_\perp(s) + o'(s)\,\mathbf{a}(s)
+$$
+
+where $\omega(s)$ is the expansion axis's angular velocity and $o'(s)$ is the width derivative. Each span forms a cubic Hermite curve checked synchronously on both sides at quarter-points `0.25`, `0.5`, and `0.75` (tolerance `0.01`, catching symmetric S-shaped errors). Any exceeding span bisects at `0.5` until converged; finally, outer handles snap to the exact cap attachments and sharp corners miter at the tangent intersection.
+
+### Side-edge splitting and on-demand label layout
+
+- **Fill + selective stroke split**: by default (`'all'`) a single closed `IRPath` is emitted. When `strokeSides` is `'edges'` or `'caps'` and stroke is visible, the main contour becomes fill-only while <ApiSourceLink label="edgeCommands" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={471}>`edgeCommands`</ApiSourceLink> (stripping caps and endpoint step jumps into two open side edges) or <ApiSourceLink label="capCommands" path="packages/library/standard/src/ribbon/geometry/outline.ts" startLine={478}>`capCommands`</ApiSourceLink> (tracing the start and end caps between their attachments) emits two open stroke-only `IRPath`s.
+- **Zero-measurement fast path**: all geometry runs once inside <ApiSourceLink label="prepareRibbon" path="packages/library/standard/src/ribbon/pipeline.ts" startLine={98}>`prepareRibbon`</ApiSourceLink>. When no `label` is declared, <ApiSourceLink label="layoutRibbon" path="packages/library/standard/src/ribbon/pipeline.ts" startLine={125}>`layoutRibbon`</ApiSourceLink> reuses the prepared scope without calling text measurement.
+- **Clearance projection & transform pivot**: when labels are present, <ApiSourceLink label="layoutRibbonLabel" path="packages/library/standard/src/ribbon/label.ts" startLine={109}>`layoutRibbonLabel`</ApiSourceLink> measures each text box with matching font/wrapping options and projects the rotated box's nearest corner onto the outward normal/support direction so `distance` measures true visual clearance. Inside labels without explicit `textColor` automatically flip to contrasting text when the ribbon fill statically matches the theme primary foreground. All paths and text `IRNode`s lower into a single host `IRScope`, applying `rotate` and `scale` around the outline bounds center (excluding labels and strokes).
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Usage',
+      description: 'Return to common properties, tiled examples, and the interactive control panel',
+      url: '/library/standard/ribbon/usage',
+    },
+    {
+      title: 'API reference',
+      description: 'Browse React, Vanilla, and Standard public exports plus all Zod schemas',
+      url: '/library/standard/ribbon/reference',
+    },
+  ]}
+/>

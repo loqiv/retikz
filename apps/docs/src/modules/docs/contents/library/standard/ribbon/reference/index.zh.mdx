@@ -1,0 +1,144 @@
+---
+title: API 参考
+description: 查询 Ribbon 的 React、Vanilla、Standard 公开导出、枚举常量与全部 Zod Schema
+---
+
+本页收录 `@retikz/standard-react/ribbon`、`@retikz/standard-vanilla/ribbon` 与 `@retikz/standard/ribbon` 的公开声明及可序列化 Schema。使用示例见[使用指南](/library/standard/ribbon/usage)，几何机制见[实现原理](/library/standard/ribbon/mechanism)。
+
+## React 入口
+
+导入路径：`@retikz/standard-react/ribbon`
+
+### <ApiSourceLink label="Ribbon" path="packages/library/standard-react/src/ribbon/Ribbon.tsx" startLine={15}>Ribbon</ApiSourceLink> / <ApiSourceLink label="RibbonProps" path="packages/library/standard-react/src/ribbon/Ribbon.tsx" startLine={9}>RibbonProps</ApiSourceLink>
+
+沿局部坐标起止端点与可选中间经由点绘制一条可变宽流带，自动挂载 `ribbonProvider`，支持 React 交互事件属性（绑定事件时需指定 `id`）及 `itemKey`。
+
+```tsx
+export type RibbonProps = WithReactItemKey<RibbonOptions> & HydrationEventProps;
+
+export const Ribbon: ReactEmbeddableComponent<RibbonProps>;
+```
+
+## Vanilla 入口
+
+导入路径：`@retikz/standard-vanilla/ribbon`
+
+### <ApiSourceLink label="ribbon" path="packages/library/standard-vanilla/src/ribbon/ribbon.ts" startLine={26}>ribbon</ApiSourceLink> / <ApiSourceLink label="RibbonOptions" path="packages/library/standard-vanilla/src/ribbon/ribbon.ts" startLine={10}>RibbonOptions</ApiSourceLink>
+
+构造可直接嵌入 Vanilla 场景子项列表的流带对象，归一化时自动收集 `ribbonProvider` 依赖；传入 `id` 时与内部流带图元共享同一标识。
+
+```ts
+export type RibbonOptions = InputRibbonConfig;
+
+export const ribbon: (options: RibbonOptions) => InputEmbed<RibbonOptions>;
+```
+
+### <ApiSourceLink label="ribbonInputEmbedAdapter" path="packages/library/standard-vanilla/src/ribbon/ribbon.ts" startLine={13}>ribbonInputEmbedAdapter</ApiSourceLink>
+
+将 Vanilla `RibbonOptions` 展开为 `standard:ribbon` 复合图元并附带 `ribbonProvider` 的嵌入适配器。
+
+```ts
+export const ribbonInputEmbedAdapter: InputEmbedAdapter<RibbonOptions>;
+```
+
+## Standard 工厂与注册定义
+
+导入路径：`@retikz/standard/ribbon`
+
+### <ApiSourceLink label="createRibbon" path="packages/library/standard/src/ribbon/composite.ts" startLine={33}>createRibbon</ApiSourceLink> / <ApiSourceLink label="InputRibbonConfig" path="packages/library/standard/src/ribbon/schema.ts" startLine={295}>InputRibbonConfig</ApiSourceLink>
+
+构造保留作者缺省字段的 `standard:ribbon` 复合图元 IR，自动写入固定 `namespace` 与 `type`。
+
+```ts
+export type InputRibbonConfig = Omit<IRRibbon, 'namespace' | 'type'>;
+
+export const createRibbon: (input: InputRibbonConfig) => IRRibbon;
+```
+
+### <ApiSourceLink label="ribbonDefinition" path="packages/library/standard/src/ribbon/composite.ts" startLine={22}>ribbonDefinition</ApiSourceLink> / <ApiSourceLink label="ribbonProvider" path="packages/library/standard/src/ribbon/composite.ts" startLine={40}>ribbonProvider</ApiSourceLink>
+
+供 Core 编译器直接注册的复合组件定义与依赖提供者。
+
+```ts
+export const ribbonDefinition: AnyCompositeDefinition & {
+  readonly namespace: 'standard';
+  readonly type: 'ribbon';
+  readonly schema: typeof RibbonSchema;
+};
+
+export const ribbonProvider: CoreDependencyProvider;
+```
+
+## 常量与枚举
+
+以下常量均从 `@retikz/standard/ribbon` 导出，同时提供同名联合类型：
+
+| 常量                                                                                                                                                               | 取值                                                             | 说明                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------ |
+| <ApiSourceLink label="StandardRibbonType" path="packages/library/standard/src/ribbon/constants.ts" startLine={4}>`StandardRibbonType`</ApiSourceLink>              | `'ribbon'`                                                       | 复合组件注册标识                     |
+| <ApiSourceLink label="RibbonCurve" path="packages/library/standard/src/ribbon/constants.ts" startLine={12}>`RibbonCurve`</ApiSourceLink>                           | `'line' \| 's-curve' \| 'smooth' \| 'chord'`                     | 流带默认中心线连接方式               |
+| <ApiSourceLink label="RibbonSegmentCurve" path="packages/library/standard/src/ribbon/constants.ts" startLine={26}>`RibbonSegmentCurve`</ApiSourceLink>             | `'line' \| 's-curve' \| 'smooth' \| 'chord' \| 'arc'`            | 中间点与终点可选的入段连接方式       |
+| <ApiSourceLink label="RibbonCrossSection" path="packages/library/standard/src/ribbon/constants.ts" startLine={35}>`RibbonCrossSection`</ApiSourceLink>             | `'normal' \| 'section'`                                          | 带宽展开方向                         |
+| <ApiSourceLink label="RibbonAlignment" path="packages/library/standard/src/ribbon/constants.ts" startLine={45}>`RibbonAlignment`</ApiSourceLink>                   | `'center' \| 'left' \| 'right'`                                  | 相对前进方向的带宽左右分配           |
+| <ApiSourceLink label="RibbonWidthInterpolation" path="packages/library/standard/src/ribbon/constants.ts" startLine={57}>`RibbonWidthInterpolation`</ApiSourceLink> | `'linear' \| 'smooth' \| 'step'`                                 | 相邻宽度控制点间的弧长插值方式       |
+| <ApiSourceLink label="RibbonCapKind" path="packages/library/standard/src/ribbon/constants.ts" startLine={69}>`RibbonCapKind`</ApiSourceLink>                       | `'flat' \| 'square' \| 'round' \| 'arc' \| 'arrow' \| 'chevron'` | 端面断面类型                         |
+| <ApiSourceLink label="RibbonArcSide" path="packages/library/standard/src/ribbon/constants.ts" startLine={87}>`RibbonArcSide`</ApiSourceLink>                       | `'inner' \| 'outer'`                                             | 圆心型圆弧断面的流带引导侧           |
+| <ApiSourceLink label="RibbonArcBend" path="packages/library/standard/src/ribbon/constants.ts" startLine={97}>`RibbonArcBend`</ApiSourceLink>                       | `'outward' \| 'inward'`                                          | 半径型圆弧断面的凹凸弯曲方向         |
+| <ApiSourceLink label="RibbonArcSweep" path="packages/library/standard/src/ribbon/constants.ts" startLine={107}>`RibbonArcSweep`</ApiSourceLink>                    | `'short' \| 'long'`                                              | 半径型圆弧断面的劣弧 / 优弧选择      |
+| <ApiSourceLink label="RibbonArrowTip" path="packages/library/standard/src/ribbon/constants.ts" startLine={117}>`RibbonArrowTip`</ApiSourceLink>                    | `'align' \| 'extend'`                                            | 箭头尖端相对端点的定位模式           |
+| <ApiSourceLink label="RibbonStrokeSides" path="packages/library/standard/src/ribbon/constants.ts" startLine={127}>`RibbonStrokeSides`</ApiSourceLink>              | `'all' \| 'edges' \| 'caps'`                                     | 描边范围（全轮廓 / 仅侧边 / 仅端帽） |
+| <ApiSourceLink label="RibbonLabelPlacement" path="packages/library/standard/src/ribbon/constants.ts" startLine={139}>`RibbonLabelPlacement`</ApiSourceLink>        | `'inside' \| 'outside'`                                          | 标签相对流带的内外位置               |
+| <ApiSourceLink label="RibbonLabelSide" path="packages/library/standard/src/ribbon/constants.ts" startLine={149}>`RibbonLabelSide`</ApiSourceLink>                  | `'left' \| 'right'`                                              | 沿带外侧标签相对流向的一侧           |
+| <ApiSourceLink label="RibbonLabelRotate" path="packages/library/standard/src/ribbon/constants.ts" startLine={159}>`RibbonLabelRotate`</ApiSourceLink>              | `'none' \| 'tangent' \| 'radial'`                                | 标签随流带自动旋转的模式             |
+
+## Schema 参考
+
+所有 Zod Schema 与对应 `IR*` 输入类型均从 `@retikz/standard/ribbon` 导出。
+
+### RibbonSchema
+
+对应类型：<ApiSourceLink label="IRRibbon" path="packages/library/standard/src/ribbon/schema.ts" startLine={292}>`IRRibbon`</ApiSourceLink> / <ApiSourceLink label="RibbonSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={243}>`RibbonSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonSchema" />
+
+### RibbonStartSchema
+
+对应类型：<ApiSourceLink label="IRRibbonStart" path="packages/library/standard/src/ribbon/schema.ts" startLine={278}>`IRRibbonStart`</ApiSourceLink> / <ApiSourceLink label="RibbonStartSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={143}>`RibbonStartSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonStartSchema" />
+
+### RibbonEndSchema
+
+对应类型：<ApiSourceLink label="IRRibbonEnd" path="packages/library/standard/src/ribbon/schema.ts" startLine={280}>`IRRibbonEnd`</ApiSourceLink> / <ApiSourceLink label="RibbonEndSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={148}>`RibbonEndSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonEndSchema" />
+
+### RibbonViaSchema
+
+对应类型：<ApiSourceLink label="IRRibbonVia" path="packages/library/standard/src/ribbon/schema.ts" startLine={282}>`IRRibbonVia`</ApiSourceLink> / <ApiSourceLink label="RibbonViaSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={153}>`RibbonViaSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonViaSchema" />
+
+### RibbonCapSchema
+
+对应类型：<ApiSourceLink label="IRRibbonCap" path="packages/library/standard/src/ribbon/schema.ts" startLine={284}>`IRRibbonCap`</ApiSourceLink> / <ApiSourceLink label="RibbonCapSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={96}>`RibbonCapSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonCapSchema" />
+
+### RibbonLabelSchema
+
+对应类型：<ApiSourceLink label="IRRibbonLabel" path="packages/library/standard/src/ribbon/schema.ts" startLine={286}>`IRRibbonLabel`</ApiSourceLink> / <ApiSourceLink label="RibbonLabelSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={205}>`RibbonLabelSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonLabelSchema" />
+
+### RibbonWidthSchema
+
+对应类型：<ApiSourceLink label="IRRibbonWidth" path="packages/library/standard/src/ribbon/schema.ts" startLine={290}>`IRRibbonWidth`</ApiSourceLink> / <ApiSourceLink label="RibbonWidthSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={238}>`RibbonWidthSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonWidthSchema" />
+
+### RibbonWidthStopSchema
+
+对应类型：<ApiSourceLink label="IRRibbonWidthStop" path="packages/library/standard/src/ribbon/schema.ts" startLine={288}>`IRRibbonWidthStop`</ApiSourceLink> / <ApiSourceLink label="RibbonWidthStopSchema" path="packages/library/standard/src/ribbon/schema.ts" startLine={210}>`RibbonWidthStopSchema`</ApiSourceLink>
+
+<ZodSchema name="RibbonWidthStopSchema" />

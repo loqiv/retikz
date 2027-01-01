@@ -342,6 +342,7 @@ const STANDARD_HELPER_ORDER: ReadonlyArray<string> = [
   'array',
   'map',
   'legend',
+  'ribbon',
   ...STANDARD_SHAPE_KINDS,
 ];
 
@@ -373,7 +374,8 @@ export type StandardPreviewDefinitionName =
   | 'arrayDefinition'
   | 'mapDefinition'
   | 'surfaceDefinition'
-  | 'legendDefinition';
+  | 'legendDefinition'
+  | 'ribbonDefinition';
 
 /** docs 预览能够显式注入的 Layout definition 名 */
 export type LayoutPreviewDefinitionName =
@@ -401,6 +403,7 @@ const STANDARD_DEFINITION_BY_KIND: Readonly<Record<string, StandardPreviewDefini
   map: 'mapDefinition',
   surface: 'surfaceDefinition',
   legend: 'legendDefinition',
+  ribbon: 'ribbonDefinition',
 };
 
 const LAYOUT_DEFINITION_BY_KIND: Readonly<Record<string, LayoutPreviewDefinitionName>> = {
@@ -914,8 +917,13 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
     const shapeMembers = members.filter(name => shapeMemberNames.has(name));
     const collectionMemberNames = new Set<string>(['queue', 'tree', 'stack', 'chain', 'matrix', 'array', 'map']);
     const collectionMembers = members.filter(name => collectionMemberNames.has(name));
+    const ribbonMembers = members.filter(name => name === 'ribbon');
     const presentationMembers = members.filter(
-      name => !shapeMemberNames.has(name) && !collectionMemberNames.has(name) && !BLOCK_HELPERS.has(name),
+      name =>
+        !shapeMemberNames.has(name) &&
+        !collectionMemberNames.has(name) &&
+        name !== 'ribbon' &&
+        !BLOCK_HELPERS.has(name),
     );
     const blockMembers = members.filter(name => BLOCK_HELPERS.has(name));
     if (blockMembers.length)
@@ -924,6 +932,8 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       imports.push(`import { ${presentationMembers.join(', ')} } from '@retikz/standard-vanilla/presentation';`);
     if (collectionMembers.length > 0)
       imports.push(`import { ${collectionMembers.join(', ')} } from '@retikz/standard-vanilla/collection';`);
+    if (ribbonMembers.length > 0)
+      imports.push(`import { ${ribbonMembers.join(', ')} } from '@retikz/standard-vanilla/ribbon';`);
     if (shapeMembers.length > 0)
       imports.push(`import { ${shapeMembers.join(', ')} } from '@retikz/standard-vanilla/shape';`);
   }
@@ -956,8 +966,9 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       'mapDefinition',
     ]);
     const collectionDefinitions = definitions.standard.filter(name => collectionDefinitionNames.has(name));
+    const ribbonDefinitions = definitions.standard.filter(name => name === 'ribbonDefinition');
     const presentationDefinitions = definitions.standard.filter(
-      name => !shapeDefinitions.includes(name) && !collectionDefinitionNames.has(name),
+      name => !shapeDefinitions.includes(name) && !collectionDefinitionNames.has(name) && name !== 'ribbonDefinition',
     );
     if (shapeDefinitions.length > 0)
       imports.push(`import { ${shapeDefinitions.join(', ')} } from '@retikz/standard/shape';`);
@@ -965,6 +976,8 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       imports.push(`import { ${presentationDefinitions.join(', ')} } from '@retikz/standard/presentation';`);
     if (collectionDefinitions.length > 0)
       imports.push(`import { ${collectionDefinitions.join(', ')} } from '@retikz/standard/collection';`);
+    if (ribbonDefinitions.length > 0)
+      imports.push(`import { ${ribbonDefinitions.join(', ')} } from '@retikz/standard/ribbon';`);
   }
 
   const layoutImports = [...(ctx.usesLayoutGuides ? ['layoutGuides'] : []), ...definitions.layout];

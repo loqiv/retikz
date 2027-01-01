@@ -1,0 +1,319 @@
+---
+title: Usage
+description: Configure Ribbon endpoints, end caps, spine curves, widths, strokes, and labels, then apply them to Sankey, radial flow, and chord diagrams
+---
+
+`Ribbon` defines variable-width flow bands from required `start` / `end` endpoints, optional intermediate `via` waypoints, and arc-length widths. Minimal ribbons accept `[x, y]` shorthands with default `width: 24` and dominant-axis `s-curve` tangents; see the [API reference](/library/standard/ribbon/reference) for exhaustive types and schemas.
+
+## Getting started
+
+After [installing and rendering your first scene](/library/standard/get-start), import from the `/ribbon` subpath of any of the three Standard packages. All four forms compile to the identical `Scene`; React and Vanilla auto-wire `ribbonProvider`, while direct IR registers `ribbonDefinition` explicitly.
+
+<ComponentPreview files="/library/standard/ribbon/entry" mode="simple" />
+
+<DocTabs defaultValue="react-jsx">
+<DocTab value="react-jsx" label="React + JSX">
+
+```tsx
+import { Layout } from '@retikz/react';
+import { Ribbon } from '@retikz/standard-react/ribbon';
+
+export const Example = () => (
+  <Layout>
+    <Ribbon
+      start={{ position: [0, 0], width: 24 }}
+      end={{ position: [180, 48], width: 14 }}
+      style={{ fill: '#3b82f6', opacity: 0.72 }}
+    />
+  </Layout>
+);
+```
+
+</DocTab>
+<DocTab value="react-ir" label="React + IR">
+
+```tsx
+import type { IRScene } from '@retikz/core';
+import { Layout } from '@retikz/react';
+import { createRibbon, ribbonDefinition } from '@retikz/standard/ribbon';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createRibbon({
+      start: { position: [0, 0], width: 24 },
+      end: { position: [180, 48], width: 14 },
+      style: { fill: '#3b82f6', opacity: 0.72 },
+    }),
+  ],
+};
+export const Example = () => <Layout ir={ir} composites={[ribbonDefinition]} />;
+```
+
+</DocTab>
+<DocTab value="vanilla-api" label="Vanilla API">
+
+```ts
+import { ribbon } from '@retikz/standard-vanilla/ribbon';
+import { compileToScene, renderToSvg, scene } from '@retikz/vanilla';
+
+const input = scene({
+  children: [
+    ribbon({
+      start: { position: [0, 0], width: 24 },
+      end: { position: [180, 48], width: 14 },
+      style: { fill: '#3b82f6', opacity: 0.72 },
+    }),
+  ],
+});
+const svg = renderToSvg(compileToScene(input).scene);
+```
+
+</DocTab>
+<DocTab value="vanilla-ir" label="Vanilla + IR">
+
+```ts
+import type { IRScene } from '@retikz/core';
+import { createRibbon, ribbonDefinition } from '@retikz/standard/ribbon';
+import { compileToScene, renderToSvg } from '@retikz/vanilla';
+
+const ir: IRScene = {
+  type: 'scene',
+  version: 1,
+  children: [
+    createRibbon({
+      start: { position: [0, 0], width: 24 },
+      end: { position: [180, 48], width: 14 },
+      style: { fill: '#3b82f6', opacity: 0.72 },
+    }),
+  ],
+};
+const svg = renderToSvg(compileToScene(ir, { compile: { composites: [ribbonDefinition] } }).scene);
+```
+
+</DocTab>
+</DocTabs>
+
+## Component usage
+
+### Positions and endpoints
+
+A ribbon's centerline is defined by required `start` / `end` endpoints and optional intermediate `via` waypoints. All three accept `[x, y]` coordinate shorthands or object forms with local overrides:
+
+| Field    | Shorthand | Object fields                                                          | Role                                                                          |
+| -------- | --------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `start`  | `[x, y]`  | `position`, `width`, `tangent`, `direction`, `cap`                     | Start position, width, departure tangent, cut orientation, and start end cap  |
+| `via[i]` | `[x, y]`  | `position`, `width`, `tangent`, `curve`, `tension`                     | Intermediate waypoint splitting the spine and overriding its incoming segment |
+| `end`    | `[x, y]`  | `position`, `width`, `tangent`, `direction`, `cap`, `curve`, `tension` | End position, width, arrival tangent, cut orientation, cap, and final segment |
+
+- **Cut orientation** (`direction`): available on `start` / `end`, defaulting to `'auto'` (orthogonal to the endpoint tangent). Pass `'vertical'`, `'horizontal'`, an angle in degrees, or a non-zero 2D vector to align flush with bars or axes.
+- **Explicit tangent** (`tangent`): overrides the spine direction vector at a keypoint to control exact entry/exit angles for `s-curve`, `smooth`, and `arc`.
+
+<ComponentPreview
+  files={[
+    'ribbon-endpoints',
+    'ribbon-endpoints.preview.tsx',
+    'ribbon-endpoints.controls.ts',
+    'ribbon-endpoints.i18n.ts',
+  ]}
+  size="lg"
+  caption="Adjust start/end cut directions, departure tangent, or toggle and drag the intermediate via waypoint."
+  defaultSourceFile="ribbon-endpoints.preview.tsx"
+/>
+
+### End caps
+
+`start.cap` and `end.cap` shape the two terminal cuts with six built-in cap kinds, five of which accept parameterless string shorthands:
+
+| Cap       | Shorthand   | Typical use                                                                                        |
+| --------- | ----------- | -------------------------------------------------------------------------------------------------- |
+| `flat`    | `'flat'`    | Straight cut across the endpoint (default)                                                         |
+| `square`  | `'square'`  | Rectangular outward extension (`length` defaults to half width)                                    |
+| `round`   | `'round'`   | Outward semicircle included in exact bounds and endpoint support lines                             |
+| `arc`     | object only | Disjoint `center`, signed `bulge`, or `radius` (`bend` / `sweep`) circular closure                 |
+| `arrow`   | `'arrow'`   | Winged arrowhead; `tip: 'align'` pulls the body back to the endpoint, `tip: 'extend'` extends past |
+| `chevron` | `'chevron'` | Inward V-shaped notch (`depth` defaults to 35% of endpoint width)                                  |
+
+The preview below compares all six cap profiles alongside `strokeSides="edges"` and a waisted `width.stops` band:
+
+<ComponentPreview files={['ribbon-caps', 'ribbon-caps.i18n.ts']} size="sm" />
+
+### Path connections
+
+Path connection options control how segments link keypoints into a centerline and how cross-sections expand along it:
+
+- **Default `curve`**: supports `'line'`, `'s-curve'` (default; infers horizontal or vertical departure/arrival from the dominant axis under `direction: 'auto'`), `'smooth'` (centripetal multi-point spline), and `'chord'` (focus-directed chord curve).
+- **Per-segment overrides** (`via[i].curve` / `end.curve` / `tension`): additionally allow `'arc'` to route an individual segment along a circular arc; `tension` tunes curvature for `s-curve`, `smooth`, and `chord`.
+- **Cross-section expansion** (`crossSection`): defaults to `'normal'` (constant perpendicular thickness); `'section'` interpolates along the start and end cut axes to prevent distortion or self-intersection on steep slopes.
+
+<ComponentPreview files={['ribbon-curves', 'ribbon-curves.i18n.ts']} size="sm" />
+
+### Path alignment
+
+`align` controls how width distributes to the left or right of the forward spine (`start → end`). The spine itself stays fixed through `start`, `via`, and `end`: `'center'` (default) splits width evenly, while `'left'` and `'right'` place the whole band on one side of the spine so it sits flush against a rail or baseline, with end caps (including arrowheads) centered on the band body.
+
+<ComponentPreview
+  files={['ribbon-align', 'ribbon-align.preview.tsx', 'ribbon-align.controls.ts', 'ribbon-align.i18n.ts']}
+  size="lg"
+  caption="Switch align, spine curve, width, and start/end caps against the dotted spine guide."
+  defaultSourceFile="ribbon-align.preview.tsx"
+/>
+
+### Width and stroke
+
+Width profiles and stroke scope combine orthogonally with endpoints, caps, and paths:
+
+- **Variable width** (`width`): defaults to `24`. Pass a constant number or `{ value?, stops?, interpolation? }` where `value` is the fallback width (default `24`), `stops` overrides width at strictly increasing arc-length fractions (`offset ∈ [0, 1]`), and `interpolation` switches between `'smooth'` (default), `'linear'`, and `'step'`. Individual `start`, `end`, and `via` entries can also override `width`.
+- **Stroke scope** (`strokeSides`): `'all'` outlines the closed contour, `'edges'` strokes only the two open side edges, and `'caps'` strokes only the two end caps.
+
+Use the control panel to adjust `curve`, `crossSection`, start/mid/end widths, `width.interpolation`, `end.cap` options, and `strokeSides` against the vertical endpoint guides:
+
+<ComponentPreview
+  files={[
+    'ribbon-playground',
+    'ribbon-playground.preview.tsx',
+    'ribbon-playground.controls.ts',
+    'ribbon-playground.i18n.ts',
+  ]}
+  size="lg"
+  caption="Adjust crossSection, width.interpolation, end.cap, and strokeSides against the vertical endpoint guides."
+  defaultSourceFile="ribbon-playground.preview.tsx"
+/>
+
+### Labels
+
+`label` accepts a single object or a non-empty array across three mutually exclusive placement branches:
+
+| Branch                | `position`                      | `placement`                      | Extra fields       | Typical use                                        |
+| --------------------- | ------------------------------- | -------------------------------- | ------------------ | -------------------------------------------------- |
+| Inside band           | `0..1` or `{ segment, offset }` | `'inside'` (default)             | None               | Center a flow value or step title inside the band  |
+| Outside edge          | `0..1` or `{ segment, offset }` | `'outside'`                      | `side`, `distance` | Offset text outside the left or right ribbon edge  |
+| Endpoint support line | `'start'` or `'end'`            | `'outside'` (default)/`'inside'` | `distance`         | Anchor text against the outermost cap support line |
+
+All three branches share `align` (`'start' | 'middle' | 'end'`), `rotate` (`'none' | 'tangent' | 'radial'` or clockwise degrees), and `keepUpright` (defaults to `true`, flipping upside-down text upright). Numeric `position` measures global arc-length fraction, while `{ segment, offset }` targets a single segment.
+
+<ComponentPreview
+  files={['ribbon-labels', 'ribbon-labels.preview.tsx', 'ribbon-labels.controls.ts', 'ribbon-labels.i18n.ts']}
+  size="lg"
+  caption="Switch between the three disjoint label branches, offset, side, alignment, and rotation modes."
+  defaultSourceFile="ribbon-labels.preview.tsx"
+/>
+
+## Use cases
+
+`Ribbon` owns only the flow band and its labels; complete charts compose it alongside sibling primitives such as `Rectangle` and `Sector`.
+
+### Sankey and alluvial flows
+
+Sankey and alluvial bands need constant vertical height across steep slopes without self-intersection. Set `crossSection="section"` so default `s-curve` automatically infers vertical cuts for horizontal flows and expands width parallel to the vertical axis; compose node bars externally with `<Rectangle>`.
+
+<ComponentPreview files={['ribbon-sankey', 'ribbon-sankey.i18n.ts']} size="sm" />
+
+### Radial multi-segment flow
+
+Lead out straight from an outer ring to host aligned text, then transition smoothly into a target column. Below, `via` splits each band into two segments: segment `0` runs straight (`curve: 'line'`) for outside left-aligned labels (`position: { segment: 0, offset: 0.04 }`), while `end` switches to `curve: 's-curve'` and automatically inherits the straight outgoing tangent for a $C^1$-smooth transition into a vertical cut.
+
+<ComponentPreview files={['ribbon-multisegment', 'ribbon-multisegment.i18n.ts']} size="sm" />
+
+### Chord diagram
+
+When `start` and `end` both use centered arc caps (`cap: { kind: 'arc', center, side: 'inner' }`) with `curve="chord"`, omitting `focus` infers the shared circle center automatically. With no intermediate width constraints, `Ribbon` emits the exact 4-command analytic contour (two circular arcs and two cubic side edges), pairing with outer `<Sector>` arcs and `rotate="radial"` endpoint labels.
+
+<ComponentPreview files={['ribbon-chord', 'ribbon-chord.i18n.ts']} size="sm" />
+
+## Errors and constraints
+
+- **Structural exclusivity**: `start` rejects `curve` and `tension`, while intermediate `via[i]` reject `direction` and `cap`; `arc` caps accept exactly one of `center`, `bulge`, or `radius`; `label` is a strict 3-branch union separating inside along-band (no `side` / `distance`), outside along-band (`side` + `distance`), and endpoint support-line (`position: 'start' | 'end'`, no `side`).
+- **Degenerate geometry**: coincident consecutive or start/end points, a straight-segment cut parallel to the spine, `chord` without an explicit or inferred `focus`, zero-width `arc(radius)`, an arc radius smaller than half the chord, over-deep `arrow(align)` / `chevron`, or out-of-range label `segment` indices fail loudly with structured field paths.
+
+## Related props
+
+See the [API reference](/library/standard/ribbon/reference) for full TypeScript signatures, Vanilla / Standard factories, and all sub-schemas.
+
+<ComponentProps
+  items={[
+    {
+      name: 'start / end',
+      kind: 'property',
+      type: 'IRRibbonStart / IRRibbonEnd',
+      description:
+        'Required endpoints: accept `[x, y]` shorthands or `{ position, width?, tangent?, direction?, cap? }`; `end` also accepts incoming `curve` and `tension`.',
+      required: true,
+    },
+    {
+      name: 'via',
+      kind: 'property',
+      type: 'Array<IRRibbonVia>',
+      description:
+        'Optional intermediate waypoints between `start` and `end` (`[x, y]` or `{ position, width?, tangent?, curve?, tension? }`).',
+    },
+    {
+      name: 'curve',
+      kind: 'property',
+      type: "'line' | 's-curve' | 'smooth' | 'chord'",
+      description: 'Default centerline connection mode; individual `via[i]` or `end` may additionally use `arc`.',
+      defaultValue: "'s-curve'",
+    },
+    {
+      name: 'crossSection',
+      kind: 'property',
+      type: "'normal' | 'section'",
+      description:
+        'Width expansion direction: `normal` keeps perpendicular thickness; `section` interpolates between the start and end cut axes.',
+      defaultValue: "'normal'",
+    },
+    {
+      name: 'width',
+      kind: 'property',
+      type: 'IRRibbonWidth',
+      description:
+        'Global width (default `24`): pass a number or `{ value?, stops?, interpolation? }` with arc-length width stops and `linear`/`smooth`/`step` interpolation; overridable per endpoint/waypoint.',
+      defaultValue: '24',
+    },
+    {
+      name: 'align',
+      kind: 'property',
+      type: "'center' | 'left' | 'right'",
+      description: 'Band width distribution relative to the forward spine direction.',
+      defaultValue: "'center'",
+    },
+    {
+      name: 'strokeSides',
+      kind: 'property',
+      type: "'all' | 'edges' | 'caps'",
+      description:
+        'Stroke scope: `all` outlines the closed contour; `edges` strokes only the two open side edges; `caps` strokes only the two end caps.',
+      defaultValue: "'all'",
+    },
+    {
+      name: 'label',
+      kind: 'property',
+      type: 'IRRibbonLabel | Array<IRRibbonLabel>',
+      description: 'Single or multiple labels placed inside, outside along an edge, or on an endpoint support line.',
+    },
+  ]}
+/>
+
+## Further reading
+
+<LinkedSections
+  items={[
+    {
+      title: 'Implementation',
+      description:
+        'Decompose endpoints and spines, compare normal vs section expansion, and trace the fitting pipeline',
+      url: '/library/standard/ribbon/mechanism',
+    },
+    {
+      title: 'API reference',
+      description: 'Browse React, Vanilla, and Standard public exports plus all Zod schemas',
+      url: '/library/standard/ribbon/reference',
+    },
+    {
+      title: 'Arc / Sector',
+      description: 'Compose outer ring sectors for chord diagrams and radial flows',
+      url: '/library/standard/shape/arc-sector',
+    },
+  ]}
+/>

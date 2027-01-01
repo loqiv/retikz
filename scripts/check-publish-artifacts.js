@@ -34,6 +34,7 @@ const packedSkillAssets = new Map([
     '@retikz/standard',
     [
       'references/shapes.md',
+      'references/ribbon.md',
       'references/presentation.md',
       'references/collections.md',
       'references/cards.md',

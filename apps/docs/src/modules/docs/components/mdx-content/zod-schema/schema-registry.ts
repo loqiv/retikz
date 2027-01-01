@@ -139,6 +139,16 @@ import * as StandardBlock from '@retikz/standard/block';
 import * as StandardCollectionIR from '@retikz/standard/collection';
 import * as StandardPresentationIR from '@retikz/standard/presentation';
 import {
+  RibbonCapSchema,
+  RibbonEndSchema,
+  RibbonLabelSchema,
+  RibbonSchema,
+  RibbonStartSchema,
+  RibbonViaSchema,
+  RibbonWidthSchema,
+  RibbonWidthStopSchema,
+} from '@retikz/standard/ribbon';
+import {
   CircleSchema,
   EllipseSchema,
   RectangleSchema,
@@ -958,6 +968,7 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   },
   TargetSchema: { schema: IR.TargetSchema, label: 'Target' },
   PositionSchema: { schema: IR.PositionSchema, label: 'Position' },
+  NonZeroVector2Schema: { schema: IR.NonZeroVector2Schema, label: 'NonZeroVector2' },
   PolarPositionSchema: {
     schema: IR.PolarPositionSchema,
     label: 'PolarPosition',
@@ -1168,6 +1179,42 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
   StarSchema: { schema: StarSchema, label: 'Star', url: '/library/standard/shape/star#starschema' },
   ArcSchema: { schema: ArcSchema, label: 'Arc', url: '/library/standard/shape/arc-sector#irarc--arcschema' },
   SectorSchema: { schema: SectorSchema, label: 'Sector', url: '/library/standard/shape/arc-sector#sectorschema' },
+  RibbonSchema: { schema: RibbonSchema, label: 'Ribbon', url: '/library/standard/ribbon/reference#ribbonschema' },
+  RibbonStartSchema: {
+    schema: RibbonStartSchema,
+    label: 'RibbonStart',
+    url: '/library/standard/ribbon/reference#ribbonstartschema',
+  },
+  RibbonEndSchema: {
+    schema: RibbonEndSchema,
+    label: 'RibbonEnd',
+    url: '/library/standard/ribbon/reference#ribbonendschema',
+  },
+  RibbonViaSchema: {
+    schema: RibbonViaSchema,
+    label: 'RibbonVia',
+    url: '/library/standard/ribbon/reference#ribbonviaschema',
+  },
+  RibbonCapSchema: {
+    schema: RibbonCapSchema,
+    label: 'RibbonCap',
+    url: '/library/standard/ribbon/reference#ribboncapschema',
+  },
+  RibbonLabelSchema: {
+    schema: RibbonLabelSchema,
+    label: 'RibbonLabel',
+    url: '/library/standard/ribbon/reference#ribbonlabelschema',
+  },
+  RibbonWidthSchema: {
+    schema: RibbonWidthSchema,
+    label: 'RibbonWidth',
+    url: '/library/standard/ribbon/reference#ribbonwidthschema',
+  },
+  RibbonWidthStopSchema: {
+    schema: RibbonWidthStopSchema,
+    label: 'RibbonWidthStop',
+    url: '/library/standard/ribbon/reference#ribbonwidthstopschema',
+  },
   CirclePathStepSchema: {
     schema: CirclePathStepSchema,
     label: 'CirclePathStep',

@@ -225,6 +225,7 @@
     "standardArray": "Array",
     "standardMap": "Map",
     "standardLegend": "Legend",
+    "standardRibbon": "Ribbon",
     "layout": "Layout",
     "layoutNavigationDescription": "Arrange figures with containers and layout constraints",
     "flexLayout": "FlexLayout",

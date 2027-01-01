@@ -41,6 +41,7 @@ import standardCollections from '../../../../../../../../packages/library/standa
 import standardEntities from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/entities.md?raw';
 import standardHost from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/host.md?raw';
 import standardPresentation from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/presentation.md?raw';
+import standardRibbon from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/ribbon.md?raw';
 import standardShapes from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/shapes.md?raw';
 import standardSkill from '../../../../../../../../packages/library/standard/skills/retikz-standard/SKILL.md?raw';
 import type { SkillEntry, SkillLocalizedText, SkillTreeNode } from './types';
@@ -312,6 +313,18 @@ export const PACKAGE_SKILLS = {
       packagePath: '@retikz/standard/skills/retikz-standard/references/presentation.md',
       description: { zh: '对齐网格、刻度、图例与外框。', en: 'Align grids, ticks, legends and frames.' },
       content: standardPresentation,
+    },
+    {
+      id: 'references/ribbon.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'ribbon.md',
+      packagePath: '@retikz/standard/skills/retikz-standard/references/ribbon.md',
+      description: {
+        zh: '按分段骨架、端面断面与弧长宽度绘制桑基、和弦与流程流带。',
+        en: 'Draw Sankey, chord and flow ribbons from segmented spines, end caps and arc-length widths.',
+      },
+      content: standardRibbon,
     },
     {
       id: 'references/collections.md',
