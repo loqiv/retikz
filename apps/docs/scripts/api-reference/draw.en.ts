@@ -2,43 +2,6 @@
 const translations: Readonly<Partial<Record<string, string>>> = {
   '当前元素在同级列表中的稳定声明身份，映射到 IR 的 `key` 字段；不会读取 React 保留的 `key` 属性':
     'Stable sibling identity mapped to the IR `key` field, independent of React’s reserved `key` prop',
-  '是否存在宿主描边意图，补默认线宽前确定': 'Whether the host requests a stroke before the default width is applied',
-  已补齐缺省值的描边宽度: 'Stroke width with defaults applied',
-  '宿主布局部件，只能交还给同一布局对应的绘制阶段': 'Host part for the matching emit stage only',
-  '宿主布局部件句柄，只能交还给同一布局对应的绘制阶段': 'Host layout part handle for the matching emit stage only',
-  "部件类别（`'stroke'` 或 `'labels'`）": "Part kind (`'stroke'` or `'labels'`)",
-  局部坐标中的完整占位点集: 'Complete allocation points in local coordinates',
-  '影响路径布局的描边参数，不含绘制资源': 'Stroke parameters used by layout, excluding paint resources',
-  '路径布局服务，只在本次布局回调内有效': 'Path layout services valid only during this layout callback',
-  已解析的路径配置: 'Resolved path configuration',
-  按宿主精度舍入: 'Round at host precision',
-  当前描边几何参数: 'Current stroke geometry parameters',
-  '将步骤求解为局部路径命令，不绘制图元': 'Resolve steps to local path commands without painting',
-  按宿主默认值解析新建的原始标签: 'Resolve a new source label using host defaults',
-  '求解当前描边或另一份原始路径，无输出时返回 null':
-    'Lay out the current stroke or a separate source path; null for no output',
-  按给定采样位置布局宿主标签: 'Lay out host labels at the supplied samples',
-  在边界支撑点布局标签: 'Lay out labels at boundary support points',
-  '选定路径的绘制服务，仅在本次绘制内有效': 'Emit services for the selected path, valid only during this call',
-  当前宿主绘制外观: 'Current host appearance',
-  '绘制所选布局中的部件，不能混用其它布局的部件': 'Emit a part from this layout only',
-  '路径布局答案，尚未应用宿主变换': 'Path layout before host transforms',
-  传给绘制阶段的只读私有数据: 'Private read-only input to the emit stage',
-  传给绘制阶段的只读私有数据类型: 'Type of the private read-only input to the emit stage',
-  配对的路径布局与绘制定义: 'Paired path layout and emit definition',
-  '计算局部边界，返回 null 时不调用绘制阶段': 'Compute local bounds; null skips emission',
-  '按所选布局生成局部图元，宿主负责整体变换': 'Emit local primitives from the selection; the host applies transforms',
-  注册表中擦除私有参数的路径定义: 'Path registration with private parameters erased',
-  '定义一对类型关联的布局与绘制回调，原样保留定义身份':
-    'Pair layout and emit callbacks without changing definition identity',
-  '经 schema 解析的路径类型': 'Path type parsed by the schema',
-  '经 schema 解析的路径类型，默认为 `IRPathBase`': 'Path type parsed by the schema; defaults to `IRPathBase`',
-  '经路径定义 schema 解析后的路径类型，默认为 `IRPathBase`':
-    'Path type parsed by the path definition schema; defaults to `IRPathBase`',
-  所选布局传给绘制阶段的私有数据类型: 'Private input passed from layout to emit',
-  '所选布局传给绘制阶段的私有数据类型，默认为 `undefined`':
-    'Type of the private input passed from the selected layout to emit; defaults to `undefined`',
-  '路径名称、schema、布局与绘制回调': 'Path name, schema, layout and emit callbacks',
   '混合模式：解析后值；undefined / normal = 普通 source-over':
     'Resolved blend mode; omitted or normal uses source-over',
   '填充透明度 0~1': 'Fill opacity from 0 to 1',
@@ -69,7 +32,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '移动后的目标位置，可使用目标标识字符串简写': 'Move destination; accepts a target reference string',
   '矩形的一个对角点，可使用目标标识字符串简写': 'First rectangle corner; accepts a target reference string',
   '矩形的另一个对角点，可使用目标标识字符串简写': 'Opposite rectangle corner; accepts a target reference string',
-  '自定义路径定义直接提供几何，不传步骤来源': 'The custom path definition supplies its geometry without a step source',
   '具名路径构造函数的配置，必须选择一种步骤来源': 'Path options specifying exactly one source of steps',
   '路径走向简写，与 JSX 子步骤二选一': 'Path shorthand, mutually exclusive with JSX step children',
   '按声明顺序收集的 Step 子元素': 'Step children collected in declaration order',
@@ -90,15 +52,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
     'The sample, or `undefined` if the position is nonfinite, the path has no drawing segments, or the rounded path is too short.',
   '曲线测量未收敛或累计长度非有限时抛出 `RetikzCoreError`':
     'Throws `RetikzCoreError` if curve measurement fails to converge or the accumulated length is nonfinite.',
-  注册路径定义的解析与编译契约: 'Parsing and compilation contract for a registered path definition',
-  '把该 path 编译成 Scene primitive；返回 null 表示该 path 不产生输出':
-    'Compile the path into Scene primitives; return null when the path produces no output',
-  '非空 path registry key': 'Non-empty path registry key',
-  '该 path 的完整 source subject schema': 'Complete source subject schema for this path',
-  '经 schema、继承及默认值解析后的配置，不保留 Source 简写':
-    'Configuration resolved from the schema, inheritance, and defaults, without Source shorthands',
-  '定义路径并保留 schema 与编译上下文的类型关联':
-    'Define a path while preserving the type relationship between its schema and compilation context',
   '宿主是否允许自动断线；为 true 且标签居中时，缺省的 interrupt 取 true，显式值始终优先':
     'Whether the host allows automatic interruption; if true and the label is centered, interrupt defaults to true. An explicit value always takes precedence',
   '默认位置为 0.5，距离和断口每侧留白均为 4；未指定 side 时，随线倾斜的标签居中，其余位于上方':
@@ -182,12 +135,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   已解析的虚线偏移: 'Resolved dash offset',
   已解析的描边端帽: 'Resolved stroke cap',
   '已解析的描边连接；省略时使用定义自身的默认': 'Resolved stroke join; omission preserves the definition default',
-  '所属者产物的 JSON 类型；默认 never 时不能声明 ownerOutput，否则必须声明发布产物':
-    'JSON type of the owner output; the default never disallows ownerOutput, while other types require declaring the published output',
-  'RetikzCoreError 当 name 为空或仅含空白字符、schema 没有 parse 函数时':
-    'RetikzCoreError when name is empty or whitespace-only, or schema has no parse function',
-  '通过编译上下文发布的 JSON 产物类型': 'JSON output type published through the compile context',
-  '包含路径定义及 ownerOutput 发布标记的定义': 'A path definition including its ownerOutput publication flag',
   'marker 元素级不透明度 0..1，与路径整体不透明度相乘；省略时不额外降低不透明度':
     'Marker opacity from 0 to 1, multiplied by the overall path opacity; omission applies no additional reduction',
   '屏幕绝对出射角（度）；任一 outAngle / inAngle 触发切线模式，缺省出射角为 0，优先于对称配置':
@@ -210,12 +157,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   相对宿主的距离: 'Distance relative to the host',
   是否中断宿主描边: 'Whether to interrupt the host stroke',
   断口留白: 'Gap around the stroke interruption',
-
-  '包装自定义几何的完整输出，汇总宿主标签边界并应用 Path rotate / scale 与元数据':
-    'Wraps complete custom geometry output, includes host-label bounds, and applies Path rotate / scale and metadata',
-  '在全部标签发射后调用一次并直接返回；emitStroke 的结果已包装，不应再次调用':
-    'Call once after emitting all labels and return the result directly; emitStroke results are already wrapped and must not be wrapped again',
-
   '通过 Kernel 共享布局编译已定位的边界标签': 'Compiles positioned boundary labels through shared Kernel layout',
   由宿主几何确定边界基点的标签请求: 'Label request with its boundary anchor determined by host geometry',
   'Kernel 共享标签配置': 'Shared Kernel label configuration',
@@ -228,34 +169,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '校验名称后的原定义对象，不复制或修改输入':
     'The original definition object after name validation, without copying or modifying the input',
   'RetikzCoreError 当 name 为空或仅含空白字符时': 'RetikzCoreError when name is empty or contains only whitespace',
-  定义不发布所属者产物的路径定义: 'Define a path that does not publish owner output',
-  '经定义 schema 解析后的路径类型，默认使用 IRPathBase':
-    'Path type parsed by the definition schema; defaults to IRPathBase',
-  '包含名称、完整路径 schema 和编译函数的定义':
-    'Definition containing the name, complete path schema, and compile function',
-  '校验后的原定义对象，保留路径类型，不复制或修改输入':
-    'The original validated definition, preserving the path type without copying or modifying the input',
-  定义发布所属者产物的路径定义: 'Define a path that publishes owner output',
-  '经定义 schema 解析后的路径类型': 'Path type parsed by the definition schema',
-  '由 ownerOutput.schema 校验、通过编译上下文发布的 JSON 产物类型':
-    'Type of JSON output validated by ownerOutput.schema and published through the compile context',
-  '包含路径定义及 ownerOutput.schema 的定义': 'Path definition including ownerOutput.schema',
-  '校验后的原定义对象，保留路径和产物类型，不复制或修改输入':
-    'The original validated definition, preserving path and output types without copying or modifying the input',
-  '定义路径，保留路径及所属者产物的类型关联':
-    'Define a path while preserving the relationship between path and owner output types',
-  'RetikzCoreError 当 name 为空或仅含空白字符、schema 没有 parse 函数，或提供的 ownerOutput.schema 不是对象时':
-    'RetikzCoreError when name is empty or whitespace-only, schema has no parse function, or the supplied ownerOutput.schema is not an object',
-  '注册路径定义的解析、编译与可选所属者产物契约':
-    'Contract for registering path parsing, compilation, and optional owner output',
-  '完整路径 schema 的解析结果类型，同时决定编译上下文的 path 字段；默认使用 IRPathBase':
-    'Result type of the complete path schema, also determining the compile context path field; defaults to IRPathBase',
-  '所属者产物的 JSON 类型；默认 never 时不能声明 ownerOutput，否则必须提供对应的产物 schema':
-    'JSON type of owner output; the default never disallows ownerOutput, otherwise a matching output schema is required',
-  '经当前路径定义的 schema 解析后的路径类型，决定 path 字段的结构；默认使用 IRPathBase':
-    'Path type parsed by the current path definition schema; determines the structure of the path field and defaults to IRPathBase',
-  '通过 ownerOutput.publish 发布的 JSON 产物类型；默认 never 表示不发布所属者产物':
-    'Type of the JSON output published through ownerOutput.publish; defaults to never, indicating that no owner output is published',
   '折角 step 鉴别字面量': 'Discriminant for a fold step',
   折角终点: 'Fold endpoint',
   两段折角走向: 'Two-segment fold direction',
@@ -268,10 +181,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '椭圆的 x、y 轴半径': 'Ellipse radii on the x and y axes',
   '用子步骤声明路径，并设置样式、箭头与交互':
     'Declare a path with child steps and configure its style, arrows, and interactions',
-  '路径定义，省略时使用内置 stroke；自定义种类通过 Layout.compile.paths 注册':
-    'Path; defaults to built-in stroke. Register custom kinds through Layout.compile.paths',
-  '所选路径定义的 JSON 参数；内置 stroke 不接受此字段':
-    'JSON options for the selected path; built-in stroke does not accept this field',
   附着于整条路径的一个或多个几何标签: 'One or more geometry labels attached to the whole path',
   '创建作者侧路径输入，身份由配置中的 id 声明':
     'Create path authoring input, with identity declared by the configuration id',
@@ -420,8 +329,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   路径简写: 'Path shorthand',
   '用 way 声明整条路径': 'Declares a complete path using way',
   绘图路径: 'Drawing path',
-  '通过子步骤描述路径，也可由自定义路径定义提供几何':
-    'Describes a path with child steps, or uses geometry supplied by a custom path definition',
   路径步骤: 'Path step',
   作者侧路径输入: 'Authoring input for a path',
   箭头的顶层默认与端点覆盖配置: 'Top-level arrow defaults and endpoint overrides',
@@ -485,28 +392,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '精度取整函数，与 compile/render 使用同一 round': 'Precision rounding shared with compile and render',
   'step.to resolve 后的局部坐标\n缺省表示 step 未给 `to`':
     'Local coordinates after resolving step.to; absent when the step omits `to`',
-  '使用当前 `path`': 'Use the current `path`',
-  'path 编译上下文': 'Path compilation context',
-  '自定义路径可以完全接管输出，也可以调用回调复用标准描边逻辑':
-    'A custom kind can take over output completely or reuse standard stroke logic through callbacks',
-  '已解析的 renderer-neutral 宿主外观': 'Resolved renderer-neutral host appearance',
-  '编译共享宿主标签，并支持路径定义提供侧向距离':
-    'Compile shared host labels with optional side offsets supplied by the kind',
-  '合并宿主标签默认配置，供路径定义在采样前确定标签位置':
-    'Merge host label defaults before the path samples label positions',
-  '复用 core 标准描边编译逻辑；不传 path 时使用当前 `path`':
-    "Reuse Core's standard stroke compiler; omission uses the current `path`",
-  '物化选定 steps，不应用 marker、dash、fill 或 custom path geometry':
-    'Materialize selected steps without applying markers, dashes, fill, or custom path geometry',
-  '当前 Path 的最终所属者产物 publisher': 'Publisher for the final output owned by the current Path',
-  '经该 definition 完整 schema 解析后的 path subject': "Path subject parsed through this definition's complete schema",
-  '与本次 compile 一致的取整函数': 'Rounding function shared with the current compilation',
-  'path 编译结果': 'Path compilation result',
-  'path definition 把高层 path 形态编译成当前 Path 局部坐标系中的 Scene primitive，\n  并返回同一坐标系内参与 bbox / transform 计算的关键点集合':
-    "A path definition compiles a high-level path into Scene primitives in the current Path's local coordinates and returns points in that same space for bounds and transform calculations",
-  '当前 Path 局部坐标系中的 layout 与路径级 rotate / scale 几何依据':
-    "Geometry used for layout and path-level rotate/scale in the current Path's local coordinates",
-  '当前 Path 局部坐标系中的实际渲染输出': "Actual rendering output in the current Path's local coordinates",
   'way DSL 数组：sugar `<Draw way={...}>` 输入形态': 'Way DSL array accepted by sugar `<Draw way={...}>`',
   'Sugar 层 way 数组 DSL 元素': 'An element of the sugar way-array DSL',
   '节点 id 字符串/笛卡尔/极坐标 → line（首项 move）；`{position,type}` 相对偏移对象 → IR relative/relativeAccumulate；horizontalTo/verticalTo → axis-line；四种裸 via 或 `{via,fraction}` 与下一项合并 fold；DrawWay.Cycle → cycle；curve/cubic/bend infix 与下一项合并；arc/circle/ellipse infix 以上一项为圆心不消耗下一项。Cycle/Relative/Accumulate 底层字符串刻意写丑避节点 id 撞结构':
@@ -607,25 +492,12 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '已解析的投影配置（主题投影 Token 已展开）；省略表示无投影':
     'Resolved drop shadow configuration (theme shadow tokens expanded); omitted when there is no shadow',
   '描边不透明度，范围 `[0, 1]`': 'Stroke opacity in `[0, 1]`',
-  可注册路径定义的解析与编译契约: 'Parsing and compilation contract for registerable path definitions',
-  '完整路径 schema 的解析结果类型，决定编译上下文中 `path` 字段结构，默认为 `IRPathBase`':
-    'Parsed output type of the path schema, determining the `path` field shape in the compile context; defaults to `IRPathBase`',
-  '将路径编译为场景图元；返回 `null` 表示不产生输出':
-    'Compiles the path into scene primitives; returns `null` to emit nothing',
-  非空路径注册名称: 'Non-empty path registration name',
-  '该路径的完整输入 schema': 'Complete input schema for this path',
-  已解析的渲染无关宿主外观: 'Resolved renderer-agnostic host appearance',
-  与本次编译一致的精度取整函数: 'Precision rounding helper matching the current compilation',
   '声明端点箭头定义，提供静态类型检查': 'Declares an endpoint arrow definition with static type checking',
   箭头几何与绘制定义: 'Arrow geometry and drawing definition',
   原样返回箭头定义: 'Returns the arrow definition unchanged',
   '声明标记形状定义，提供静态类型检查': 'Declares a mark shape definition with static type checking',
   标记几何与绘制定义: 'Mark geometry and drawing definition',
   原样返回标记定义: 'Returns the mark definition unchanged',
-  '经 schema 解析后的路径配置类型，默认为 `IRPathBase`':
-    'Path configuration type after schema parsing; defaults to `IRPathBase`',
-  '路径名称、schema 与编译回调': 'Path name, schema, and compile callback',
-  原样返回路径定义: 'Returns the path definition unchanged',
   将路径标签位置关键字或数值折算为沿线比例:
     'Converts a path label position keyword or number into a ratio along the path',
   '覆盖全部 7 种 `PathLabelPosition` 关键字；传入数值时不做校验或截断原样透传（持久化合法范围由 `PathLabelSchema` 约束），省略或传入 `undefined` 时默认返回 `0.5`':
@@ -640,8 +512,6 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '宿主是否允许自动断线；为 `true` 且标签居中时，省略的 `interrupt` 取 `true`，显式值始终优先':
     'Whether the host supports automatic interruption; when `true` and centered, omitted `interrupt` defaults to `true` while explicit values take precedence',
   补齐全部几何默认值后的标签放置配置: 'Label placement options with all geometric defaults filled in',
-  '具名路径构造函数的配置：内置描边必须提供一种步骤来源，自定义 `kind` 可省略步骤由扩展定义提供几何':
-    'Options for the named path helper: built-in strokes require steps or way, while custom `kind` definitions may omit them and provide geometry directly',
   虚线起始偏移: 'Starting dash offset',
   '虚线样式；实线时为空数组': 'Dash pattern lengths; empty array for a solid stroke',
   宿主声明了有效描边或描边宽度: 'Whether the host declares a visible stroke or positive stroke width',
@@ -752,6 +622,12 @@ const translations: Readonly<Partial<Record<string, string>>> = {
   '标签所在 IR 路径（用于错误定位）': 'IR property path of the label used for diagnostic locations',
   '路径的 Retikz 类名。多类用数组按顺序叠加，不写入 DOM':
     'Retikz class name(s) for the path. Pass an array to apply multiple classes in order; never written to the DOM',
+  通过子步骤描述路径: 'Describes a path with child steps',
+  路径步骤与标签: 'Path steps and labels',
+  '路径构造配置，必须且只能提供一种步骤来源': 'Path configuration; must specify exactly one source of steps',
+  '路径步骤序列，与 way 互斥': 'Path steps, mutually exclusive with way',
+  '按执行顺序排列的路径步骤，至少两步或单个自包含 rectangle 步骤':
+    'Ordered path steps; requires at least two steps or a single self-contained rectangle step',
 };
 
 /** 缺少中文说明的翻译时阻止参考生成 */

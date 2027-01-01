@@ -9,6 +9,7 @@ export default defineRetikzLibraryConfig({
   entry: [
     'src/index.ts',
     'src/shape/index.ts',
+    'src/ribbon/index.ts',
     'src/presentation/index.ts',
     'src/collection/index.ts',
     'src/block/index.ts',

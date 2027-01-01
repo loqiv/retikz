@@ -1,11 +1,13 @@
-import { NonBlankStringSchema } from '@retikz/foundation';
+import { NonBlankStringSchema, PositiveNumberSchema } from '@retikz/foundation';
 import type { Vector2 } from '@retikz/math';
-import { enum as zodEnum, lazy, number, strictObject, tuple, union } from 'zod';
+import { enum as zodEnum, lazy, literal, number, strictObject, tuple, union } from 'zod';
 import type { ZodType, infer as ZodInfer } from 'zod';
 
 import type { SharedPolarPosition } from '../../shared';
 import { Anchor } from '../../shared';
 import { PositionDistanceSchema } from '../style/primitives';
+
+const NonZeroComponentSchema = union([number().negative(), PositiveNumberSchema]);
 
 /** 二维笛卡尔坐标点 */
 export const PositionSchema = tuple([number(), number()]).describe('Cartesian point [x, y].');
@@ -14,6 +16,12 @@ export const PositionSchema = tuple([number(), number()]).describe('Cartesian po
 export const Vector2Schema = PositionSchema.describe(
   'Cartesian vector [dx, dy], not a point.',
 ) satisfies ZodType<Vector2>;
+
+/** 至少有一个分量非零的二维方向向量 */
+export const NonZeroVector2Schema = union([
+  tuple([NonZeroComponentSchema, number()]),
+  tuple([literal(0), NonZeroComponentSchema]),
+]).describe('Cartesian direction vector [dx, dy] with at least one nonzero component.') satisfies ZodType<Vector2>;
 
 /** 相对原点的极坐标位置 */
 export const PolarPositionSchema = strictObject({

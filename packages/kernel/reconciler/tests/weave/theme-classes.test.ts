@@ -3,7 +3,7 @@ import type {
   IRClassValue,
   IRComposite,
   IRNode,
-  IRPathBase,
+  IRPath,
   IRScene,
   IRScopeDefaults,
   IRScopeProperties,
@@ -117,7 +117,7 @@ const mount = (source: IRScene, options: CompileOptions = {}) => {
   return { first, session, update };
 };
 
-const line: IRPathBase = {
+const line: IRPath = {
   type: 'path',
   children: [
     { type: 'step', kind: 'move', to: [0, 20] },

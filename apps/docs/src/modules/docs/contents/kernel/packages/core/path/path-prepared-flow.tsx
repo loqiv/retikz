@@ -20,7 +20,7 @@ const lines = (pair: readonly [string, string]) => [
   { text: pair[1], font: { size: 11 }, fill: 'gray' as const },
 ];
 
-/** 展示 compilePath 与内置 compileStrokePath 的顶层整体短路、阶段 overall 短路与全部局部切片命中路径 */
+/** 展示 compilePath（layoutPath / emitPath）的 overall 短路与全部局部切片命中路径 */
 const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
   const { lang = 'zh' } = props;
   const t = pathPreparedFlowI18n[lang];
@@ -31,32 +31,14 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
         <FlowNodes items={[{ id: 'entry', text: lines(t.entry) }]} />
 
         <FlowLayout
-          id="targets-col"
+          id="pipeline-col"
           kind="linear"
           direction="down"
           gap={16}
           align="center"
-          excludeFromBounds={['hit-targets']}
+          excludeFromBounds={['hit-top-emit']}
         >
-          <FlowNodes
-            items={[
-              { id: 'hit-targets', text: lines(t.hitTargets), style: logicFigureNodeStyle.secondary },
-              { id: 'bind', text: lines(t.bind) },
-            ]}
-          />
-        </FlowLayout>
-
-        <FlowNodes items={[{ id: 'bound', text: lines(t.bound), style: logicFigureNodeStyle.important }]} />
-
-        <FlowLayout
-          id="stroke-col"
-          kind="linear"
-          direction="down"
-          gap={16}
-          align="center"
-          excludeFromBounds={['bottom-bypasses']}
-        >
-          <FlowLayout id="stroke-row" kind="linear" direction="right" gap={18} align="center">
+          <FlowLayout id="pipeline-row" kind="linear" direction="right" gap={18} align="center">
             <FlowLayout
               id="layout-col"
               kind="linear"
@@ -68,27 +50,47 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
               <FlowNodes
                 items={[{ id: 'hit-layout-all', text: lines(t.hitLayoutAll), style: logicFigureNodeStyle.secondary }]}
               />
-              <FlowGroup
-                id="layout-group"
-                caption={{
-                  side: 'top',
-                  title: { text: t.layoutGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
-                }}
-                border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
-                padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
-                cornerRadius={6}
-              >
-                <FlowLayout id="layout-hits" kind="linear" direction="down" gap={10} itemWidth="match-largest">
+              <FlowLayout id="layout-row" kind="linear" direction="right" gap={18} align="center">
+                <FlowLayout
+                  id="targets-col"
+                  kind="linear"
+                  direction="down"
+                  gap={14}
+                  align="center"
+                  excludeFromBounds={['hit-targets']}
+                >
                   <FlowNodes
                     items={[
-                      { id: 'hit-geom', text: lines(t.hitGeom), style: logicFigureNodeStyle.important },
-                      { id: 'hit-metrics', text: lines(t.hitMetrics) },
-                      { id: 'hit-deco-l', text: lines(t.hitDecoL) },
-                      { id: 'hit-body-l', text: lines(t.hitBodyL) },
+                      { id: 'hit-targets', text: lines(t.hitTargets), style: logicFigureNodeStyle.secondary },
+                      { id: 'bind', text: lines(t.bind) },
                     ]}
                   />
                 </FlowLayout>
-              </FlowGroup>
+
+                <FlowNodes items={[{ id: 'bound', text: lines(t.bound), style: logicFigureNodeStyle.important }]} />
+
+                <FlowGroup
+                  id="layout-group"
+                  caption={{
+                    side: 'top',
+                    title: { text: t.layoutGroup, textColor: 'gray', font: { size: 12, weight: 'normal' } },
+                  }}
+                  border={{ stroke: 'lightgray', dashPattern: [4, 3] }}
+                  padding={{ top: 8, right: 12, bottom: 10, left: 12 }}
+                  cornerRadius={6}
+                >
+                  <FlowLayout id="layout-hits" kind="linear" direction="down" gap={10} itemWidth="match-largest">
+                    <FlowNodes
+                      items={[
+                        { id: 'hit-geom', text: lines(t.hitGeom), style: logicFigureNodeStyle.important },
+                        { id: 'hit-metrics', text: lines(t.hitMetrics) },
+                        { id: 'hit-deco-l', text: lines(t.hitDecoL) },
+                        { id: 'hit-body-l', text: lines(t.hitBodyL) },
+                      ]}
+                    />
+                  </FlowLayout>
+                </FlowGroup>
+              </FlowLayout>
             </FlowLayout>
 
             <FlowGroup
@@ -114,14 +116,9 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
             </FlowGroup>
           </FlowLayout>
 
-          <FlowLayout id="bottom-bypasses" kind="linear" direction="down" gap={10} itemWidth="match-largest">
-            <FlowNodes
-              items={[
-                { id: 'hit-stroke-emit', text: lines(t.hitStrokeEmit), style: logicFigureNodeStyle.secondary },
-                { id: 'hit-top-emit', text: lines(t.hitTopEmit), style: logicFigureNodeStyle.secondary },
-              ]}
-            />
-          </FlowLayout>
+          <FlowNodes
+            items={[{ id: 'hit-top-emit', text: lines(t.hitTopEmit), style: logicFigureNodeStyle.secondary }]}
+          />
         </FlowLayout>
 
         <FlowNodes items={[{ id: 'output', text: lines(t.output), style: logicFigureNodeStyle.important }]} />
@@ -130,7 +127,13 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
       <FlowEdges
         items={[
           {
-            source: { id: 'entry', side: 'top' },
+            source: logicFigureEndpoint('entry', 'top', 0.35),
+            target: { id: 'hit-layout-all', side: 'left' },
+            routing: { kind: '|-' },
+            style: logicFigureEdgeStyle.secondary,
+          },
+          {
+            source: logicFigureEndpoint('entry', 'top', 0.65),
             target: { id: 'hit-targets', side: 'left' },
             routing: { kind: '|-' },
             style: logicFigureEdgeStyle.secondary,
@@ -138,17 +141,11 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
           { source: 'entry', target: 'bind' },
           {
             source: { id: 'hit-targets', side: 'right' },
-            target: logicFigureEndpoint('bound', 'top', 0.35),
+            target: { id: 'bound', side: 'top' },
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },
           { source: 'bind', target: 'bound' },
-          {
-            source: logicFigureEndpoint('bound', 'top', 0.65),
-            target: { id: 'hit-layout-all', side: 'left' },
-            routing: { kind: '|-' },
-            style: logicFigureEdgeStyle.secondary,
-          },
           { source: 'bound', target: 'layout-group' },
           { source: 'hit-geom', target: 'hit-metrics' },
           { source: 'hit-metrics', target: 'hit-deco-l' },
@@ -162,18 +159,6 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
           { source: 'layout-group', target: 'emit-group' },
           { source: 'emit-group', target: 'output' },
           {
-            source: { id: 'bound', side: 'bottom' },
-            target: { id: 'hit-stroke-emit', side: 'left' },
-            routing: { kind: '|-' },
-            style: logicFigureEdgeStyle.secondary,
-          },
-          {
-            source: { id: 'hit-stroke-emit', side: 'right' },
-            target: logicFigureEndpoint('output', 'bottom', 0.35),
-            routing: { kind: '-|' },
-            style: logicFigureEdgeStyle.secondary,
-          },
-          {
             source: { id: 'entry', side: 'bottom' },
             target: { id: 'hit-top-emit', side: 'left' },
             routing: { kind: '|-' },
@@ -181,7 +166,7 @@ const PathPreparedFlow: FC<PathPreparedFlowProps> = props => {
           },
           {
             source: { id: 'hit-top-emit', side: 'right' },
-            target: logicFigureEndpoint('output', 'bottom', 0.65),
+            target: { id: 'output', side: 'bottom' },
             routing: { kind: '-|' },
             style: logicFigureEdgeStyle.secondary,
           },

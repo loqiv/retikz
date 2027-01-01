@@ -257,40 +257,6 @@ describe('标记宿主标签下沉', () => {
     expect(path.label).toEqual({ text: 'A to B', position: 0.5, side: 'top' });
     expect(path.children.some(step => 'label' in step && step.label !== undefined)).toBe(false);
   });
-
-  it('LinkMark 标签下沉到 Ribbon kindOptions.label', () => {
-    const root = expandOf(
-      baseSpec([
-        {
-          type: 'link',
-          encodings: {
-            from: { x: { field: 'sourceX' }, y: { field: 'sourceY' } },
-            to: { x: { field: 'targetX' }, y: { field: 'targetY' } },
-          },
-          properties: {
-            label: { text: 'flow', position: 'midway', side: 'center', sloped: true },
-            kind: 'ribbon',
-            ribbon: { width: { kind: 'fixed', value: 12 } },
-          },
-        },
-      ]),
-      {
-        d: [{ sourceX: 0, sourceY: 0, targetX: 1, targetY: 1 }],
-      },
-    );
-
-    const [ribbon] = collectPaths(markLayer(root, 0));
-
-    expect(ribbon.kind).toBe('ribbon');
-    expect(ribbon.kindOptions).toMatchObject({ width: { kind: 'fixed', value: 12 } });
-    expect(ribbon.kindOptions?.label).toEqual({
-      text: 'flow',
-      position: 'midway',
-      side: 'center',
-      sloped: true,
-    });
-    expect(ribbon.label).toBeUndefined();
-  });
 });
 
 describe('标签字段样式、依赖与自定义通道契约', () => {

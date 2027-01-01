@@ -11,7 +11,6 @@ import LearningPathSpineDemo from '../src/modules/docs/contents/kernel/galleries
 import LearningPathStacksDemo from '../src/modules/docs/contents/kernel/galleries/learning-path/learning-path-03-stacks.demo';
 import LearningPathPathsDemo from '../src/modules/docs/contents/kernel/galleries/learning-path/learning-path-04-paths.demo';
 import LearningPathDashedDemo from '../src/modules/docs/contents/kernel/galleries/learning-path/learning-path-05-dashed.demo';
-import { previewSource as RibbonGeometryPreviewSource } from '../src/modules/docs/contents/library/extension/ribbon/usage/ribbon-geometry';
 import { previewSource as LegendColorFormsPreviewSource } from '../src/modules/docs/contents/viz/plot/guide/legend/legend-color-forms';
 import { createPreviewControlContract } from '../src/modules/docs/contents/viz/plot/guide/legend/legend-color-forms.controls';
 import { LegendColorFormsPreview } from '../src/modules/docs/contents/viz/plot/guide/legend/legend-color-forms.preview';
@@ -35,7 +34,6 @@ describe('Docs 质量巡检回归', () => {
   it.each([
     ['Primitive Relations 自动锚点', PrimitiveRelationsDemo],
     ['Draw 样式', () => DrawStylePreviewSource.canonicalRender?.() ?? null],
-    ['Ribbon 几何', () => RibbonGeometryPreviewSource.canonicalRender?.() ?? null],
     ['Legend 颜色形态（英文）', () => englishLegendSource.canonicalRender?.() ?? null],
     ['Legend 颜色形态（中文）', () => LegendColorFormsPreviewSource.canonicalRender?.() ?? null],
     ['Learning Path 步骤 1', LearningPathTitleDemo],

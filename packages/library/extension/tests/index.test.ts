@@ -14,13 +14,7 @@ const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.
 
 describe('扩展公共条目', () => {
   it('公开 Schema 与工厂，不暴露内部解析函数或其他包的定义', () => {
-    for (const name of [
-      'CardinalBoundaryParamsSchema',
-      'TicksMarkParamsSchema',
-      'createRibbonProviderContribution',
-      'ribbonPathDefinition',
-      'RetikzExtensionError',
-    ])
+    for (const name of ['CardinalBoundaryParamsSchema', 'TicksMarkParamsSchema', 'pulse', 'RetikzExtensionError'])
       expect(extension).toHaveProperty(name);
     expect(extension).not.toHaveProperty('parseMarkParams');
     expect(extension).not.toHaveProperty('assertEmptyMarkParams');

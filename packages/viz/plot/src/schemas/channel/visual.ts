@@ -22,8 +22,6 @@ const BUILTIN_CHANNEL_NAMES: ReadonlySet<string> = new Set([
   'font.weight',
   'position',
   'placement',
-  'ribbon.width',
-  'ribbon.endWidth',
   'x',
   'y',
   'z',

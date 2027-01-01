@@ -51,7 +51,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 ### 从步骤到可定位的路径段
 
-节点引用先求出目标坐标，再在 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={78}>`compilePath`</ApiSourceLink> 中由各 Step 生成具体路径命令。一个 Step 不一定只生成一条命令，例如折角会展开成多段直线。路径还会记录每条绘制命令来自哪个 Step、属于哪条子路径，以及它在整条路线上的累计距离范围。
+节点引用先求出目标坐标，再在 <ApiSourceLink label="compilePath" path="packages/kernel/core/src/compile/path/compile.ts" startLine={7}>`compilePath`</ApiSourceLink> 中由各 Step 生成具体路径命令。一个 Step 不一定只生成一条命令，例如折角会展开成多段直线。路径还会记录每条绘制命令来自哪个 Step、属于哪条子路径，以及它在整条路线上的累计距离范围。
 
 <ComponentPreview files="path-resolution" mode="simple" type="illustration" />
 
@@ -79,7 +79,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 
 三次贝塞尔、圆弧和椭圆弧也保留各自的命令类型。断口跨过多条命令时，分别保留各段未被移除的范围，再把同一子路径内相接的部分组合起来。取点、距离反查和保形切片的具体算法见 [Math · 曲线切片](/kernel/packages/math/algorithms#曲线切片)。
 
-无填充的内置 Stroke 路径上，居中标签默认留断口；`interrupt: false` 可关闭。填充路径及其它 Path 的适用条件见 [label · 标签](/kernel/components/path/label)。
+无填充路径上，居中标签默认留断口；`interrupt: false` 可关闭。填充路径的适用条件见 [label · 标签](/kernel/components/path/label)。
 
 ## 箭头如何缩短端点
 
@@ -90,7 +90,7 @@ description: 解释路径写法、游标、端点引用、箭头接合与标签�
 <LinkedSections
   items={[
     { title: 'Step · 路径组合', description: '使用子路径、变换与圆角', url: '/kernel/components/path/step' },
-    { title: '自定义路径', description: '完成整条路径的扩展闭环', url: '/kernel/components/path/custom-path' },
+    { title: '自定义箭头', description: '定义并注册新的端点箭头轮廓', url: '/kernel/components/path/custom-arrow' },
     { title: 'API 参考', description: '查询公开声明', url: '/kernel/components/path/reference' },
   ]}
 />

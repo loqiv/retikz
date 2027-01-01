@@ -18,7 +18,7 @@ import { CLASS_NAME_PATTERN, COMPOSITE_DEFAULT_KEY_PATTERN } from '../../src/sch
 const invalidKeys = ['nodes', 'styles', 'block', 'a:b:c', ':a', 'a:', 'a :b', 'a:$b', '__proto__'];
 const elements = [
   { type: 'node' },
-  { type: 'path', kind: 'custom' },
+  { type: 'path', children: [{ type: 'step', kind: 'rectangle', from: [0, 0], to: [2, 3] }] },
   { type: 'scope', children: [] },
   { type: 'card', namespace: 'test' },
 ];

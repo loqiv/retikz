@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { literal, toJSONSchema } from 'zod';
+import { toJSONSchema } from 'zod';
 
 import type { Transform } from '../../src';
 import {
   DEFAULT_CANONICAL_THEME,
-  PathBaseSchema,
   RetikzCoreErrorCode,
   compileNode,
   compilePath,
@@ -14,7 +13,6 @@ import {
   createPaintRegistry,
   createPathTargetResolver,
   createPositionEvaluateContext,
-  definePath,
   fallbackMeasurer,
   resolveAnimations,
   resolveArrowRegistry,
@@ -22,7 +20,6 @@ import {
   resolveMarkRegistry,
   resolveNode,
   resolvePath,
-  resolvePathRegistry,
   resolvePatternRegistry,
   resolveRadiusToken,
   resolveScopeInheritance,
@@ -32,13 +29,12 @@ import {
   resolveTheme,
   ThemeMode,
 } from '../../src';
-import type { IRNode, IRPathBase, PathLayoutPart } from '../../src';
+import type { IRNode, IRPath } from '../../src';
 import { NodeSchema, PathSchema, SceneSchema, ShadowValueSchema } from '../../src/schemas';
 import { KeyframeSchema } from '../../src/schemas/scene/animation';
 
 const shapeRegistry = resolveShapeRegistry();
 const boundaryRegistry = resolveBoundaryRegistry();
-const pathRegistry = resolvePathRegistry();
 const arrowRegistry = resolveArrowRegistry();
 const markRegistry = resolveMarkRegistry(undefined, arrowRegistry);
 const patternRegistry = resolvePatternRegistry();
@@ -94,7 +90,7 @@ const compileTestNode = (
 };
 
 const resolveTestPath = (
-  input: IRPathBase,
+  input: IRPath,
   options: {
     theme?: ReturnType<typeof resolveTheme>;
     scopeDefaults?: ReturnType<typeof resolveScopeInheritance>['defaults'];
@@ -105,7 +101,6 @@ const resolveTestPath = (
     isInlineMathEnabled: false,
     scopeDefaults: options.scopeDefaults,
     theme,
-    pathRegistry,
     arrowRegistry,
     markRegistry,
     patternRegistry,
@@ -252,7 +247,7 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
       offsetY: 4,
       color: theme.tokens.color.foreground.primary,
     });
-    expect(pathRes.canonicalPath.children?.[0]).toMatchObject({ kind: 'rectangle', cornerRadius: 4 });
+    expect(pathRes.canonicalPath.children[0]).toMatchObject({ kind: 'rectangle', cornerRadius: 4 });
     expect(pathRes.canonicalPath.fill).toMatchObject({
       spec: {
         kind: 'pattern',
@@ -280,21 +275,16 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
       });
     const compiledPath = compilePath(pathRes, {
       scopeChain: [],
-      irPath: ['children', 0],
-      scopeDefaults: {},
-      theme,
-      registries: { pathRegistry, arrowRegistry, markRegistry, patternRegistry },
       targetResolver: createPathTargetResolver(resolvePositionContext),
       boundaryStore,
       measureText: fallbackMeasurer,
       registerPaint: paintRegistry.register,
       registerClipPath: clipRegistry.registerPath,
-      resources: () => ({ paints: paintRegistry.getResources(), clips: clipRegistry.getResources() }),
       resolveTransform: chain => composeScopeTransform(chain),
       round: Math.round,
       onWarn: () => {},
     });
-    expect(compiledPath.emit?.primitives.length).toBeGreaterThan(0);
+    expect(compiledPath.emit.overall?.primitives.length).toBeGreaterThan(0);
   });
 
   it('T06-03：排 $ 防误吞（含前导空白）、跨域拦截、旧裸预设拒绝、JSON Schema 可正常导出', () => {
@@ -532,7 +522,7 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
     );
   });
 
-  it('回归校验：原型键、Keyframe 负数值、ShadowValueSchema 自愈诊断及自定义 Path 暗色主题透传', () => {
+  it('回归校验：原型键、Keyframe 负数值、ShadowValueSchema 自愈诊断及 Path 暗色主题透传', () => {
     expect(() =>
       resolveSpacingToken('$spacing.toString', DEFAULT_CANONICAL_THEME.tokens.spacing, ['spacing']),
     ).toThrow();
@@ -561,28 +551,10 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
         color: { custom: { neon: '#22d3ee' } },
       },
     });
-    const derivedPathDef = definePath<IRPathBase, PathLayoutPart<'stroke'>>({
-      name: 'derived-token-test',
-      schema: PathBaseSchema.extend({ kind: literal('derived-token-test') }),
-      layout: context => {
-        const part = context.layoutStroke({
-          type: 'path',
-          kind: 'stroke',
-          style: { stroke: '$color.custom.neon', strokeWidth: '$stroke.thick' },
-          children: [
-            { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [40, 0] },
-          ],
-        });
-        return part === null ? null : { boundsPoints: part.boundsPoints, outputInput: part };
-      },
-      emit: (context, part) => context.emitPart(part),
-    });
-    const customPathRegistry = resolvePathRegistry([derivedPathDef]);
     const pathRes = resolvePath(
       {
         type: 'path',
-        kind: 'derived-token-test',
+        style: { stroke: '$color.custom.neon', strokeWidth: '$stroke.thick' },
         children: [
           { type: 'step', kind: 'move', to: [0, 0] },
           { type: 'step', kind: 'line', to: [40, 0] },
@@ -591,7 +563,6 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
       {
         isInlineMathEnabled: false,
         theme: customDarkTheme,
-        pathRegistry: customPathRegistry,
         arrowRegistry,
         markRegistry,
         patternRegistry,
@@ -599,7 +570,6 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
         irPath: ['children', 0],
       },
     );
-    const bound = { ...pathRes, targetMap: new Map() };
     const boundaryStore = createBoundaryStore();
     const paintRegistry = createPaintRegistry(Math.round);
     const clipRegistry = createClipRegistry(Math.round);
@@ -610,28 +580,18 @@ describe('ADR-006 Token 引用语法、Schema 校验与全链路解析', () => {
         transformChain: chain,
         lookupReference: () => undefined,
       });
-    const compiled = compilePath(bound, {
+    const compiled = compilePath(pathRes, {
       scopeChain: [],
-      irPath: ['children', 0],
-      scopeDefaults: {},
-      theme: customDarkTheme,
       targetResolver: createPathTargetResolver(resolvePositionContext),
       onWarn: () => {},
       boundaryStore,
       resolveTransform: chain => composeScopeTransform(chain),
-      registries: {
-        pathRegistry: customPathRegistry,
-        arrowRegistry,
-        markRegistry,
-        patternRegistry,
-      },
       round: Math.round,
       measureText: fallbackMeasurer,
       registerPaint: paintRegistry.register,
       registerClipPath: clipRegistry.registerPath,
-      resources: () => ({ paints: paintRegistry.getResources(), clips: clipRegistry.getResources() }),
     });
-    const firstPrimitive = compiled.emit?.primitives[0];
+    const firstPrimitive = compiled.emit.overall?.primitives[0];
     expect(firstPrimitive?.type).toBe('path');
     if (firstPrimitive?.type === 'path') {
       expect(firstPrimitive.stroke).toBe('#22d3ee');

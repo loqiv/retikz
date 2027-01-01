@@ -6,7 +6,7 @@ import { defineBenchmark } from '../../../../scripts/benchmarks/scenario';
 import { fixtures } from './_fixture';
 
 for (const count of [16, 128])
-  for (const family of ['circle', 'legend', 'queue', 'block'] as const) {
+  for (const family of ['circle', 'ribbon', 'legend', 'queue', 'block'] as const) {
     defineBenchmark(
       { id: 'convert/' + family + '/n=' + count, dimensions: ['JSX → InputScene', family, count + ' 项'] },
       () => {
@@ -23,6 +23,16 @@ for (const count of [16, 128])
             if (family === 'circle')
               expect(children).toMatchObject(
                 ids.map((id, i) => ({ type: 'circle', id, center: [i, 0], radius: 5, arrow: { end: {} } })),
+              );
+            if (family === 'ribbon')
+              expect(children).toMatchObject(
+                ids.map((id, i) => ({
+                  type: 'ribbon',
+                  id,
+                  start: { position: [0, i * 16], width: 16, cap: 'round' },
+                  end: { position: [120, i * 16 + 12], width: 12 },
+                  crossSection: 'section',
+                })),
               );
             if (family === 'legend') {
               expect(roots).toContainEqual(root('circle'));

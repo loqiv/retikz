@@ -7,7 +7,7 @@ import type { IRCoordinate } from '../node/coordinate';
 import { NodeSchema } from '../node/node';
 import type { IRNode } from '../node/node';
 import { PathSchema } from '../path/path';
-import type { IRPathBase } from '../path/path';
+import type { IRPath } from '../path/path';
 import { ScopeSchema } from '../scope/scope';
 import type { IRScope } from '../scope/scope';
 import { ThemeSchema } from '../theme/theme';
@@ -55,7 +55,7 @@ export const SceneSchema = strictObject({
  * 场景与作用域的合法子元素类型：节点、路径、坐标点、作用域或复合组件
  * @description 与 `IRScope` 互递归，因此显式声明而非由 schema 直接推导
  */
-export type IRChild = IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite;
+export type IRChild = IRNode | IRPath | IRCoordinate | IRScope | IRComposite;
 
 /** 显式视框 IR 类型 `{ x, y, width, height }` */
 export type IRViewBox = ZodInfer<typeof ViewBoxSchema>;

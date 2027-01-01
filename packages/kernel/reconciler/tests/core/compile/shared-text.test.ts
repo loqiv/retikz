@@ -1,7 +1,6 @@
 import type { IRNode, IRPath, IRPathLabel, IRScene, IRTextBlock, TextPrimitive } from '@retikz/core';
-import { definePath, PathBaseSchema, TextLayoutSchema } from '@retikz/core';
+import { TextLayoutSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
-import { literal } from 'zod';
 
 import { WeaveManager } from '../../../src/weave';
 import { compileTestResult } from '../../helpers/compilation';
@@ -52,30 +51,24 @@ describe('正文和标签共享文本能力', () => {
     update.commit();
     update.finish();
   });
-  it('Definition 动态宿主与边界标签复用确定态文本和折行', () => {
+  it('同一路径的两个标签复用确定态文本和折行', () => {
     const source = { text: 'abcd', font, ...layout, opacity: 0.5 };
-    const definition = definePath({
-      name: 'shared-labels',
-      schema: PathBaseSchema.extend({ kind: literal('shared-labels') }),
-      layout: context => {
-        const canon = context.resolveHostLabel(source);
-        expect(canon.text.lines[0].segments).toMatchObject([{ text: 'abcd' }]);
-        expect(canon.text.lineHeight).toBe(20);
-        const host = context.layoutHostLabels({
-          sourcePath: ['label'],
-          labels: [canon],
-          samples: [{ point: [0, 0], tangent: [1, 0] }],
-        });
-        const boundary = context.layoutBoundaryLabels([
-          { label: source, point: [100, 0], outward: [1, 0], sourcePath: ['kindOptions', 'label'] },
-        ]);
-        return { boundsPoints: [...host.boundsPoints, ...boundary.boundsPoints], outputInput: [host, boundary] };
-      },
-      emit: (context, parts) => parts.flatMap(context.emitPart),
-    });
     const output = compileTestResult(
-      { type: 'scene', version: 1, children: [{ type: 'path', kind: 'shared-labels', style: { opacity: 0.5 } }] },
-      { measureText, paths: [definition] },
+      {
+        type: 'scene',
+        version: 1,
+        children: [
+          {
+            ...pathOf(source),
+            label: [
+              { ...source, position: 0.25 },
+              { ...source, position: 0.75 },
+            ],
+            style: { opacity: 0.5 },
+          },
+        ],
+      },
+      { measureText },
     );
     const text = flattenPrims(output.scene.primitives).filter(primitive => primitive.type === 'text');
     expect(text.flatMap(primitive => primitive.lines.map(line => line.text))).toEqual(['ab', 'cd', 'ab', 'cd']);
@@ -235,40 +228,6 @@ describe('文本裁绘与限行', () => {
       update.finish();
     }
   });
-  it.each(['forward', 'copy', 'edit'] as const)('自定义 Path 转交宿主文本组：%s', mode => {
-    const definition = definePath({
-      name: 'host-clip',
-      schema: PathBaseSchema.extend({ kind: literal('host-clip') }),
-      layout: context => {
-        const host = context.layoutHostLabels({
-          labels: [context.resolveHostLabel(source)],
-          samples: [{ point: [0, 0], tangent: [1, 0] }],
-          sourcePath: ['label'],
-        });
-        const edge = context.layoutBoundaryLabels([
-          { label: source, point: [0, 0], outward: [1, 0], sourcePath: ['label'] },
-        ]);
-        return { boundsPoints: [...host.boundsPoints, ...edge.boundsPoints], outputInput: [host, edge] };
-      },
-      emit: (context, parts) => {
-        const labels = parts.flatMap(context.emitPart);
-        const group = flattenPrims(labels).find(p => p.type === 'group' && p.clipRef !== undefined);
-        if (group?.type !== 'group') throw new Error('missing host text clip');
-        if (mode === 'edit') group.children = [];
-        return mode === 'copy' ? [{ ...group }] : labels;
-      },
-    });
-    const run = () =>
-      compileTestResult(
-        { type: 'scene', version: 1, children: [{ type: 'path', kind: 'host-clip' }] },
-        { measureText, paths: [definition] },
-      );
-    if (mode === 'forward')
-      expect(
-        flattenPrims(run().scene.primitives).filter(p => p.type === 'group' && p.clipRef !== undefined),
-      ).toHaveLength(2);
-    else expect(run).toThrow(/clip/i);
-  });
 });
 
 it('标签显式溢出对象替换宿主默认上限；零宽几何冲突与隐藏正文分开处理', () => {
@@ -300,30 +259,6 @@ it('标签显式溢出对象替换宿主默认上限；零宽几何冲突与隐�
       layout: { width: 5, padding: { x: 5 }, textOverflow: { mode: 'trim' } },
     }),
   ).toThrow(/width/);
-});
-
-it('标准描边允许转交本次宿主裁绘组，不接受上一次 Definition 调用的组', () => {
-  const source = { text: 'abcd', font, ...layout, textWrap: 'nowrap', textOverflow: { mode: 'clip' } } as const;
-  let previous: ReturnType<typeof flattenPrims> | undefined;
-  const definition = definePath({
-    name: 'forward-stroke',
-    schema: PathBaseSchema.extend({ kind: literal('forward-stroke') }),
-    layout: context => {
-      const part = context.layoutStroke();
-      return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
-    },
-    emit: (context, part) => {
-      const current = Array.from(context.emitPart(part));
-      const primitives = previous ?? current;
-      previous = current;
-      return primitives;
-    },
-  });
-  const child = { ...pathOf(source), kind: 'forward-stroke', label: source };
-  const compile = (children: IRScene['children']) =>
-    compileTestResult({ version: 1, type: 'scene', children }, { measureText, paths: [definition] });
-  expect(compile([child]).scene.resources.clips).toHaveLength(1);
-  expect(() => compile([child])).toThrow(/clipRef/);
 });
 
 it('路径标签裁绘组内图元与裁区坐标按场景精度舍入', () => {

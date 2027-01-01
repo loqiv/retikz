@@ -1,6 +1,5 @@
 import { suite as asteriskMark } from './asterisk-mark/suite';
 import { suite as breakMark } from './break-mark/suite';
-import { suite as bulgeRibbonWidthProfile } from './bulge-ribbon-width-profile/suite';
 import { suite as capsuleBoundary } from './capsule-boundary/suite';
 import { suite as cardinalBoundary } from './cardinal-boundary/suite';
 import { suite as centerBoundary } from './center-boundary/suite';
@@ -21,8 +20,6 @@ import { suite as paddedRectBoundary } from './padded-rect-boundary/suite';
 import { suite as parallelogramShape } from './parallelogram-shape/suite';
 import { suite as pathClip } from './path-clip/suite';
 import { suite as polygonClip } from './polygon-clip/suite';
-import { suite as ribbonArcCap } from './ribbon-arc-cap/suite';
-import { suite as ribbon } from './ribbon/suite';
 import { suite as roundedRectBoundary } from './rounded-rect-boundary/suite';
 import { suite as sectorShape } from './sector-shape/suite';
 import { suite as sidePortsBoundary } from './side-ports-boundary/suite';
@@ -31,10 +28,8 @@ import { suite as ticksMark } from './ticks-mark/suite';
 import { suite as trapezoidShape } from './trapezoid-shape/suite';
 import { suite as verticalPortsBoundary } from './vertical-ports-boundary/suite';
 
-export { ribbon };
 export const markSuites = [oplusMark, otimesMark, asteriskMark, ticksMark, chevronsMark, halfCircleMark, breakMark];
 export const suites = [
-  ribbon,
   contourShape,
   crossShape,
   sectorShape,
@@ -43,8 +38,6 @@ export const suites = [
   parallelogramShape,
   hexagonShape,
   ellipticCapShape,
-  ribbonArcCap,
-  bulgeRibbonWidthProfile,
   circleClip,
   ellipseClip,
   polygonClip,

@@ -1,4 +1,4 @@
-import type { IRChild, IRCoordinate, IRNode, IRNodeLabel, IRPath, IRPathLabel, IRScope } from '@retikz/core';
+import type { IRChild, IRCoordinate, IRNode, IRNodeLabel, IRPath, IRScope } from '@retikz/core';
 import type { DataRecord } from '@retikz/data';
 import type { JsonObject } from '@retikz/foundation';
 import { describe, expect, it, vi } from 'vitest';
@@ -694,7 +694,7 @@ describe('ADR-040 统一 MarkLowerDefinition 协议', () => {
     ]);
   });
 
-  it('TC-10: patch.nodeLabel / patch.pathLabel 保留原始标签索引、支持 Ribbon kindOptions.label 与事务回滚', () => {
+  it('TC-10: patch.nodeLabel / patch.pathLabel 保留原始标签索引并读取标签通道', () => {
     const tagChannel = defineChannel<string>({
       channel: 'tag',
       bind: ctx => ({ evaluate: row => (typeof ctx.read(row) === 'string' ? (ctx.read(row) as string) : undefined) }),
@@ -743,9 +743,9 @@ describe('ADR-040 统一 MarkLowerDefinition 协议', () => {
     expect(pointNode.label).toEqual({ text: 'OK:VIP' });
     expect(pointNode.label as IRNodeLabel).not.toHaveProperty('distance');
 
-    // ② Ribbon Link 的 kindOptions.label 触发 patch.pathLabel
+    // ② Link 的顶层 label 触发 patch.pathLabel
     observedIndices.length = 0;
-    const ribbonSpec = baseCartesianSpec([
+    const linkSpec = baseCartesianSpec([
       {
         type: 'link',
         lower: 'label-index-patch',
@@ -754,18 +754,15 @@ describe('ADR-040 统一 MarkLowerDefinition 协议', () => {
           to: { x: { field: 'x2' }, y: { field: 'y2' } },
           label: { text: 'lbl', channels: { tag: 't' } },
         },
-        properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 8 } } },
       },
     ]);
-    const ribbonPath = collectPaths(
-      lowerOf(ribbonSpec, [{ x1: 1, y1: 2, x2: 9, y2: 8, lbl: 'Flow', t: 'R1' }], {
+    const linkPath = collectPaths(
+      lowerOf(linkSpec, [{ x1: 1, y1: 2, x2: 9, y2: 8, lbl: 'Flow', t: 'R1' }], {
         definitions: { channels: [tagChannel], markLowers: [labelPatch] },
       }).child,
     )[0];
     expect(observedIndices).toEqual([0]);
-    expect((ribbonPath as unknown as { kindOptions?: { label?: IRPathLabel } }).kindOptions?.label).toMatchObject({
-      text: 'Flow:R1',
-    });
+    expect(linkPath.label).toMatchObject({ text: 'Flow:R1' });
   });
 
   it('TC-11: patch.path 区分 Path 分段与 Link 实例上下文、精确代表行游标与未读取通道零求值', () => {

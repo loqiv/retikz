@@ -178,7 +178,7 @@ describe('文档模块导航域', () => {
     expect(container.textContent).toContain('viz.homeDescription');
     expect(container.querySelector('[data-slot="module-landing-development-notice"]')).toBeNull();
     expect(container.querySelector('a[href="/viz/chart"]')).not.toBeNull();
-    expect(container.querySelectorAll('[data-slot="module-landing-demo"]')).toHaveLength(14);
+    expect(container.querySelectorAll('[data-slot="module-landing-demo"]')).toHaveLength(13);
     expect(container.querySelector('aside')).toBeNull();
   });
 

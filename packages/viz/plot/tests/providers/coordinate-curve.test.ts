@@ -7,7 +7,6 @@ import type { CoordinateFrame, CoordinateGuideCapability, PositionScale } from '
 import { createCoordinateFrame } from '../../src/contract';
 import { RetikzPlotError } from '../../src/error';
 import {
-  assertRibbonCommandsCompatible,
   canProjectGridLine,
   canProjectPolyline,
   canProjectSegment,
@@ -459,7 +458,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
     });
   });
 
-  describe('pathCommandsToSteps 与闭合返程 / Ribbon 校验', () => {
+  describe('pathCommandsToSteps 与闭合返程', () => {
     it('覆盖全部 7 种 PathCommand、独立整圆/轴对齐整椭圆折叠、相连整圈弧保留解析双弧与游标连线语义', () => {
       // 独立整圆（规范顺时针 0° -> 360°，含末尾 close 不产生冗余 cycle）
       expect(
@@ -611,7 +610,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       }
     });
 
-    it('闭合面积物化与返程反转保留隐式回连边，且 assertRibbonCommandsCompatible 拒绝多子路径与 close', () => {
+    it('闭合面积物化与返程反转保留隐式回连边', () => {
       const top: ReadonlyArray<PathCommand> = [
         { kind: 'move', to: [0, 10] },
         { kind: 'line', to: [50, 20] },
@@ -636,29 +635,6 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       )!;
       expect(combined.at(-1)?.kind).toBe('cycle');
       expect(combined.filter(step => step.kind === 'move' || step.kind === 'line')).toHaveLength(8);
-
-      // Ribbon 合法单开放子路径通过，多 move 或 close 报错
-      expect(() =>
-        assertRibbonCommandsCompatible([
-          { kind: 'move', to: [0, 0] },
-          { kind: 'line', to: [10, 10] },
-        ]),
-      ).not.toThrow();
-      expect(() =>
-        assertRibbonCommandsCompatible([
-          { kind: 'move', to: [0, 0] },
-          { kind: 'line', to: [10, 0] },
-          { kind: 'move', to: [20, 0] },
-          { kind: 'line', to: [30, 0] },
-        ]),
-      ).toThrow(RetikzPlotError);
-      expect(() =>
-        assertRibbonCommandsCompatible([
-          { kind: 'move', to: [0, 0] },
-          { kind: 'line', to: [10, 0] },
-          { kind: 'close' },
-        ]),
-      ).toThrow(RetikzPlotError);
     });
   });
 
@@ -938,7 +914,7 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       expect(calls).toBe(0);
     });
 
-    it('单子路径命令校验统一拒绝连续前置 move，并由 hasDrawablePathCommands 与 Ribbon 校验提前拦截空/仅 move 命令', () => {
+    it('单子路径命令校验统一拒绝连续前置 move，并由 hasDrawablePathCommands 拦截空/仅 move 命令', () => {
       const leadingDoubleMove: ReadonlyArray<PathCommand> = [
         { kind: 'move', to: [0, 0] },
         { kind: 'move', to: [5, 5] },
@@ -946,7 +922,6 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
       ];
       expect(materializeOpenPathCommands(leadingDoubleMove)).toBeNull();
       expect(reversePathCommands(leadingDoubleMove)).toBeNull();
-      expect(() => assertRibbonCommandsCompatible(leadingDoubleMove)).toThrow(/single continuous open centerline/);
 
       expect(hasDrawablePathCommands([])).toBe(false);
       expect(hasDrawablePathCommands([{ kind: 'move', to: [0, 0] }])).toBe(false);
@@ -956,9 +931,6 @@ describe('ADR-036 统一坐标曲线采样、拟合与下沉契约', () => {
           { kind: 'line', to: [10, 0] },
         ]),
       ).toBe(true);
-
-      expect(() => assertRibbonCommandsCompatible([])).toThrow(/drawable segment/);
-      expect(() => assertRibbonCommandsCompatible([{ kind: 'move', to: [0, 0] }])).toThrow(/drawable segment/);
     });
   });
 });

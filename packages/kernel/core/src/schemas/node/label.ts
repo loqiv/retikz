@@ -6,8 +6,8 @@ import type { infer as ZodInfer } from 'zod';
 import { Anchor, Side } from '../../shared';
 import { GraphicEffectsSchema, GraphicStrokeSchema } from '../style/graphic';
 import { OpacitySchema, SpacingScalarSchema } from '../style/primitives';
-import { buildLabelVisualStyleShape, BoundaryLabelSchema } from '../text/label';
-import { TextBlockSchema } from '../text/text';
+import { buildLabelVisualStyleShape } from '../text/label';
+import { TextAlignSchema, TextBlockSchema } from '../text/text';
 
 /** 节点标签相对节点的位置关键字 */
 export const NodeLabelPosition = {
@@ -47,25 +47,23 @@ export const NodeLabelConfigSchema = strictObject({
     opacity: 'Overrides the node opacity; omitted values inherit it.',
     font: 'Unspecified font fields inherit from the node.',
   }),
-  align: BoundaryLabelSchema.shape.align
-    .unwrap()
-    .optional()
-    .describe('Aligns the label along the attachment tangent. Defaults to middle.'),
+  align: TextAlignSchema.optional().describe('Aligns the label along the attachment tangent. Defaults to middle.'),
   position: union([zodEnum(NodeLabelPosition), number().describe('Angle in degrees.'), NodeLabelSidePositionSchema])
     .optional()
     .describe('Defaults to top. At center, placement, distance, and align have no effect on label placement.'),
-  placement: BoundaryLabelSchema.shape.placement.unwrap().optional().describe('Defaults to outside.'),
+  placement: zodEnum(NodeLabelPlacement)
+    .optional()
+    .describe('Side of the node border: outside or inside. Defaults to outside.'),
   distance: SpacingScalarSchema.optional().describe(
     'Gap from node border to rotated label visual box (number or $spacing.*). Defaults to $spacing.lg (12).',
   ),
-  rotate: BoundaryLabelSchema.shape.rotate
-    .unwrap()
+  rotate: union([
+    zodEnum(['none', 'radial', 'tangent']),
+    number().describe('Degrees clockwise in node-local coordinates.'),
+  ])
     .optional()
     .describe('Rotates the label about its center. Radial follows the outward direction; tangent adds 90°.'),
-  keepUpright: BoundaryLabelSchema.shape.keepUpright
-    .unwrap()
-    .optional()
-    .describe('Flips the label by 180° if its rotation would leave it upside down.'),
+  keepUpright: boolean().optional().describe('Flips the label by 180° if its rotation would leave it upside down.'),
   pin: union([boolean(), NodeLabelPinSchema])
     .optional()
     .describe(

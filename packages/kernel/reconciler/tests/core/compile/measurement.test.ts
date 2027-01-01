@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { literal } from 'zod';
 
 import type { LayoutContribution, CompositeChildHandle, CompositeLayoutContext } from '../../../../core/src';
@@ -8,11 +8,11 @@ import {
   createCompositeInputBindings,
   createCompositeContextKey,
   defineComposite,
-  definePath,
-  PathBaseSchema,
   naturalLayoutProposal,
 } from '../../../../core/src';
-import type { IRNode } from '../../../../core/src';
+import type { IRNode, IRPath } from '../../../../core/src';
+import * as pathEmit from '../../../../core/src/compile/path/emit';
+import * as pathGeometry from '../../../../core/src/compile/path/geometry/lower';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { compileTestResult, compileTestResultWithArtifacts } from '../../helpers/compilation';
 
@@ -1059,21 +1059,19 @@ it('纯贡献不取得产物权限；需要展开子项算占位时也只调用�
 });
 
 it.each([false, true])('Path 占位只调用布局，选中后沿用几何（Scope：%s）', scoped => {
-  const layout = vi.fn(() => ({
-    boundsPoints: [
-      [0, 0],
-      [20, 10],
-    ] as Array<[number, number]>,
-    outputInput: undefined,
-  }));
-  const emit = vi.fn(() => []);
-  const definition = definePath({
-    name: 'independent-layout',
-    schema: PathBaseSchema.extend({ kind: literal('independent-layout') }),
-    layout,
-    emit,
+  const layout = vi.spyOn(pathGeometry, 'lowerPathGeometry');
+  const emit = vi.spyOn(pathEmit, 'emitPath');
+  onTestFinished(() => {
+    layout.mockRestore();
+    emit.mockRestore();
   });
-  const path = { type: 'path' as const, kind: definition.name };
+  const path: IRPath = {
+    type: 'path',
+    children: [
+      { type: 'step', kind: 'move', to: [0, 0] },
+      { type: 'step', kind: 'line', to: [20, 10] },
+    ],
+  };
   const child = scoped ? { type: 'scope' as const, children: [path] } : path;
   const parent = defineComposite({
     namespace: 'measurement-test',
@@ -1090,6 +1088,7 @@ it.each([false, true])('Path 占位只调用布局，选中后沿用几何（Sco
         if (result.kind === 'failed') return context.raise(result.failure);
         expect(result.result).toEqual(axis === 'x' ? { axis, width: 20 } : { axis, height: 10 });
       }
+      expect(layout).toHaveBeenCalledTimes(1);
       expect(emit).not.toHaveBeenCalled();
       const final = context.tryLayoutChild(
         context.getOrCreateChild('child:0', () => child),
@@ -1109,7 +1108,7 @@ it.each([false, true])('Path 占位只调用布局，选中后沿用几何（Sco
   });
   compileTestResult(
     { type: 'scene', version: 1, children: [{ namespace: 'measurement-test', type: 'paths' }] },
-    { composites: [parent], paths: [definition] },
+    { composites: [parent] },
   );
   expect(layout).toHaveBeenCalledTimes(1);
   expect(emit).toHaveBeenCalledTimes(1);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { GroupPrimitive, IRChild, IRPathBase, IRScene, PathCommand, PathPrimitive } from '../../../../../core/src';
+import type { GroupPrimitive, IRChild, IRPath, IRScene, PathCommand, PathPrimitive } from '../../../../../core/src';
 import { compileTestResult } from '../../../helpers/compilation';
 import { flattenPrims } from '../../../helpers/flatten';
 
@@ -17,7 +17,7 @@ const GEOMETRY_TEST_THEME: IRScene['theme'] = {
 };
 
 const pathPrimitive = (
-  arrow: NonNullable<IRPathBase['arrow']>,
+  arrow: NonNullable<IRPath['arrow']>,
   input: Readonly<{
     children?: IRScene['children'];
     arrows?: NonNullable<Parameters<typeof compileTestResult>[1]>['arrows'];
@@ -190,7 +190,7 @@ describe('编译路径：端点箭头重叠', () => {
   });
 
   it('保持曲线默认结果并让重叠推进单调', () => {
-    const curveSteps: IRPathBase['children'] = [
+    const curveSteps: IRPath['children'] = [
       steps[0],
       { type: 'step', kind: 'cubic', control1: [20, 20], control2: [80, 20], to: [100, 0] },
     ];

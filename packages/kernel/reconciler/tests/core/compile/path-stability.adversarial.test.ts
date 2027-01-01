@@ -252,7 +252,9 @@ describe('ATTACK 4: path scale 极值（schema 允许任意 finite positive）',
   it('scale=Number.MAX_VALUE → (10-5)×MAX+5 溢出 Infinity 坐标 → 编译期抛', () => {
     const ir = linePath({ scale: Number.MAX_VALUE });
 
-    expect(() => compileTestResult(ir).scene).toThrow(/non-finite coordinate/i);
+    expect(() => compileTestResult(ir).scene).toThrow(
+      /children\[0\].*rotate \/ scale.*non-finite bounds point at index \d+/i,
+    );
   });
 
   it('scale=1e-300（极小）→ 坐标趋 0；round 后是否塌成 0 致信息丢失', () => {

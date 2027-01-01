@@ -3,8 +3,8 @@ import type { EllipseOptions } from '@retikz/standard-vanilla/shape';
 import { ellipseInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { stripHydrationEventProps } from '../_shared';
 import { StandardDisplayName } from '../display-name';
-import { shapeEmbedProps } from './shared';
 
 /**
  * 椭圆组件 `Ellipse` 的属性配置
@@ -26,4 +26,4 @@ export const Ellipse = EllipseComponent as ReactEmbeddableComponent<EllipseProps
 Ellipse.displayName = StandardDisplayName.Ellipse;
 Ellipse.isTier2Embeddable = true;
 Ellipse.inputEmbedAdapter = ellipseInputEmbedAdapter;
-Ellipse.createInputEmbedProps = shapeEmbedProps;
+Ellipse.createInputEmbedProps = stripHydrationEventProps;

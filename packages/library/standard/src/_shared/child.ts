@@ -24,6 +24,10 @@ export const layoutSingleChild: SingleChildDefinition['layout'] = (child, reques
 };
 
 /** 在所属组件选定后原位放置唯一子项 */
-export const composeSingleChild: SingleChildDefinition['compose'] = (_, { outputInput }, context) => ({
+export const composeSingleChild: CompositeDefinition<never, unknown, LayoutChildHandle>['compose'] = (
+  _,
+  { outputInput },
+  context,
+) => ({
   children: [context.placeChild(outputInput)],
 });

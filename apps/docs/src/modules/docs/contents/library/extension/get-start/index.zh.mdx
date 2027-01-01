@@ -80,25 +80,24 @@ console.log(svg);
 
 React 的 `<Layout compile={...}>` 与 Vanilla 的 `compileToScene(input, { compile: ... })` 共享同一套 `compile` 选项，不同类别的绘图定义按对应属性分别传入。上面的示例只传入了单个定义，有利于按需打包；如果同一张图要启用一整类扩展，也可以直接传入对应的整组数组：
 
-| 能力类别 | `compile` 属性       | 单个按需传入（示例）              | 整组传入                                                                                   |
-| -------- | -------------------- | --------------------------------- | ------------------------------------------------------------------------------------------ |
-| 形状     | `compile.shapes`     | `[crossShapeDefinition]`          | `extensionShapeDefinitions`                                                                |
-| 连接面   | `compile.boundaries` | `[cardinalBoundaryDefinition]`    | `extensionBoundaryDefinitions`                                                             |
-| 箭头     | `compile.arrows`     | `[diamondArrowDefinition]`        | `extensionArrowDefinitions`                                                                |
-| 标记     | `compile.marks`      | `[oplusMarkDefinition]`           | `extensionMarkDefinitions`                                                                 |
-| 裁剪     | `compile.clips`      | `[circleClipDefinition]`          | `extensionClipDefinitions`                                                                 |
-| 流带     | `compile.paths`      | `[ribbonPathDefinition]`          | `[ribbonPathDefinition]`（含自定义端帽或宽度曲线时改用 `createRibbonPathDefinition(...)`） |
-| 图案     | `compile.patterns`   | `[checkerboardPatternDefinition]` | `extensionPatternDefinitions`                                                              |
-| 动画     | 无需传入 `compile`   | `animations={[pulse()]}`          | 直接调用预设工厂组合数组，不经 `compile` 注册                                              |
+| 能力类别 | `compile` 属性       | 单个按需传入（示例）              | 整组传入                                      |
+| -------- | -------------------- | --------------------------------- | --------------------------------------------- |
+| 形状     | `compile.shapes`     | `[crossShapeDefinition]`          | `extensionShapeDefinitions`                   |
+| 连接面   | `compile.boundaries` | `[cardinalBoundaryDefinition]`    | `extensionBoundaryDefinitions`                |
+| 箭头     | `compile.arrows`     | `[diamondArrowDefinition]`        | `extensionArrowDefinitions`                   |
+| 标记     | `compile.marks`      | `[oplusMarkDefinition]`           | `extensionMarkDefinitions`                    |
+| 裁剪     | `compile.clips`      | `[circleClipDefinition]`          | `extensionClipDefinitions`                    |
+| 图案     | `compile.patterns`   | `[checkerboardPatternDefinition]` | `extensionPatternDefinitions`                 |
+| 动画     | 无需传入 `compile`   | `animations={[pulse()]}`          | 直接调用预设工厂组合数组，不经 `compile` 注册 |
 
 同一张图可以同时配置多个属性，按需混用单个定义与整组定义：
 
 ```tsx
 import {
+  checkerboardPatternDefinition,
   extensionArrowDefinitions,
   extensionShapeDefinitions,
   pathClipDefinition,
-  ribbonPathDefinition,
 } from '@retikz/extension';
 
 <Layout
@@ -106,7 +105,7 @@ import {
     shapes: extensionShapeDefinitions,
     arrows: extensionArrowDefinitions,
     clips: [pathClipDefinition],
-    paths: [ribbonPathDefinition],
+    patterns: [checkerboardPatternDefinition],
   }}
 >
   {/* Node / Path / Scope */}
@@ -119,7 +118,11 @@ import {
   items={[
     { title: 'shape · 形状', description: '浏览可选节点轮廓及其参数与交互预览', url: '/library/extension/shape' },
     { title: 'arrow · 箭头', description: '为路径装配更多端点箭头样式', url: '/library/extension/arrow' },
-    { title: 'ribbon · 流带', description: '沿中心线或边界绘制可变宽度流带', url: '/library/extension/ribbon' },
+    {
+      title: 'pattern · 图案',
+      description: '为填充装配棋盘格、砖墙、蜂窝与波浪等图案',
+      url: '/library/extension/pattern',
+    },
     { title: 'animation · 动画', description: '用纯函数工厂为图元添加动效', url: '/library/extension/animation' },
   ]}
 />

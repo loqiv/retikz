@@ -162,37 +162,7 @@ describe('标记实例源与混合编码下沉', () => {
     expect(actualLink).toEqual(expectedLink);
   });
 
-  it('通过命名比例尺映射丝带宽度，并解析多标签索引与非位置行实例编码', () => {
-    const ribbonSpec = PlotSchema.parse({
-      namespace: 'plot',
-      type: 'plot',
-      data: { reference: 'rows' },
-      coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-      scales: [
-        { type: 'linear', name: 'x', domain: [0, 10], domainPadding: 0 },
-        { type: 'linear', name: 'y', domain: [0, 10], domainPadding: 0 },
-        { type: 'linear', name: 'width', domain: [0, 10], range: [2, 12] },
-      ],
-      marks: [
-        {
-          type: 'link',
-          encodings: {
-            from: { x: { value: 1 }, y: { value: 2 } },
-            to: { x: { value: 8 }, y: { value: 6 } },
-            ribbon: { width: { field: 'amount', scale: 'width' } },
-          },
-          properties: {
-            kind: 'ribbon',
-            ribbon: { width: { kind: 'fixed', value: 99 } },
-          },
-        },
-      ],
-    });
-    const [ribbon] = geometry(
-      lowerPlotCandidate(ribbonSpec, { rows: [{ amount: 5 }] }, { textMeasurer: measureLabel }).child,
-    );
-    expect(ribbon).toMatchObject({ kind: 'ribbon', kindOptions: { width: { kind: 'fixed', value: 7 } } });
-
+  it('解析多标签索引与非位置行实例编码', () => {
     const [multiLabelNode] = render(
       {
         type: 'point',

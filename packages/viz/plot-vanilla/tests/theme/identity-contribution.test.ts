@@ -52,7 +52,6 @@ describe('Plot Vanilla 运行时样式选项', () => {
     expect(contribution).not.toHaveProperty('makeComposites');
     expect(contribution.providerDependencies.roots).toEqual([
       { capability: 'composite', namespace: 'plot', type: 'plot' },
-      { capability: 'path', name: 'ribbon' },
     ]);
     expect(contribution.providerDependencies.providers.at(-1)?.key).toEqual({
       capability: 'composite',

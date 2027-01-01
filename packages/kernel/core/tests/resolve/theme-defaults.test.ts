@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { literal } from 'zod';
 
 import {
   DEFAULT_CANONICAL_THEME,
-  EMPTY_STYLE_DEFAULTS,
-  PathBaseSchema,
   PathPositionMode,
   RetikzCoreError,
   RetikzCoreErrorCode,
@@ -13,7 +10,6 @@ import {
   StyleDefaultsSchema,
   ThemeSchema,
   createRootScopeInheritance,
-  definePath,
   defineTheme,
   mergeThemes,
   resolveArrowRegistry,
@@ -22,14 +18,13 @@ import {
   resolveNode,
   resolvePath,
   resolvePathLabelPlacement,
-  resolvePathRegistry,
   resolvePatternRegistry,
   resolveScopeInheritance,
   resolveShapeRegistry,
   resolveTheme,
   resolveThemeRegistry,
 } from '../../src';
-import type { AnyPathDefinition, CanonicalScopeInheritance, IRNode, IRPathBase } from '../../src';
+import type { CanonicalScopeInheritance, IRNode, IRPath } from '../../src';
 import { mergeRawStyleDefaults } from '../../src/resolve/style';
 
 const shapeRegistry = resolveShapeRegistry();
@@ -37,16 +32,6 @@ const boundaryRegistry = resolveBoundaryRegistry();
 const patternRegistry = resolvePatternRegistry();
 const arrowRegistry = resolveArrowRegistry();
 const markRegistry = resolveMarkRegistry(undefined, arrowRegistry);
-const defaultPathRegistry = resolvePathRegistry();
-
-const customRibbonLikePath: AnyPathDefinition = definePath({
-  name: 'customRibbon',
-  schema: PathBaseSchema.extend({ kind: literal('customRibbon') }),
-  layout: () => null,
-  emit: () => [],
-});
-
-const customPathRegistry = resolvePathRegistry([customRibbonLikePath]);
 
 const resolveTestNode = (
   input: IRNode,
@@ -71,16 +56,15 @@ const resolveTestNode = (
 };
 
 const resolveTestPath = (
-  input: Partial<IRPathBase>,
+  input: Partial<IRPath>,
   options: {
     theme?: ReturnType<typeof resolveTheme>;
     scopeDefaults?: CanonicalScopeInheritance['defaults'];
-    pathRegistry?: ReturnType<typeof resolvePathRegistry>;
     irPath?: Array<string | number>;
   } = {},
 ) => {
   const theme = options.theme ?? DEFAULT_CANONICAL_THEME;
-  const path: IRPathBase = {
+  const path: IRPath = {
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: [0, 0] },
@@ -92,7 +76,6 @@ const resolveTestPath = (
     isInlineMathEnabled: false,
     scopeDefaults: options.scopeDefaults,
     theme,
-    pathRegistry: options.pathRegistry ?? defaultPathRegistry,
     arrowRegistry,
     markRegistry,
     patternRegistry,
@@ -245,7 +228,6 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
     const lightPath = resolveTestPath({ label: { text: 'Edge' } }, { theme: lightTheme });
     expect(lightPath.canonicalPath.stroke).toBe(lightTheme.tokens.color.foreground.primary);
     expect(lightPath.canonicalPath.strokeWidth).toBe(lightTheme.tokens.stroke.normal);
-    expect(lightPath.canonicalPath.isStrokeEnabled).toBe(true);
     expect(lightPath.canonicalPath.label?.[0].distance).toBe(lightTheme.tokens.spacing.sm);
     expect(lightPath.canonicalPath.label?.[0].gap).toBe(lightTheme.tokens.spacing.sm);
 
@@ -524,68 +506,6 @@ describe('ADR-007 Theme Defaults & Style Cascade', () => {
       expect((error as RetikzCoreError).code).toBe(RetikzCoreErrorCode.Resolve);
       expect((error as RetikzCoreError).message).toContain('children[3].label.gap');
     }
-  });
-
-  it('T07-08: 自定义 PathDefinition 在仅继承内置默认样式时保持 isStrokeEnabled=false，显式描边或 Scope 覆写时开启', () => {
-    const theme = resolveTheme(undefined);
-    const defaultCustom = resolveTestPath(
-      { kind: 'customRibbon', style: { color: '#2563eb' } },
-      { theme, pathRegistry: customPathRegistry },
-    );
-    expect(defaultCustom.canonicalPath.isStrokeEnabled).toBe(false);
-    expect(defaultCustom.canonicalPath.color).toBe('#2563eb');
-
-    const explicitStroke = resolveTestPath(
-      { kind: 'customRibbon', style: { stroke: '#111111' } },
-      { theme, pathRegistry: customPathRegistry },
-    );
-    expect(explicitStroke.canonicalPath.isStrokeEnabled).toBe(true);
-    expect(explicitStroke.canonicalPath.stroke).toBe('#111111');
-
-    const explicitStrokeWidth = resolveTestPath(
-      { kind: 'customRibbon', style: { strokeWidth: 3 } },
-      { theme, pathRegistry: customPathRegistry },
-    );
-    expect(explicitStrokeWidth.canonicalPath.isStrokeEnabled).toBe(true);
-    expect(explicitStrokeWidth.canonicalPath.stroke).toBe(theme.tokens.color.foreground.primary);
-
-    const root: CanonicalScopeInheritance = {
-      theme,
-      scopeDefaults: EMPTY_STYLE_DEFAULTS,
-      defaults: theme.defaults,
-    };
-    const scopeStroke = resolveScopeInheritance({ defaults: { path: { style: { stroke: '#22c55e' } } } }, root);
-    const inheritedCustom = resolveTestPath(
-      { kind: 'customRibbon' },
-      { theme, scopeDefaults: scopeStroke.defaults, pathRegistry: customPathRegistry },
-    );
-    expect(inheritedCustom.canonicalPath.isStrokeEnabled).toBe(true);
-    expect(inheritedCustom.canonicalPath.stroke).toBe('#22c55e');
-
-    // 实例 stroke: 'none' 显式关闭描边
-    const disabledByInstance = resolveTestPath(
-      { kind: 'customRibbon', style: { stroke: 'none' } },
-      { theme, scopeDefaults: scopeStroke.defaults, pathRegistry: customPathRegistry },
-    );
-    expect(disabledByInstance.canonicalPath.isStrokeEnabled).toBe(false);
-
-    // 主题仅调粗 path.style.strokeWidth 时，不会意外激活自定义填充路径描边
-    const thickConnectorsTheme = resolveTheme({
-      defaults: { path: { style: { strokeWidth: '$stroke.thick' } } },
-    });
-    const customUnderThickTheme = resolveTestPath(
-      { kind: 'customRibbon' },
-      { theme: thickConnectorsTheme, pathRegistry: customPathRegistry },
-    );
-    expect(customUnderThickTheme.canonicalPath.isStrokeEnabled).toBe(false);
-
-    // reset: true 清掉 Scope 的显式描边后恢复 isStrokeEnabled: false
-    const resetScope = resolveScopeInheritance({ defaults: { reset: true } }, scopeStroke);
-    const afterReset = resolveTestPath(
-      { kind: 'customRibbon' },
-      { theme, scopeDefaults: resetScope.defaults, pathRegistry: customPathRegistry },
-    );
-    expect(afterReset.canonicalPath.isStrokeEnabled).toBe(false);
   });
 
   it('T07-09: 外部 ThemeDefinition 返回非法 defaults 时在 resolveTheme 期快速失败并给出精确 fieldPath 与自愈建议', () => {

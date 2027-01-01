@@ -3,8 +3,8 @@ import type { ArcOptions } from '@retikz/standard-vanilla/shape';
 import { arcInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { stripHydrationEventProps } from '../_shared';
 import { StandardDisplayName } from '../display-name';
-import { shapeEmbedProps } from './shared';
 
 /**
  * 圆弧与椭圆弧组件 `Arc` 的属性配置
@@ -26,4 +26,4 @@ export const Arc = ArcComponent as ReactEmbeddableComponent<ArcProps>;
 Arc.displayName = StandardDisplayName.Arc;
 Arc.isTier2Embeddable = true;
 Arc.inputEmbedAdapter = arcInputEmbedAdapter;
-Arc.createInputEmbedProps = shapeEmbedProps;
+Arc.createInputEmbedProps = stripHydrationEventProps;

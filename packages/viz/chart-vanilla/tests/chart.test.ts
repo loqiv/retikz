@@ -54,7 +54,7 @@ const sceneIdsOf = (primitives: ReadonlyArray<ScenePrimitiveLike>): Array<string
   ]);
 
 describe('Chart Vanilla 编写', () => {
-  it('Chart 单独安装 Plot 扩展路径使用的 Ribbon 能力', () => {
+  it('Chart 独立渲染 plotExtension 中的描边连线', () => {
     const chart = scatterChart({
       rows,
       encodings: { x: 'x', y: 'y' },
@@ -65,7 +65,7 @@ describe('Chart Vanilla 编写', () => {
             id: 'flow',
             contributeToDomain: true,
             encodings: { from: { x: { value: 1 }, y: { value: 2 } }, to: { x: { value: 2 }, y: { value: 4 } } },
-            properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 12 } }, fill: '#795abc' },
+            properties: { stroke: '#795abc', strokeWidth: 3 },
           },
         ],
       },

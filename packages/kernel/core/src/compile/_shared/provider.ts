@@ -1,4 +1,3 @@
-import { isJsonStructurallyEqual } from '@retikz/foundation';
 import type { Position } from '@retikz/math';
 
 import type { PathPrimitiveAppearance, ScenePrimitive } from '../../contract';
@@ -164,7 +163,6 @@ export const snapshotProviderOutputJson = <T>(
   value: T,
   path: string,
   allowedResourceIds?: ReadonlySet<string>,
-  hostClips?: WeakMap<object, ScenePrimitive>,
 ): T => {
   // ⚡复用递归路径槽位，仅失败时组装完整诊断字符串，减少路径字符串分配
   const pathSegments: Array<string | number> = [];
@@ -234,7 +232,6 @@ export const snapshotProviderOutputJson = <T>(
       }
       return output;
     }
-    const expectedClip = shouldCheckResources ? hostClips?.get(input) : undefined;
     const output = Object.create(null) as Record<string, unknown>;
     const fields = input as Record<string, unknown>;
     // ⚡直接在隔离的输出对象上暂存字段值，先完成所有 getter，再递归复制子容器
@@ -244,7 +241,7 @@ export const snapshotProviderOutputJson = <T>(
       if (entry !== undefined) output[key] = entry;
     }
     if (shouldCheckResources) {
-      if ('resources' in input || ('clipRef' in output && output.clipRef !== undefined && expectedClip === undefined)) {
+      if ('resources' in input || ('clipRef' in output && output.clipRef !== undefined)) {
         throw createContractViolationError(
           `${owner} output ${formatCurrentPath(depth)}: provider cannot declare resources or clipRef; use input properties instead.`,
         );
@@ -272,9 +269,6 @@ export const snapshotProviderOutputJson = <T>(
         output[key] = snapshotValue(entry, depth + 1, shouldCheckResources && key !== 'meta');
       }
     }
-    if (expectedClip !== undefined && !isJsonStructurallyEqual(expectedClip, output)) {
-      throw createContractViolationError(`${owner} cannot modify a host text clip group.`);
-    }
     return output;
   };
   return snapshotValue(value, 0) as T;
@@ -292,20 +286,13 @@ export const snapshotScenePrimitives = (
   owner: string,
   emitted: Iterable<ScenePrimitive>,
   allowedResourceIds: ReadonlySet<string> = new Set(),
-  hostClips?: WeakMap<object, ScenePrimitive>,
 ): Array<ScenePrimitive> =>
   guardProviderOutput(owner, () => {
     if ('resources' in emitted)
       throw createContractViolationError(`${owner} output: provider cannot declare resources.`);
     const pathSegments: Array<string | number> = [];
     return Array.from(emitted, primitive => {
-      const primitiveSnapshot = snapshotProviderOutputJson(
-        owner,
-        primitive,
-        'Scene primitive',
-        allowedResourceIds,
-        hostClips,
-      );
+      const primitiveSnapshot = snapshotProviderOutputJson(owner, primitive, 'Scene primitive', allowedResourceIds);
       assertScenePrimitive(owner, primitiveSnapshot, pathSegments, 0);
       return primitiveSnapshot;
     });

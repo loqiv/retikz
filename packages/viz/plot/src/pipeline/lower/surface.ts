@@ -1,4 +1,4 @@
-import type { CssColorValue, IRChild, IRNode, IRPaintValue, IRPathBase, IRScope } from '@retikz/core';
+import type { CssColorValue, IRChild, IRNode, IRPaintValue, IRPath, IRScope } from '@retikz/core';
 import type { JsonObject } from '@retikz/foundation';
 import type { BoundsRect } from '@retikz/math';
 
@@ -17,7 +17,7 @@ const mergeContextMeta = (meta: JsonObject | undefined, context: JsonObject): Js
 
 const isIRScope = (child: IRChild): child is IRScope => !('namespace' in child) && child.type === 'scope';
 const isIRNode = (child: IRChild): child is IRNode => !('namespace' in child) && child.type === 'node';
-const isIRPath = (child: IRChild): child is IRPathBase => !('namespace' in child) && child.type === 'path';
+const isIRPath = (child: IRChild): child is IRPath => !('namespace' in child) && child.type === 'path';
 
 /** 按坐标帧的实际绘图区几何生成背景节点 */
 export const buildPlotBackgroundNode = (

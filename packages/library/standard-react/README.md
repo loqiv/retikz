@@ -1,8 +1,9 @@
 # @retikz/standard-react
 
-React JSX authoring bindings for `@retikz/standard`, organized across four subpaths:
+React JSX authoring bindings for `@retikz/standard`, organized across five subpaths:
 
 - `@retikz/standard-react/shape`: `Rectangle`, `Circle`, `Ellipse`, `Polygon`, `Star`, `Arc`, `Sector`
+- `@retikz/standard-react/ribbon`: `Ribbon`
 - `@retikz/standard-react/presentation`: `Grid`, `Axes`, `Surface`, `Legend` (with `LegendTitle`, `LegendItem`, `LegendRamp`, `LegendTick`)
 - `@retikz/standard-react/collection`: `Array`, `Map`, `Matrix`, `Stack`, `Queue`, `Chain`, `Tree`
 - `@retikz/standard-react/block`: `Block`, `BlockHeader`, `BlockContent`, `BlockFooter`, `BlockSection`, `BlockField`, and built-in code entity components (`ObjectBlock`, `ClassBlock`, `FunctionBlock`, etc.)

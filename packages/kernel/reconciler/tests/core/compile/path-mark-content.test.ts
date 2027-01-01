@@ -4,7 +4,6 @@ import type {
   IRPaint,
   ScenePrimitive,
   IRPath,
-  IRPathBase,
   GroupPrimitive,
   IRStep,
   Scene,
@@ -27,7 +26,7 @@ const dot = defineMark({
   defaultWidth: 10,
   emit: context => [{ type: 'ellipse', cx: 0, cy: 0, rx: 2, ry: 8, fill: context.fill }],
 });
-const compile = (path: Omit<IRPathBase, 'type'>, marks: Array<MarkDefinition> = [dot]) =>
+const compile = (path: Partial<Omit<IRPath, 'type'>>, marks: Array<MarkDefinition> = [dot]) =>
   compileTestResult(pathIr(path.children ?? steps, path), { marks }).scene;
 const placementGroups = (scene: Scene) =>
   flattenPrims(scene.primitives).filter(

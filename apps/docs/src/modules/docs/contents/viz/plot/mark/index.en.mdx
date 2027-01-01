@@ -3,20 +3,20 @@ title: Marks
 description: Use Point, Path, Link, and Interval marks to express positions, trajectories, connections, and ranges, then combine them into charts.
 ---
 
-A mark determines the geometry used to display data. Plot provides four built-in marks: Point places nodes at positions, Path connects ordered rows into trajectories and closed areas, Link draws per-row connections, constructed paths, and ribbons, and Interval expresses position ranges. Use them individually or layer them in the same plot.
+A mark determines the geometry used to display data. Plot provides four built-in marks: Point places nodes at positions, Path connects ordered rows into trajectories and closed areas, Link draws per-row connections and constructed paths, and Interval expresses position ranges. Use them individually or layer them in the same plot.
 
 Choose a mark from the relationship you want to show. For monthly revenue, Point can mark each month's value, Path can show the trend, Link can connect paired endpoints or draw reference thresholds, and Interval can compare bar heights measured from zero.
 
 ## Responsibilities at a glance
 
-| Mark           | What it expresses                                                | Common uses                                              |
-| -------------- | ---------------------------------------------------------------- | -------------------------------------------------------- |
-| `PointMark`    | A node at a specified position (1-to-1)                          | Scatter points, bubbles, shapes, text                    |
-| `PathMark`     | An ordered trajectory across multiple rows (N-to-1)              | Lines, multi-series curves, radar outlines, closed areas |
-| `LinkMark`     | An independent per-row connection or constructed route (1-to-1)  | Range connectors, reference lines, mark links, ribbons   |
-| `IntervalMark` | A region defined by intervals on one or more position dimensions | Bars, histograms, heatmaps, radial bars, pies, rings     |
+| Mark           | What it expresses                                                | Common uses                                                |
+| -------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- |
+| `PointMark`    | A node at a specified position (1-to-1)                          | Scatter points, bubbles, shapes, text                      |
+| `PathMark`     | An ordered trajectory across multiple rows (N-to-1)              | Lines, multi-series curves, radar outlines, closed areas   |
+| `LinkMark`     | An independent per-row connection or constructed route (1-to-1)  | Range connectors, reference lines, mark links, step routes |
+| `IntervalMark` | A region defined by intervals on one or more position dimensions | Bars, histograms, heatmaps, radial bars, pies, rings       |
 
-Path aggregates ordered rows into trajectories that can close and fill; Link maps each row independently to a connection or centerline ribbon; Interval derives its geometry from position ranges. Choose based on how the data defines the geometry; the visible distinction between points, lines, and areas alone does not determine the mark.
+Path aggregates ordered rows into trajectories that can close and fill; Link maps each row independently to a connection or constructed route; Interval derives its geometry from position ranges. Choose based on how the data defines the geometry; the visible distinction between points, lines, and areas alone does not determine the mark.
 
 ## Combining marks
 
@@ -48,7 +48,7 @@ Node and path labels both use the Core text block: a string with line breaks or 
     },
     {
       title: 'LinkMark',
-      description: 'Learn per-row endpoint connections, mark target references, constructed steps, and ribbons.',
+      description: 'Learn per-row endpoint connections, mark target references, and step-constructed paths.',
       url: '/viz/plot/mark/link',
     },
     {

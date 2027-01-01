@@ -14,7 +14,7 @@ description: 用 @retikz/vanilla 工厂函数、路径简写、主题继承与 T
 | `scene(input)`             | `SceneOptions \| ReadonlyArray<InputChild>` | `InputScene`      | 接收子图元数组或完整场景选项；类型层禁止传入 `version`（`version?: never`） |
 | `node(options)`            | `NodeOptions`                               | `InputNode`       | 节点配置；省略 `position` 时在 Core 解析为局部原点                          |
 | `coordinate(options)`      | `CoordinateOptions`                         | `InputCoordinate` | 命名坐标锚点                                                                |
-| `path(options)`            | `PathOptions`                               | `InputPath`       | 路径配置；内置描边在 `way` 与 `children` 中二选一，自定义 `kind` 可省略步骤 |
+| `path(options)`            | `PathOptions`                               | `InputPath`       | 路径配置；必须在 `way` 与 `children` 中二选一                               |
 | `scope(options, children)` | `ScopeOptions` + 子数组                     | `InputScope`      | 作用域配置与子图元分开传入，不复制子数组                                    |
 
 ```ts

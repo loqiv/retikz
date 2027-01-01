@@ -90,16 +90,16 @@ describe('Standard-backed code entities', () => {
     ],
     [
       standard.createModuleBlock({
-        name: 'ribbon',
-        exports: [{ name: 'fn', value: 'defineRibbonWidthProfile' }],
+        name: 'arrow',
+        exports: [{ name: 'fn', value: 'defineArrow' }],
       }),
       vanilla.moduleBlock({
-        name: 'ribbon',
-        exports: [{ name: 'fn', value: 'defineRibbonWidthProfile' }],
+        name: 'arrow',
+        exports: [{ name: 'fn', value: 'defineArrow' }],
       }),
-      <ModuleBlock name="ribbon" exports={[{ name: 'fn', value: 'defineRibbonWidthProfile' }]} />,
+      <ModuleBlock name="arrow" exports={[{ name: 'fn', value: 'defineArrow' }]} />,
       purple,
-      'defineRibbonWidthProfile',
+      'defineArrow',
     ],
   ] as const;
   it.each(examples)('direct / Vanilla / React compile the same entity', (source, input, element, color, content) => {
@@ -680,30 +680,30 @@ describe('Standard-backed code entities', () => {
           hiddenSectionTitles={['dependencies']}
           dependencies={['@retikz/core']}
           entries={[{ id: 'entry-main', name: '.', value: '根入口' }]}
-          modules={[{ id: 'mod-ribbon', name: 'ribbon', value: '变宽带状路径' }]}
+          modules={[{ id: 'mod-arrow', name: 'arrow', value: '端点箭头扩展' }]}
           exports={[{ id: 'exp-all', name: 'extensionContribution' }]}
         />
         <ModuleBlock
-          id="mod-ribbon-card"
-          name="ribbon"
+          id="mod-arrow-card"
+          name="arrow"
           position={[340, 0]}
           size={{ x: { kind: 'fixed', value: 260 } }}
           sectionFieldDirections={{ exports: 'column' }}
           imports={[{ id: 'imp-core', name: '@retikz/core' }]}
-          modules={['profiles/', 'caps/']}
-          exports={[{ id: 'exp-profile', name: 'defineRibbonWidthProfile', value: '(def) => Definition' }]}
-          internals={['sampleCenterline']}
+          modules={['definitions/', 'geometry/']}
+          exports={[{ id: 'exp-arrow', name: 'defineArrow', value: '(def) => Definition' }]}
+          internals={['buildArrowHead']}
         />
         <Draw
           way={[
-            { id: 'mod-ribbon', anchor: 'out' },
+            { id: 'mod-arrow', anchor: 'out' },
             { id: 'imp-core', anchor: 'in' },
           ]}
         />
         <Draw
           way={[
             { id: 'pkgExports', anchor: 'right' },
-            { id: 'exp-profile', anchor: 'in' },
+            { id: 'exp-arrow', anchor: 'in' },
           ]}
         />
       </>
@@ -723,9 +723,9 @@ describe('Standard-backed code entities', () => {
       'Imports',
       'Exports',
       'Internals',
-      'defineRibbonWidthProfile',
+      'defineArrow',
       '(def) =&gt; Definition',
-      'sampleCenterline',
+      'buildArrowHead',
     ]) {
       expect(hasSvgText(svg, text)).toBe(true);
     }

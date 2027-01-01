@@ -1,10 +1,12 @@
 import {
+  createCompositeInputBindings,
   DEFAULT_CANONICAL_THEME,
   isLayoutProbeRecoverableError,
   resolveCoreProviderDependencies,
   SceneSchema,
 } from '@retikz/core';
 import type {
+  CompositeInputBinding,
   CoreProviderContribution,
   CoreProviderDefinitions,
   IRScene,
@@ -19,8 +21,9 @@ import {
   extensionMarkDefinitions,
   extensionPatternDefinitions,
   extensionShapeDefinitions,
-  ribbonPathDefinition,
 } from '@retikz/extension';
+import { hasPropertyPathPrefix } from '@retikz/foundation';
+import type { PropertyPath } from '@retikz/foundation';
 import {
   flexLayoutDefinition,
   gridLayoutDefinition,
@@ -28,6 +31,7 @@ import {
   trackLayoutDefinition,
 } from '@retikz/layout';
 import { SceneReconciler } from '@retikz/reconciler';
+import { RetikzStandardError } from '@retikz/standard';
 import { codeEntityProviderContribution, blockProviderContribution } from '@retikz/standard/block';
 import {
   arrayProviderContribution,
@@ -44,6 +48,7 @@ import {
   legendProviderContribution,
   surfaceProviderContribution,
 } from '@retikz/standard/presentation';
+import { ribbonDefinition } from '@retikz/standard/ribbon';
 import {
   arcDefinition,
   circleDefinition,
@@ -287,7 +292,6 @@ const BUILTIN_DRAWING_DEFINITIONS: CoreProviderDefinitions = {
   marks: extensionMarkDefinitions,
   clips: extensionClipDefinitions,
   patterns: extensionPatternDefinitions,
-  paths: [ribbonPathDefinition],
   composites: [
     flexLayoutDefinition,
     gridLayoutDefinition,
@@ -300,6 +304,7 @@ const BUILTIN_DRAWING_DEFINITIONS: CoreProviderDefinitions = {
     rectangleDefinition,
     sectorDefinition,
     starDefinition,
+    ribbonDefinition,
     axesDefinition,
     gridDefinition,
   ],
@@ -328,7 +333,6 @@ const mergeProviderDefinitions = (
     marks: concat(base.marks, extra.marks),
     clips: concat(base.clips, extra.clips),
     patterns: concat(base.patterns, extra.patterns),
-    paths: concat(base.paths, extra.paths),
     composites: concat(base.composites, extra.composites),
   };
 };
@@ -346,6 +350,58 @@ const resolveDrawingDefinitions = (
   });
 };
 
+/** 遍历所有作者槽位。Core 仅接受带 namespace 和 type 的复合组件作为绑定目标 */
+const bindSourcePaths = (ir: IRScene) => {
+  const bindings: Array<CompositeInputBinding> = [];
+  const ancestors = new WeakSet<object>();
+  const path: Array<string | number> = [];
+  const visit = (node: unknown) => {
+    if (node === null || typeof node !== 'object' || ancestors.has(node)) return;
+    ancestors.add(node);
+    if (Array.isArray(node)) {
+      for (const [index, item] of node.entries()) {
+        path.push(index);
+        visit(item);
+        path.pop();
+      }
+    } else if (isRecord(node)) {
+      if (node.namespace === ribbonDefinition.namespace && node.type === ribbonDefinition.type) {
+        const location = [...path];
+        bindings.push({ path: location, input: location });
+      }
+      for (const key of Object.keys(node)) {
+        path.push(key);
+        visit(node[key]);
+        path.pop();
+      }
+    }
+    ancestors.delete(node);
+  };
+  visit(ir);
+  return bindings.length ? createCompositeInputBindings(ir, bindings) : undefined;
+};
+
+const locatedRibbon: typeof ribbonDefinition = {
+  ...ribbonDefinition,
+  prepare: (source, context) => {
+    try {
+      return ribbonDefinition.prepare(source, context);
+    } catch (cause) {
+      const irPath = context.runtimeInput;
+      if (!isPath(irPath) || !(cause instanceof RetikzStandardError)) throw cause;
+      const path = cause.details.fieldPath ?? cause.details.path;
+      if (!isPath(path)) throw cause;
+      // 父布局的试算包装可能只保留祖先 occurrence，领域错误本身需携带完整字段路径
+      throw new RetikzStandardError({
+        code: cause.code,
+        message: cause.message,
+        details: { ...cause.details, fieldPath: [...irPath, ...path] },
+        cause,
+      });
+    }
+  },
+};
+
 /** 每份已校验 IR 独占一个编译会话；快照诊断为唯一告警来源 */
 const compileIR = (
   ir: IRScene,
@@ -353,10 +409,17 @@ const compileIR = (
   options?: Pick<PrepareDiagramOptions, 'definitions' | 'contributions'>,
 ): PreparedDiagram => {
   const activeDefinitions = resolveDrawingDefinitions(options?.definitions, options?.contributions);
+  const compositeInputs = bindSourcePaths(ir);
   const session = new SceneReconciler({
     measureText,
     lowerTex,
     ...activeDefinitions,
+    ...(compositeInputs && {
+      compositeInputs,
+      composites: activeDefinitions.composites?.map(definition =>
+        definition === ribbonDefinition ? locatedRibbon : definition,
+      ),
+    }),
     onWarn: () => {},
   });
   try {
@@ -375,10 +438,13 @@ const compileIR = (
   } catch (error) {
     // Core 用带 providerKey 的试算错误包装已注册定义的输入校验失败；不吞裸 ZodError
     let failure = error;
+    let parentPath: PropertyPath = [];
     while (isLayoutProbeRecoverableError(failure)) {
+      const { irPath, occurrence } = failure.details;
+      if (irPath?.length) parentPath = irPath;
+      else if (!parentPath.length && occurrence?.sourcePath.length) parentPath = occurrence.sourcePath;
       if (failure.cause instanceof ZodError && failure.details.providerKey !== undefined) {
-        const parentPath = failure.details.irPath;
-        if (parentPath !== undefined) {
+        if (irPath !== undefined || parentPath.length) {
           const diagnostics = failure.cause.issues.flatMap(issue => locateIssues(issue, ir, parentPath));
           throw createInputError(diagnostics, error);
         }
@@ -388,9 +454,10 @@ const compileIR = (
     }
     if (isCliInputError(failure)) {
       const diagnostic: CliDiagnostic = { code: failure.code, message: failure.message };
-      const path = failure.details.fieldPath;
-      if (isPath(path)) {
-        diagnostic.path = pointer(path);
+      const rawPath = failure.details.fieldPath ?? failure.details.path;
+      if (isPath(rawPath)) {
+        const fullPath = hasPropertyPathPrefix(rawPath, parentPath) ? rawPath : [...parentPath, ...rawPath];
+        diagnostic.path = pointer(fullPath);
       }
       throw createInputError([diagnostic], error);
     }

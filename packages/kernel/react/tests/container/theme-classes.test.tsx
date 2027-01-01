@@ -281,7 +281,10 @@ describe('Layout 与图元的类名边界', () => {
     const input = convertReactToInputScene(
       <Scope>
         <Node />
-        <Path kind="custom" />
+        <Path>
+          <Step to={[0, 0]} />
+          <Step to={[10, 0]} />
+        </Path>
         <Draw
           way={[
             [0, 0],
@@ -296,7 +299,13 @@ describe('Layout 与图元的类名边界', () => {
         type: 'scope',
         children: [
           { type: 'node' },
-          { type: 'path', kind: 'custom' },
+          {
+            type: 'path',
+            children: [
+              { type: 'step', kind: 'move', to: [0, 0] },
+              { type: 'step', kind: 'line', to: [10, 0] },
+            ],
+          },
           {
             type: 'path',
             children: [

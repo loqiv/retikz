@@ -139,7 +139,7 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 
 | 分组   | 成员              | 类型                                                                                                                                          | 默认值  | 说明                                                                                           |
 | ------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| 主要   | `children`        | `Array<IRNode \| IRPathBase \| IRCoordinate \| IRScope \| IRComposite>`                                                                       | —       | 按声明顺序处理的节点、路径、坐标点、作用域或复合组件                                           |
+| 主要   | `children`        | `Array<IRNode \| IRPath \| IRCoordinate \| IRScope \| IRComposite>`                                                                           | —       | 按声明顺序处理的节点、路径、坐标点、作用域或复合组件                                           |
 |        | `id?`             | `string`                                                                                                                                      | —       | 可选引用 id；非纯绘制时注册到父级命名空间                                                      |
 |        | `key?`            | `string`                                                                                                                                      | —       | 同级子项协调身份，缺省时使用字符串索引                                                         |
 |        | `localNamespace?` | `false \| true`                                                                                                                               | —       | 为 true 时，子节点及嵌套 scope 的 id 只在本作用域内可见；scope 自身 id 仍属于父级              |
@@ -165,7 +165,7 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 ```ts
 export type IRScope = IRScopeProperties & {
   type: 'scope';
-  children: Array<IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite>;
+  children: Array<IRNode | IRPath | IRCoordinate | IRScope | IRComposite>;
 };
 ```
 
@@ -173,7 +173,7 @@ export type IRScope = IRScopeProperties & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={53}>IRScopeDefaults</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={58}>IRScopeDefaults</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -336,7 +336,7 @@ export type IRScopeProperties = ZodInput<typeof ScopePropertiesSchema>;
   description="Scope 固有包络上的锚点、局部原点 origin，或显式局部坐标。"
 />
 
-#### <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={41}>ScopeDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={46}>ScopeDefaultsSchema</ApiSourceLink>
 
 <ZodSchema
   shallow

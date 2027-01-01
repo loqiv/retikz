@@ -1,4 +1,4 @@
-import type { IRCoordinate, IRNode, IRPathBase, ScopePlacementPreparation } from '@retikz/core';
+import type { IRCoordinate, IRNode, IRPath, ScopePlacementPreparation } from '@retikz/core';
 
 import type { CompiledBoundaryGeometry, InputScopeCompilation } from '../../../core/src/compile';
 import {
@@ -18,7 +18,7 @@ export const testCompileNode = (input: IRNode, options: WeaveCompileOptions) =>
 export const testCompileCoordinate = (input: IRCoordinate, options: WeaveCompileOptions) =>
   runWeaveCompilation(options, runtime => compileWeaveCoordinate(input, runtime));
 /** 在真实 Weave 候选工作区中组合路径，供行为测试使用 */
-export const testCompilePath = (input: IRPathBase, options: WeaveCompileOptions) =>
+export const testCompilePath = (input: IRPath, options: WeaveCompileOptions) =>
   runWeaveCompilation(options, runtime => compileWeavePath(input, runtime));
 /** 在真实 Weave 候选工作区中组合Scope 前置阶段，供行为测试使用 */
 export const testPrepareScopeCompilation = (input: InputScopeCompilation, options: WeaveCompileOptions) =>

@@ -139,7 +139,7 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 
 | Group     | Member            | Type                                                                                                                                          | Default | Description                                                                                                                                    |
 | --------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Main      | `children`        | `Array<IRNode \| IRPathBase \| IRCoordinate \| IRScope \| IRComposite>`                                                                       | —       | Nodes, paths, coordinates, scopes, or composites processed in declaration order                                                                |
+| Main      | `children`        | `Array<IRNode \| IRPath \| IRCoordinate \| IRScope \| IRComposite>`                                                                           | —       | Nodes, paths, coordinates, scopes, or composites processed in declaration order                                                                |
 |           | `id?`             | `string`                                                                                                                                      | —       | Optional reference id for targeting the scope as a whole. Always registers in the parent namespace.                                            |
 |           | `key?`            | `string`                                                                                                                                      | —       | Sibling identity for reconciliation, defaulting to the string index.                                                                           |
 |           | `localNamespace?` | `false \| true`                                                                                                                               | —       | When true, child node, coordinate, and nested-scope ids stay local to this scope. The scope id itself still registers in the parent namespace. |
@@ -165,7 +165,7 @@ export type ScopeOptions = Omit<InputScope, 'type' | 'children'>;
 ```ts
 export type IRScope = IRScopeProperties & {
   type: 'scope';
-  children: Array<IRNode | IRPathBase | IRCoordinate | IRScope | IRComposite>;
+  children: Array<IRNode | IRPath | IRCoordinate | IRScope | IRComposite>;
 };
 ```
 
@@ -173,7 +173,7 @@ export type IRScope = IRScopeProperties & {
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={53}>IRScopeDefaults</ApiSourceLink>
+#### <ApiSourceLink label={"IRScopeDefaults"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={58}>IRScopeDefaults</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -285,7 +285,7 @@ Theme is configured globally at the scene root (`IRScene.theme`); `Scope` no lon
 
 <ZodSchema shallow name="ScopeSelfPointSchema" />
 
-#### <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={41}>ScopeDefaultsSchema</ApiSourceLink>
+#### <ApiSourceLink label={"ScopeDefaultsSchema"} path={"packages/kernel/core/src/schemas/scope/defaults.ts"} startLine={46}>ScopeDefaultsSchema</ApiSourceLink>
 
 <ZodSchema shallow name="ScopeDefaultsSchema" />
 

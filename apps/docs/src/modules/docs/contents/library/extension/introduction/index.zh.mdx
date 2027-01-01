@@ -3,7 +3,7 @@ title: 简介
 description: 了解 Extension 提供的可选拓展能力、按需装配方式以及与 Standard 的分工。
 ---
 
-Extension 是 Retikz 的官方可选拓展包，面向已有基础图元提供可直接使用的形状、连接面、路径箭头、路径标记、裁剪区域、流带画法、填充图案与动画效果预设。所有能力统一从 `@retikz/extension` 根入口导入，按当前图的需要单独选择。
+Extension 是 Retikz 的官方可选拓展包，面向已有基础图元提供可直接使用的形状、连接面、路径箭头、路径标记、裁剪区域、填充图案与动画效果预设。所有能力统一从 `@retikz/extension` 根入口导入，按当前图的需要单独选择。
 
 <ComponentPreview
   files={['extension-package-overview', 'extension-package-overview.i18n.ts']}
@@ -18,7 +18,6 @@ Extension 是 Retikz 的官方可选拓展包，面向已有基础图元提供�
 - **箭头**：用菱形、风筝形、方形、直线倒钩、阻断线与三叉端点标记 `Path` 首尾
 - **标记**：用科学符号、居中多边形以及等长刻度、多重折角和断口记号标记 `Path` 沿线
 - **裁剪**：用圆形、椭圆、多边形、结构化路径或组合区域限定 `Scope` 的可见范围
-- **流带**：沿开放中心线或预计算上下边界绘制可变宽度、带端帽与标签的 `Path`
 - **图案**：用棋盘格、砖墙、错位点阵、星形、蜂窝、波浪、折线、三角网与十字丰富填充纹理
 - **动画**：用生长、脉冲、旋转、闪烁和摆动工厂直接生成可播放的动画轨道
 
@@ -26,16 +25,16 @@ Extension 是 Retikz 的官方可选拓展包，面向已有基础图元提供�
 
 Extension 中的能力对应两种直观的使用方式：
 
-| 能力类别                                   | 导出形态                 | 接入方式                                                                                  |
-| ------------------------------------------ | ------------------------ | ----------------------------------------------------------------------------------------- |
-| 形状、连接面、箭头、标记、裁剪、流带、图案 | `Definition`（绘图定义） | 传入当前图的 `Layout.compile`（React）或 `compile`（Vanilla），与图元上的名称字段配套使用 |
-| 动画                                       | 纯函数工厂               | 调用后返回 JSON 动画轨道，直接放入 `Node`、`Path` 或 `Scope` 的 `animations` 数组         |
+| 能力类别                             | 导出形态                 | 接入方式                                                                                  |
+| ------------------------------------ | ------------------------ | ----------------------------------------------------------------------------------------- |
+| 形状、连接面、箭头、标记、裁剪、图案 | `Definition`（绘图定义） | 传入当前图的 `Layout.compile`（React）或 `compile`（Vanilla），与图元上的名称字段配套使用 |
+| 动画                                 | 纯函数工厂               | 调用后返回 JSON 动画轨道，直接放入 `Node`、`Path` 或 `Scope` 的 `animations` 数组         |
 
-绘图定义沿用 Core 公开的扩展协议：导入模块本身只提供定义对象，各张图通过 `compile` 显式声明要启用的定义，互不影响，也与作者自定义编写的 Definition 保持完全一致的装配方式。需要整组官方定义时，可直接导入 `extensionShapeDefinitions`、`extensionBoundaryDefinitions`、`extensionArrowDefinitions`、`extensionMarkDefinitions`、`extensionClipDefinitions` 或 `extensionPatternDefinitions`；流带使用 `ribbonPathDefinition`。
+绘图定义沿用 Core 公开的扩展协议：导入模块本身只提供定义对象，各张图通过 `compile` 显式声明要启用的定义，互不影响，也与作者自定义编写的 Definition 保持完全一致的装配方式。需要整组官方定义时，可直接导入 `extensionShapeDefinitions`、`extensionBoundaryDefinitions`、`extensionArrowDefinitions`、`extensionMarkDefinitions`、`extensionClipDefinitions` 或 `extensionPatternDefinitions`。
 
 ## 与 Standard 的分工
 
-Extension 负责丰富**已有图元的绘制形态**——十字形节点仍然是 `Node`，流带仍然是 `Path`，几何本身保持领域中立，由上层业务决定语义。[Standard](/library/standard) 则负责提供**独立语义的通用绘图组合**（如 Array、Block、Surface、Legend）。需要给已有图元换轮廓、换端点、加裁剪或加动效时选用 Extension；需要声明完整通用组件时选用 Standard。
+Extension 负责丰富**已有图元的绘制形态**——十字形节点仍然是 `Node`，带菱形端点的线仍然是 `Path`，几何本身保持领域中立，由上层业务决定语义。[Standard](/library/standard) 则负责提供**独立语义的通用绘图组合**（如 Array、Block、Surface、Legend）。需要给已有图元换轮廓、换端点、加裁剪或加动效时选用 Extension；需要声明完整通用组件时选用 Standard。
 
 <ComponentAlert
   type="tip"
@@ -53,6 +52,10 @@ Extension 负责丰富**已有图元的绘制形态**——十字形节点仍然
       url: '/library/extension/get-start',
     },
     { title: 'shape · 形状', description: '浏览可选节点轮廓及其参数', url: '/library/extension/shape' },
-    { title: 'ribbon · 流带', description: '绘制变宽流带、自定义端帽与预计算边界', url: '/library/extension/ribbon' },
+    {
+      title: 'pattern · 图案',
+      description: '为填充装配棋盘格、砖墙、蜂窝与波浪等图案',
+      url: '/library/extension/pattern',
+    },
   ]}
 />

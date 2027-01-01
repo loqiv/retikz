@@ -110,7 +110,7 @@ describe('作者场景的主题类', () => {
           [10, 0],
         ],
       }),
-      { type: 'path', kind: 'custom', class: names },
+      { type: 'path', children: [{ type: 'step', kind: 'rectangle', from: [0, 0], to: [10, 10] }], class: names },
       scope({ class: names }, []),
       { namespace: 'test', type: 'node', class: names },
       embed({

@@ -196,13 +196,12 @@ pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.
 | [visual.bench.ts](./providers/visual.bench.ts)     | 六种箭头、四种标记、三种 pattern 与矩形 clip                             |
 | [registry.bench.ts](./providers/registry.bench.ts) | 各类 registry 构建、箭头转 mark、通用表创建和命中查找                    |
 | [theme.bench.ts](./providers/theme.bench.ts)       | light / dark 默认颜色、稀疏覆盖与 palette 复制冻结                       |
-| [path.bench.ts](./providers/path.bench.ts)         | stroke provider 委托、owner output 捕获与空返回分支                      |
 
 默认代表性覆盖，发现热点后再细分。polygon 保留 6 边典型输入和 1024 边 schema 上限；pattern 周期保留 8 / 32 项；各 registry 用 8 个自定义项验证接入，规模增长集中在通用注册表的 8 / 128 项。较大档为探索负载，不代表已验证业务需求。固定形状不通过外部循环制造规模。
 
 anchor、edge、关键点、参数缩放及等价参数组合不再独立采样；polygon 的轮廓生成路径通过 emit 保留观测。所有内置 arrow / mark 各保留一个显式样式输入，theme 保留明暗模式下的默认与稀疏覆盖。正确性边界、注册冲突与缺失名称仍由功能测试负责。此前 263 项报告保留为历史结果，不代表精简后的用例清单。
 
-boundary 的上游 envelope 使用预置值；path 的宿主 emitter 使用固定结果，故这两类分别只反映 fit / gap 与委托开销，不代表几何计算或完整路径编译耗时。短操作可能接近计时及回调开销，结果需谨慎解释。本节仅列 provider 场景；资源、文本、contract 和 resolve 场景使用各自的测量边界。
+boundary 的上游 envelope 使用预置值，测量仅反映 fit / gap 开销。短操作可能接近计时及回调开销，结果需谨慎解释。本节仅列 provider 场景；资源、文本、contract 和 resolve 场景使用各自的测量边界。
 
 复用根目录 `scripts/benchmarks` 的采样与报告工具：常规场景预热 10 次、正式采样 100 次；1024 边 polygon 的 6 个上限参考场景不预热、仅执行 3 次。结果保留并在计时外校验。每个常规场景在采样前配置 P90 警告/错误预算；参考场景仅报告，不以 3 个样本推断稳定分位数。预算评价与用例执行成功分别报告，不启用 CI 耗时阻断。
 
@@ -250,7 +249,7 @@ pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.
 | Shape / Boundary / Arrow / Mark / Clip 单次操作 | 0.01 / 0.04ms   |
 | Pattern 单资源生成、Theme 单次配色              | 0.05 / 0.2ms    |
 | Registry 构建                                   | 0.1 / 0.5ms     |
-| Registry 查找、Path provider 委托               | 0.002 / 0.01ms  |
+| Registry 查找                                   | 0.002 / 0.01ms  |
 | Node 单节点解析                                 | 0.05 / 0.2ms    |
 | Path 16 步骤或点                                | 0.05 / 0.2ms    |
 | Path 1k 步骤或点                                | 1 / 4ms         |
@@ -265,20 +264,19 @@ pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.
 
 ## Path 编译与阶段复用
 
-[path.bench.ts](./compile/path.bench.ts) 与 [path-stroke.bench.ts](./compile/path-stroke.bench.ts) 共59个代表场景，fixture集中在[_path-workloads.ts](./_path-workloads.ts)。每个样本执行一次完整Path操作，不通过外包循环累积多个路径；完整编译按同输入的“不复用/各档prepared”成组对照，不再单列无同组基准的reuse操作
+[path.bench.ts](./compile/path.bench.ts) 与 [path-stages.bench.ts](./compile/path-stages.bench.ts) 共55个代表场景，fixture集中在[_path-workloads.ts](./_path-workloads.ts)。每个样本执行一次完整Path操作，不通过外包循环累积多个路径；完整编译按同输入的“不复用/各档prepared”成组对照，不再单列无同组基准的reuse操作
 
-| 操作             | 输入与规模                                                                           | 场景数 |
-| ---------------- | ------------------------------------------------------------------------------------ | -----: |
-| 普通折线对照     | 同一1024步骤输入：none、targets、geometry、layout、stroke、all                       |      6 |
-| 断线标签对照     | 同一1024步骤/16标签输入：上述六档，加一半/全部标签测量、标签局部内容、布局与部分绘制 |     10 |
-| 组合路径对照     | 同一1024步骤/16标签/16marks/双端箭头输入：上述十档，加marks放置、marks局部内容       |     12 |
-| 其它完整编译     | 保留其它17个16/1024步骤或过点的原有输入，仅none，不扩展无实际产物的prepared组合      |     17 |
-| 真实更新         | 16步骤换色、1024步骤改单标签/移动末端，各完整重算与有效部分复用                      |      6 |
-| 自定义Definition | 8/128叶图元iterable、1024步骤同次两次emitStroke、16步骤派生物化与共享宿主/边界标签   |      4 |
-| 目标绑定         | 16/1024真实引用，两端8×8矩形节点，平移坐标系                                         |      2 |
-| 独立stroke阶段   | 1024步骤组合输入的layout与emit，绑定/布局在计时外准备                                |      2 |
+| 操作         | 输入与规模                                                                           | 场景数 |
+| ------------ | ------------------------------------------------------------------------------------ | -----: |
+| 普通折线对照 | 同一1024步骤输入：none、targets、geometry、layout、local-emit、all                   |      6 |
+| 断线标签对照 | 同一1024步骤/16标签输入：上述六档，加一半/全部标签测量、标签局部内容、布局与部分绘制 |     10 |
+| 组合路径对照 | 同一1024步骤/16标签/16marks/双端箭头输入：上述十档，加marks放置、marks局部内容       |     12 |
+| 其它完整编译 | 保留其它17个16/1024步骤或过点的原有输入，仅none，不扩展无实际产物的prepared组合      |     17 |
+| 真实更新     | 16步骤换色、1024步骤改单标签/移动末端，各完整重算与有效部分复用                      |      6 |
+| 目标绑定     | 16/1024真实引用，两端8×8矩形节点，平移坐标系                                         |      2 |
+| 独立阶段     | 1024步骤组合输入的layout与emit，绑定/布局在计时外准备                                |      2 |
 
-步骤规模包含move；smooth规模只表示起始游标之后的过点数，实际声明只有move与smooth两步。装饰小档1个、大档16个标签或mark，箭头恒为双端；混合形状每12步重置子路径，圆角每8步有两个独立子路径。自定义iterable包含等量rect/text叶图元，一次性迭代器每次新建并由宿主消费、校验和快照
+步骤规模包含move；smooth规模只表示起始游标之后的过点数，实际声明只有move与smooth两步。装饰小档1个、大档16个标签或mark，箭头恒为双端；混合形状每12步重置子路径，圆角每8步有两个独立子路径。
 
 计时包含目标绑定、几何/采样、标签排版、装饰、provider调用、宿主包装和输出快照。完整编译与目标绑定每次新建真实目标解析器，包含该工厂及窄context组装成本，避免单次绑定缓存跨样本命中。Source resolve、注册表/引用布局、确定性fixture、prepared和独立预期在计时外；BoundaryStore与已登记paint资源保持相同暖态背景，登记查询仍计时。独立layout/emit不包含目标解析器创建；emit直接消费准备好的完整布局
 
@@ -286,14 +284,14 @@ pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.
 
 Core只消费调用方确认有效的prepared，不持有跨次缓存或判断失效。完整emit复用保持配套资源已恢复；换色复用layout，改单标签只保留未变标签及geometry/metrics，移动末端只复用标签排版/局部内容，重新计算目标、几何、断口和标签放置。Weave 按本轮依赖选择有效的局部产物；这些 Core 对照不含选择与资源恢复开销，不代表真实更新延迟
 
-同输入所有档位使用相同最终声明、资源暖态和预算。geometry含targets与基础几何/metrics；一半/全部标签测量在geometry之上只提供8/16个测量，不提供旧位置；标签局部内容再提供未放置内容。marks放置/局部内容分别在geometry之上提供16个放置、再加16个局部provider内容。drawing提供完整layout、主体和一半标签/marks的已放置图元，不提供完整stroke或Path输出。验证Core返回的原子产物引用确实来自prepared，并核对最终输出等价、prepared及旧结果不变性；不以空对象命名为复用
+同输入所有档位使用相同最终声明、资源暖态和预算。geometry含targets与基础几何/metrics；一半/全部标签测量在geometry之上只提供8/16个测量，不提供旧位置；标签局部内容再提供未放置内容。marks放置/局部内容分别在geometry之上提供16个放置、再加16个局部provider内容。drawing提供完整layout、主体和一半标签/marks的已放置图元，不提供完整局部绘制或Path输出。验证Core返回的原子产物引用确实来自prepared，并核对最终输出等价、prepared及旧结果不变性；不以空对象命名为复用
 
 完整编译的场景ID按输入、规模、复用方式排列，报告维度为操作→输入与规模→中文复用档，确保同输入各档在默认排序中连续。结果验收报告另列三组输入的mean/P90及相对同次none的变化；对照是本次源码探索结果，不当作稳定优化收益或Weave实际命中效果
 
-每场景10次预热、100个正式样本、110次协议内调用；59场景共6490次协议内调用、5900个正式样本。计时外额外执行65次完整编译准备预期（59个fixture各一次，6个更新场景各加一次最终输入），独立stroke两项另各一次目标绑定与provider解析，不将这些准备调用冒充计时样本。旧40场景报告保留为历史记录，不与改组后的完整fixture直接计算回归比例
+每场景10次预热、100个正式样本、110次协议内调用；55场景共6050次协议内调用、5500个正式样本。计时外额外执行61次完整编译准备预期（55个fixture各一次，6个更新场景各加一次最终输入），独立阶段两项另各一次目标绑定，不将这些准备调用冒充计时样本。旧40场景报告保留为历史记录，不与改组后的完整fixture直接计算回归比例
 
 采样前固定P90警告/错误：普通完整操作0.1/0.5ms，1024步骤或128叶图元复杂操作0.5/2ms；16目标绑定0.05/0.2ms，1024目标绑定0.5/2ms。消费依据、规划频率及限制见[_budgets.ts](./_budgets.ts)，不同复用档采用相同预算，不依复杂度放宽，不启用CI耗时阻断、不自动选择历史基线。沿用Vite源码探索环境，不与原生ESM、浏览器或不同fixture历史报告直接比较
 
 ```bash
-pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.ts benchmarks/compile/path.bench.ts benchmarks/compile/path-stroke.bench.ts --fsModuleCache=false
+pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.ts benchmarks/compile/path.bench.ts benchmarks/compile/path-stages.bench.ts --fsModuleCache=false
 ```

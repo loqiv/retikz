@@ -452,12 +452,6 @@ export const kernelSection: Array<Section> = [
             meta: { pageType: 'guide', audience: 'user' },
           },
           {
-            id: 'custom-path',
-            label: 'kernel.pathCustomPath',
-            difficulty: DocDifficulty.Advanced,
-            meta: extensionGuide('kernel.path-definition'),
-          },
-          {
             id: 'custom-arrow',
             label: 'kernel.pathCustomArrow',
             difficulty: DocDifficulty.Advanced,
