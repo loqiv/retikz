@@ -31,7 +31,7 @@ for (const scale of [16, 1024] as const) {
 
 defineBenchmark(
   {
-    id: 'compile/path/stroke-layout/1024',
+    id: 'compile/path/layout/1024',
     dimensions: ['独立路径布局', '绑定已准备 · 16标签/16标记/双端箭头', '1024步骤'],
   },
   () => {
@@ -56,7 +56,7 @@ defineBenchmark(
 
 defineBenchmark(
   {
-    id: 'compile/path/stroke-emit/1024',
+    id: 'compile/path/emit/1024',
     dimensions: ['独立路径绘制', '布局与资源已准备 · 16标签/16标记/双端箭头', '1024步骤'],
   },
   () => {

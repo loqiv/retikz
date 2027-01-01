@@ -58,7 +58,7 @@ export type PathBenchmarkReuse =
   | 'marks-content'
   | 'layout'
   | 'drawing'
-  | 'stroke'
+  | 'local-emit'
   | 'all';
 
 /** 同输入的各档prepared在报告中相邻展示，不把复用档另列为无基准的操作 */
@@ -73,7 +73,7 @@ export const pathBenchmarkReuseLabels: Record<PathBenchmarkReuse, string> = {
   'marks-content': '几何与标记放置/局部内容',
   layout: '完整路径布局',
   drawing: '完整布局与部分绘制',
-  stroke: '完整布局与全部局部绘制',
+  'local-emit': '完整布局与全部局部绘制',
   all: '完整路径输出',
 };
 
@@ -446,7 +446,7 @@ export const preparePathBenchmarkReuse = (
   const { targetMap, layout, emit } = compiled;
   if (reuse === 'targets') return { targetMap };
   if (reuse === 'all') return compiled;
-  if (reuse === 'stroke') {
+  if (reuse === 'local-emit') {
     const { body, labels, marks, arrows } = emit;
     const localEmit: PreparedPathEmit = { body, labels, marks, arrows };
     return { targetMap, layout, emit: localEmit };
@@ -516,7 +516,7 @@ export const verifyPathBenchmarkReuse = (
     expect(actual.emit).toBe(fixture.expected.emit);
     return;
   }
-  if (reuse === 'stroke') {
+  if (reuse === 'local-emit') {
     expect(prepared?.emit?.overall).toBeUndefined();
     expect(actual.layout).toBe(fixture.expected.layout);
     expect(actual.emit.body).toBe(fixture.expected.emit.body);

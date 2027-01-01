@@ -264,17 +264,17 @@ pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.
 
 ## Path 编译与阶段复用
 
-[path.bench.ts](./compile/path.bench.ts) 与 [path-stroke.bench.ts](./compile/path-stroke.bench.ts) 共55个代表场景，fixture集中在[_path-workloads.ts](./_path-workloads.ts)。每个样本执行一次完整Path操作，不通过外包循环累积多个路径；完整编译按同输入的“不复用/各档prepared”成组对照，不再单列无同组基准的reuse操作
+[path.bench.ts](./compile/path.bench.ts) 与 [path-stages.bench.ts](./compile/path-stages.bench.ts) 共55个代表场景，fixture集中在[_path-workloads.ts](./_path-workloads.ts)。每个样本执行一次完整Path操作，不通过外包循环累积多个路径；完整编译按同输入的“不复用/各档prepared”成组对照，不再单列无同组基准的reuse操作
 
-| 操作           | 输入与规模                                                                           | 场景数 |
-| -------------- | ------------------------------------------------------------------------------------ | -----: |
-| 普通折线对照   | 同一1024步骤输入：none、targets、geometry、layout、stroke、all                       |      6 |
-| 断线标签对照   | 同一1024步骤/16标签输入：上述六档，加一半/全部标签测量、标签局部内容、布局与部分绘制 |     10 |
-| 组合路径对照   | 同一1024步骤/16标签/16marks/双端箭头输入：上述十档，加marks放置、marks局部内容       |     12 |
-| 其它完整编译   | 保留其它17个16/1024步骤或过点的原有输入，仅none，不扩展无实际产物的prepared组合      |     17 |
-| 真实更新       | 16步骤换色、1024步骤改单标签/移动末端，各完整重算与有效部分复用                      |      6 |
-| 目标绑定       | 16/1024真实引用，两端8×8矩形节点，平移坐标系                                         |      2 |
-| 独立stroke阶段 | 1024步骤组合输入的layout与emit，绑定/布局在计时外准备                                |      2 |
+| 操作         | 输入与规模                                                                           | 场景数 |
+| ------------ | ------------------------------------------------------------------------------------ | -----: |
+| 普通折线对照 | 同一1024步骤输入：none、targets、geometry、layout、local-emit、all                   |      6 |
+| 断线标签对照 | 同一1024步骤/16标签输入：上述六档，加一半/全部标签测量、标签局部内容、布局与部分绘制 |     10 |
+| 组合路径对照 | 同一1024步骤/16标签/16marks/双端箭头输入：上述十档，加marks放置、marks局部内容       |     12 |
+| 其它完整编译 | 保留其它17个16/1024步骤或过点的原有输入，仅none，不扩展无实际产物的prepared组合      |     17 |
+| 真实更新     | 16步骤换色、1024步骤改单标签/移动末端，各完整重算与有效部分复用                      |      6 |
+| 目标绑定     | 16/1024真实引用，两端8×8矩形节点，平移坐标系                                         |      2 |
+| 独立阶段     | 1024步骤组合输入的layout与emit，绑定/布局在计时外准备                                |      2 |
 
 步骤规模包含move；smooth规模只表示起始游标之后的过点数，实际声明只有move与smooth两步。装饰小档1个、大档16个标签或mark，箭头恒为双端；混合形状每12步重置子路径，圆角每8步有两个独立子路径。
 
@@ -284,14 +284,14 @@ pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.
 
 Core只消费调用方确认有效的prepared，不持有跨次缓存或判断失效。完整emit复用保持配套资源已恢复；换色复用layout，改单标签只保留未变标签及geometry/metrics，移动末端只复用标签排版/局部内容，重新计算目标、几何、断口和标签放置。Weave 按本轮依赖选择有效的局部产物；这些 Core 对照不含选择与资源恢复开销，不代表真实更新延迟
 
-同输入所有档位使用相同最终声明、资源暖态和预算。geometry含targets与基础几何/metrics；一半/全部标签测量在geometry之上只提供8/16个测量，不提供旧位置；标签局部内容再提供未放置内容。marks放置/局部内容分别在geometry之上提供16个放置、再加16个局部provider内容。drawing提供完整layout、主体和一半标签/marks的已放置图元，不提供完整stroke或Path输出。验证Core返回的原子产物引用确实来自prepared，并核对最终输出等价、prepared及旧结果不变性；不以空对象命名为复用
+同输入所有档位使用相同最终声明、资源暖态和预算。geometry含targets与基础几何/metrics；一半/全部标签测量在geometry之上只提供8/16个测量，不提供旧位置；标签局部内容再提供未放置内容。marks放置/局部内容分别在geometry之上提供16个放置、再加16个局部provider内容。drawing提供完整layout、主体和一半标签/marks的已放置图元，不提供完整局部绘制或Path输出。验证Core返回的原子产物引用确实来自prepared，并核对最终输出等价、prepared及旧结果不变性；不以空对象命名为复用
 
 完整编译的场景ID按输入、规模、复用方式排列，报告维度为操作→输入与规模→中文复用档，确保同输入各档在默认排序中连续。结果验收报告另列三组输入的mean/P90及相对同次none的变化；对照是本次源码探索结果，不当作稳定优化收益或Weave实际命中效果
 
-每场景10次预热、100个正式样本、110次协议内调用；55场景共6050次协议内调用、5500个正式样本。计时外额外执行61次完整编译准备预期（55个fixture各一次，6个更新场景各加一次最终输入），独立stroke两项另各一次目标绑定，不将这些准备调用冒充计时样本。旧40场景报告保留为历史记录，不与改组后的完整fixture直接计算回归比例
+每场景10次预热、100个正式样本、110次协议内调用；55场景共6050次协议内调用、5500个正式样本。计时外额外执行61次完整编译准备预期（55个fixture各一次，6个更新场景各加一次最终输入），独立阶段两项另各一次目标绑定，不将这些准备调用冒充计时样本。旧40场景报告保留为历史记录，不与改组后的完整fixture直接计算回归比例
 
 采样前固定P90警告/错误：普通完整操作0.1/0.5ms，1024步骤或128叶图元复杂操作0.5/2ms；16目标绑定0.05/0.2ms，1024目标绑定0.5/2ms。消费依据、规划频率及限制见[_budgets.ts](./_budgets.ts)，不同复用档采用相同预算，不依复杂度放宽，不启用CI耗时阻断、不自动选择历史基线。沿用Vite源码探索环境，不与原生ESM、浏览器或不同fixture历史报告直接比较
 
 ```bash
-pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.ts benchmarks/compile/path.bench.ts benchmarks/compile/path-stroke.bench.ts --fsModuleCache=false
+pnpm --filter @retikz/core exec vitest bench --run --config vitest.bench.config.ts benchmarks/compile/path.bench.ts benchmarks/compile/path-stages.bench.ts --fsModuleCache=false
 ```

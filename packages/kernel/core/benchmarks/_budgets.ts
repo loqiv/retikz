@@ -40,13 +40,13 @@ export const resolveCoreBudget = (scenario: BenchmarkScenario): BenchmarkBudget 
         ? [16, 1024].includes(count)
         : count === 1024 &&
           ((['absolute', 'interrupt-labels', 'combined'].includes(complete[1]) &&
-            ['targets', 'geometry', 'layout', 'stroke', 'all'].includes(reuseMode)) ||
+            ['targets', 'geometry', 'layout', 'local-emit', 'all'].includes(reuseMode)) ||
             (['interrupt-labels', 'combined'].includes(complete[1]) &&
               ['labels-half', 'labels-all', 'label-content', 'drawing'].includes(reuseMode)) ||
             (complete[1] === 'combined' && ['marks-placement', 'marks-content'].includes(reuseMode))));
     const update = /^update-(color|label|endpoint)-(none|partial)$/.test(variant);
     const binding = variant === 'bind-targets';
-    const stage = variant === 'stroke-layout' || variant === 'stroke-emit';
+    const stage = variant === 'layout' || variant === 'emit';
     const valid =
       complete !== null
         ? completeValid

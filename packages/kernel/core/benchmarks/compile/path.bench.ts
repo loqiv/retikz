@@ -13,7 +13,7 @@ import {
 } from '../_path-workloads';
 import type { PathBenchmarkKind, PathBenchmarkReuse } from '../_path-workloads';
 
-const reuseModes: Array<PathBenchmarkReuse> = ['none', 'targets', 'geometry', 'layout', 'stroke', 'all'];
+const reuseModes: Array<PathBenchmarkReuse> = ['none', 'targets', 'geometry', 'layout', 'local-emit', 'all'];
 const labelReuseModes: Array<PathBenchmarkReuse> = [
   'none',
   'targets',
@@ -23,7 +23,7 @@ const labelReuseModes: Array<PathBenchmarkReuse> = [
   'label-content',
   'layout',
   'drawing',
-  'stroke',
+  'local-emit',
   'all',
 ];
 const completeInputs: Array<{ kind: PathBenchmarkKind; scale: number; modes: Array<PathBenchmarkReuse> }> = [

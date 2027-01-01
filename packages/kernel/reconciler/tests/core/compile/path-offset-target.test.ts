@@ -243,7 +243,7 @@ describe('OffsetPosition: step.to 编译解析', () => {
       };
       const scene = compileTestResult(ir).scene;
 
-      // 未定义 id 让 evaluatePosition 返回 null，compileStrokePath 返回 null
+      // 未定义 id 让 evaluatePosition 返回 null，compilePath 返回空输出
       const pathPrim = scene.primitives.find(p => p.type === 'path');
 
       expect(pathPrim).toBeUndefined();
