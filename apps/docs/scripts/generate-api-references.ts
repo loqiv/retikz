@@ -24,7 +24,6 @@ import { writePlotLinkApiReferenceMdx } from './api-reference/plot-link';
 import { writePlotPathApiReferenceMdx } from './api-reference/plot-path';
 import { writePlotPointApiReferenceMdx } from './api-reference/plot-point';
 import { writePlotSpatialApiReferenceMdx } from './api-reference/plot-spatial';
-import { writeRibbonApiReferenceMdx } from './api-reference/ribbon';
 import { writeScopeApiReferenceMdx } from './api-reference/scope';
 import { writeStandardCollectionApiReferences } from './api-reference/standard-collections';
 import { writeStandardPresentationApiReferences } from './api-reference/standard-presentation';
@@ -83,9 +82,6 @@ await writeScopeApiReferenceMdx(
 );
 
 await writeLayoutComponentApiReferences(path.resolve(docsRoot, 'src/modules/docs/contents/library/layout'));
-await writeRibbonApiReferenceMdx(
-  path.resolve(docsRoot, 'src/modules/docs/contents/library/extension/ribbon/reference/_includes'),
-);
 await writeFlowApiReferenceMdx(
   path.resolve(docsRoot, 'src/modules/docs/contents/diagram/link/flow/reference/_includes'),
 );

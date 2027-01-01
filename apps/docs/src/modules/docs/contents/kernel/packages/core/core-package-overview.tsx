@@ -89,7 +89,7 @@ const CorePackageOverview: FC<CorePackageOverviewProps> = props => {
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ exports: 'column' }}
                 exports={[
-                  { name: 'Definitions', value: 'defineShape, defineArrow, definePath, ...' },
+                  { name: 'Definitions', value: 'defineShape, defineArrow, defineMark, ...' },
                   { name: 'Composites', value: 'defineComposite, resolveCoreProviderDependencies' },
                 ]}
               />

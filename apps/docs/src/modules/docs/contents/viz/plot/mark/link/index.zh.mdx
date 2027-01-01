@@ -1,9 +1,9 @@
 ---
 title: link · 链接图元
-description: 用 LinkMark 按每行数据绘制独立连接、图元目标连线、显式步骤构造路径和中心线流带。
+description: 用 LinkMark 按每行数据绘制独立连接、图元目标连线与显式步骤构造路径。
 ---
 
-`LinkMark` 把每一行数据独立映射为一条连接（1-to-1）。可以用 `encodings.from` / `encodings.to` 指定成对端点，也可以用 `encodings.steps`（或 `way` / `PlotLinkStep`）显式构造多段路线，或设置 `properties.kind="ribbon"` 绘制中心线流带。
+`LinkMark` 把每一行数据独立映射为一条连接（1-to-1）。可以用 `encodings.from` / `encodings.to` 指定成对端点，也可以用 `encodings.steps`（或 `way` / `PlotLinkStep`）显式构造多段路线。
 
 需要按顺序把多行顶点连成折线、曲线或闭合面积时，使用 [PathMark](/viz/plot/mark/path)。字段绑定见[通道绑定](/viz/plot/channel/binding)，安装和宿主接入见[快速开始](/viz/plot/get-start)。
 
@@ -103,27 +103,14 @@ Plot
 
 步骤中的数据位置参与 domain 推导，图元身份与固定绘图坐标不参与。显式步骤不使用 `projection` 或 `projectionOptions`；闭合由 `cycle` 等步骤表达。某个数据位置无效时会报错，不会删掉该步骤后继续连接。
 
-### 流带链接
-
-`LinkMark` 支持 `stroke`（默认）和 `ribbon` 两种形态。下面以扩展包的[流带](/library/extension/ribbon)为例，实现一个最小桑基图。将 `properties.kind` 设为 `ribbon`，同一条中心线就能绘制成带状连接；带宽通过 `encodings.ribbon.width` 绑定字段，固定规则写在 `properties.ribbon.width`。
-
-两个 `LinkMark` 共享一个 Plot 和一份端点数据，分别按节点 ID、流带 ID 去重，绘制矩形节点和流带。数据已分配节点位置和连接槽位；改变曲率调整中心线，缩小带宽倍率可观察每条流带占据的范围。
-
-<ComponentPreview mode="showcase" files={['path-ribbon', 'path-ribbon.data.ts']} size="lg" />
-
-桑基布局与绘制分开处理。宽度字段未绑定比例尺时使用绘图单位，不参与位置定义域；宽度不等同于描边线宽。
-
 ## 错误与限制
 
 - 完整 `from` / `to` 端点中的字段值缺失或映射为非有限值时，跳过该行链接，不补零；独立 Point 图元仍可显示有效端点。两个端点都会解析，缺失数据不会掩盖非法常量、缺少字段声明或无效目标引用；坐标投影错误仍会报错。
 - `properties.projectionOptions` 由当前坐标系定义校验与消费（如 `polar2D` 接受 `interpolation`，见 [Polar2DSegmentProjectionOptionsSchema](/viz/plot/coordinate/reference#irplotpolar2dsegmentprojectionoptions--polar2dsegmentprojectionoptionsschema)）；在不支持的坐标系、`projection: 'screen'` 或 `steps` 模式下显式设置会报错。
 - `LinkMark` 不支持多行轨迹属性（`position`、`series`、`order`、`baseline`、`curve`、`closed`、`connectNulls`），这些能力属于 [PathMark](/viz/plot/mark/path)。
-- Ribbon 形态不接受 `cornerRadius`、`arrow`、`marks`；整条流带标签仍写 `properties.label` / `encodings.label`，可用 `placement="inside"` 放入带内。
 - `resolveLabel` 是运行时回调，必须同时提供图元 `id`，不会存入 Source IR。
 
 ## API 参考
-
-`properties.ribbon.width` 支持固定、首尾渐变、多控制点及注册 profile 规则。`encodings.ribbon.width` / `endWidth` 绑定字段，可使用显式数值比例尺。对齐、端帽与采样写在 `properties.ribbon` 中。
 
 标签内容可简写为 `encodings.label: 'name'`，固定文字写 `properties.label: '重点'`。对象形式支持 `font.size`、`font.weight`、`textColor` 等字段编码，多标签数组按索引配对；未编码的字体叶子继续继承。详见[标签编码](/viz/plot/channel/reference#labelencodingschema)。
 

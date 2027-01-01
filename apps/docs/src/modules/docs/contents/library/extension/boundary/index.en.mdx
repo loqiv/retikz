@@ -187,7 +187,7 @@ Configure `count` for evenly spaced slots per side, `sides` to restrict active e
 
 ## Additional notes
 
-- **Strict parameter validation**: All boundary parameter schemas are strict objects and reject unknown keys with `RetikzExtensionError` (`EXTENSION_AUTHORING_INVALID`).
+- **Strict parameter validation**: All boundary parameter schemas are strict objects and reject unknown keys; invalid parameters are rejected at compile time by `@retikz/core`'s `paramsSchema` validation, throwing `RetikzCoreError` (`CORE_COMPILE_LAYOUT_PROBE_RECOVERABLE`, with the original `ZodError` as `cause`) and reporting the IR field path.
 - **Degenerate geometry rejection**: When negative `gap` or margins shrink the effective box width or height to `<= 0`, compilation throws `RetikzExtensionError` (`EXTENSION_GEOMETRY_INVALID`) instead of clamping silently.
 
 ## Related props

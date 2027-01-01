@@ -7,12 +7,12 @@ description: 用 Draw 快速连线，用 Path 与 Step 控制路径，共享箭�
 
 ## 职责一览
 
-| 成员             | 职责                                     | 何时阅读                 |
-| ---------------- | ---------------------------------------- | ------------------------ |
-| Draw 与 way      | 用紧凑写法描述走向                       | 从日常连线开始           |
-| Path 与 Step     | 组合子路径与逐段动作                     | 多次移动、闭合或精确控制 |
-| 箭头、标记与标签 | 表达方向、沿路径状态标记与关系名称       | 给路径补充语义与装饰     |
-| 三类自定义能力   | 扩展整条路径输出、端点箭头轮廓或沿线标记 | 内置能力无法表达目标结果 |
+| 成员             | 职责                               | 何时阅读                 |
+| ---------------- | ---------------------------------- | ------------------------ |
+| Draw 与 way      | 用紧凑写法描述走向                 | 从日常连线开始           |
+| Path 与 Step     | 组合子路径与逐段动作               | 多次移动、闭合或精确控制 |
+| 箭头、标记与标签 | 表达方向、沿路径状态标记与关系名称 | 给路径补充语义与装饰     |
+| 两类自定义能力   | 扩展端点箭头轮廓或沿线标记         | 内置能力无法表达目标结果 |
 
 ## 整体认识
 
@@ -26,9 +26,9 @@ Draw 的 `way` 是便捷输入，不是另一种持久化图元。需要保存�
 
 先读[使用指南](/kernel/components/path/usage)，再按任务阅读路径写法、路径组合、箭头、标记或标签。`way` 负责简洁表达走向，`Step` 负责显式指定动作；完整字段与校验约束见 [API 参考](/kernel/components/path/reference)。
 
-节点形状和定位由 [Node](/kernel/components/node) 负责；一组图元的局部变换与裁剪见 [Scope](/kernel/components/scope)。常见几何轮廓（圆、矩形、多边形等）的独立路径快捷组件见 [Standard 形状](/library/standard/shape/circle-ellipse)，可变宽带状关系使用 [Extension Ribbon](/library/extension/ribbon)。
+节点形状和定位由 [Node](/kernel/components/node) 负责；一组图元的局部变换与裁剪见 [Scope](/kernel/components/scope)。常见几何轮廓（圆、矩形、多边形等）的独立路径快捷组件见 [Standard 形状](/library/standard/shape/circle-ellipse)。
 
-仅调整颜色、粗细或已有箭头不需要自定义。改变整条路径的输出用[自定义路径](/kernel/components/path/custom-path)，新增端点轮廓用[自定义箭头](/kernel/components/path/custom-arrow)，定义沿线局部图元用[自定义标记](/kernel/components/path/custom-mark)。扩展教程分别说明定义、注入和引用，内部处理集中在[实现原理](/kernel/components/path/mechanism)。
+仅调整颜色、粗细或已有箭头不需要自定义。新增端点轮廓用[自定义箭头](/kernel/components/path/custom-arrow)，定义沿线局部图元用[自定义标记](/kernel/components/path/custom-mark)。扩展教程分别说明定义、注入和引用，内部处理集中在[实现原理](/kernel/components/path/mechanism)。
 
 ## 章节内容
 
@@ -44,7 +44,6 @@ Draw 的 `way` 是便捷输入，不是另一种持久化图元。需要保存�
     { title: 'arrow · 箭头', description: '方向、形状与端点重叠', url: '/kernel/components/path/arrow' },
     { title: 'mark · 标记', description: '在路径任意位置放置状态或重点标记', url: '/kernel/components/path/mark' },
     { title: 'label · 标签', description: '范围、位置、朝向与描边断口', url: '/kernel/components/path/label' },
-    { title: '自定义路径', description: '定义整条路径的输出', url: '/kernel/components/path/custom-path' },
     { title: '自定义箭头', description: '定义新的端点轮廓', url: '/kernel/components/path/custom-arrow' },
     { title: '自定义标记', description: '定义沿线局部图元与参数', url: '/kernel/components/path/custom-mark' },
     { title: '实现原理', description: '解释输入、几何与输出之间的关系', url: '/kernel/components/path/mechanism' },

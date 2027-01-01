@@ -9,7 +9,7 @@ import { providerClosureI18n } from './provider-closure.i18n';
 /** Provider 索引与拓扑物化快照的语言 */
 export type ProviderClosureProps = { lang?: Lang };
 
-/** 用 Map 与 Array 展示 linkPair 传递依赖、Ribbon 参数聚合与未达项跳过 */
+/** 用 Map 与 Array 展示 linkPair 传递依赖、Composite 参数聚合与未达项跳过 */
 const ProviderClosure: FC<ProviderClosureProps> = props => {
   const { lang = 'zh' } = props;
   const t = providerClosureI18n[lang];
@@ -33,8 +33,8 @@ const ProviderClosure: FC<ProviderClosureProps> = props => {
             value: { id: 'p-arrow', content: 'deps: [], params: []', style: { fill: 'darkorange' } },
           },
           {
-            key: { content: 'path:ribbon' },
-            value: { id: 'p-ribbon', content: 'deps: [], params: [p1, p2]', style: { fill: 'dodgerblue' } },
+            key: { content: 'composite:example/plot' },
+            value: { id: 'p-plot', content: 'deps: [], params: [p1, p2]', style: { fill: 'dodgerblue' } },
           },
           {
             key: { content: 'clip:unused' },
@@ -56,7 +56,7 @@ const ProviderClosure: FC<ProviderClosureProps> = props => {
           { id: 'ord-1', content: '1. example/badge', style: { fill: 'darkorange' } },
           { id: 'ord-2', content: '2. arrow:diamond', style: { fill: 'darkorange' } },
           { id: 'ord-3', content: '3. example/linkPair', style: { fill: 'dodgerblue' } },
-          { id: 'ord-4', content: '4. ribbon(p1, p2)', style: { fill: 'dodgerblue' } },
+          { id: 'ord-4', content: '4. plot(p1, p2)', style: { fill: 'dodgerblue' } },
         ]}
       />
       <Draw

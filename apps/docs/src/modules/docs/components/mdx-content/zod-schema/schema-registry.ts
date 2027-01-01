@@ -103,7 +103,6 @@ import {
   ScatterChartPropertiesSchema,
   ScatterChartMarkSchema,
 } from '@retikz/chart/point';
-import { BoundaryLabelSchema } from '@retikz/core';
 import * as IR from '@retikz/core';
 import * as DataIR from '@retikz/data';
 import {
@@ -118,25 +117,6 @@ import {
   PolygonClipSchema,
   hexagonShapeDefinition,
   parallelogramShapeDefinition,
-  FixedRibbonWidthSchema,
-  TaperRibbonWidthSchema,
-  RibbonWidthSchema,
-  RibbonWidthStopSchema,
-  RibbonWidthProfileNameSchema,
-  CenterlineRibbonPathOptionsSchema,
-  RibbonLabelSchema,
-  BoundaryRibbonPathOptionsSchema,
-  RibbonAdaptiveSamplingSchema,
-  RibbonArcCapSchema,
-  RibbonCapSchema,
-  RibbonEndpointSchema,
-  RibbonDirectionSchema,
-  RibbonFixedSamplingSchema,
-  RibbonSamplingSchema,
-  RibbonPathOptionsSchema,
-  RibbonPathSchema,
-  ProfileRibbonWidthSchema,
-  StopsRibbonWidthSchema,
   sectorShapeDefinition,
   starShapeDefinition,
   trapezoidShapeDefinition,
@@ -911,112 +891,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'PathDecoration',
   },
 
-  PathBaseSchema: { schema: IR.PathBaseSchema, label: 'PathBase' },
-  StrokePathSchema: { schema: IR.StrokePathSchema, label: 'StrokePath' },
-  CustomPathSchema: { schema: IR.CustomPathSchema, label: 'CustomPath' },
   PathSchema: { schema: IR.PathSchema, label: 'Path', url: '/kernel/components/path/reference#pathschema' },
   DrawableInstanceSchema: {
     schema: IR.DrawableInstanceSchema,
     label: 'DrawableInstance',
-  },
-  RibbonPathSchema: {
-    schema: RibbonPathSchema,
-    label: 'RibbonPath',
-    url: '/library/extension/ribbon/reference#ribbonpathschema',
-  },
-  FixedRibbonWidthSchema: {
-    schema: FixedRibbonWidthSchema,
-    label: 'FixedRibbonWidth',
-    url: '/library/extension/ribbon/reference#fixedribbonwidthschema',
-  },
-  TaperRibbonWidthSchema: {
-    schema: TaperRibbonWidthSchema,
-    label: 'TaperRibbonWidth',
-    url: '/library/extension/ribbon/reference#taperribbonwidthschema',
-  },
-  RibbonWidthSchema: {
-    schema: RibbonWidthSchema,
-    label: 'RibbonWidth',
-    url: '/library/extension/ribbon/reference#ribbonwidthschema',
-  },
-  CenterlineRibbonPathOptionsSchema: {
-    schema: CenterlineRibbonPathOptionsSchema,
-    label: 'CenterlineRibbonPathOptions',
-    url: '/library/extension/ribbon/reference#centerlineribbonpathoptionsschema',
-  },
-  RibbonLabelSchema: {
-    schema: RibbonLabelSchema,
-    label: 'RibbonLabel',
-    url: '/library/extension/ribbon/reference#ribbonlabelschema',
-  },
-  BoundaryRibbonPathOptionsSchema: {
-    schema: BoundaryRibbonPathOptionsSchema,
-    label: 'BoundaryRibbonPathOptions',
-    url: '/library/extension/ribbon/reference#boundaryribbonpathoptionsschema',
-  },
-  RibbonPathOptionsSchema: {
-    schema: RibbonPathOptionsSchema,
-    label: 'RibbonPathOptions',
-    url: '/library/extension/ribbon/reference#ribbonpathoptionsschema',
-  },
-  BoundaryLabelSchema: {
-    schema: BoundaryLabelSchema,
-    label: 'BoundaryLabel',
-    url: '/kernel/components/node/reference#boundarylabelschema',
-  },
-  RibbonDirectionSchema: {
-    schema: RibbonDirectionSchema,
-    label: 'RibbonDirection',
-  },
-  RibbonEndpointSchema: {
-    schema: RibbonEndpointSchema,
-    label: 'RibbonEndpoint',
-    url: '/library/extension/ribbon/reference#ribbonendpointschema',
-  },
-  StopsRibbonWidthSchema: {
-    schema: StopsRibbonWidthSchema,
-    label: 'StopsRibbonWidth',
-    url: '/library/extension/ribbon/reference#stopsribbonwidthschema',
-  },
-  ProfileRibbonWidthSchema: {
-    schema: ProfileRibbonWidthSchema,
-    label: 'ProfileRibbonWidth',
-    url: '/library/extension/ribbon/reference#profileribbonwidthschema',
-  },
-  RibbonArcCapSchema: {
-    schema: RibbonArcCapSchema,
-    label: 'RibbonArcCap',
-    url: '/library/extension/ribbon/reference#ribbonarccapschema',
-  },
-  RibbonCapSchema: {
-    schema: RibbonCapSchema,
-    label: 'RibbonCap',
-    url: '/library/extension/ribbon/reference#ribboncapschema',
-  },
-  RibbonWidthStopSchema: {
-    schema: RibbonWidthStopSchema,
-    label: 'RibbonWidthStop',
-    url: '/library/extension/ribbon/reference#ribbonwidthstopschema',
-  },
-  RibbonWidthProfileNameSchema: {
-    schema: RibbonWidthProfileNameSchema,
-    label: 'RibbonWidthProfileName',
-    url: '/library/extension/ribbon/reference#ribbonwidthprofilenameschema',
-  },
-  RibbonSamplingSchema: {
-    schema: RibbonSamplingSchema,
-    label: 'RibbonSampling',
-    url: '/library/extension/ribbon/reference#ribbonsamplingschema',
-  },
-  RibbonFixedSamplingSchema: {
-    schema: RibbonFixedSamplingSchema,
-    label: 'RibbonFixedSampling',
-    url: '/library/extension/ribbon/reference#ribbonfixedsamplingschema',
-  },
-  RibbonAdaptiveSamplingSchema: {
-    schema: RibbonAdaptiveSamplingSchema,
-    label: 'RibbonAdaptiveSampling',
-    url: '/library/extension/ribbon/reference#ribbonadaptivesamplingschema',
   },
   CrossShapeParamsSchema: {
     schema: crossShapeDefinition.paramsSchema,
@@ -2431,15 +2309,10 @@ export const SCHEMA_REGISTRY: Record<string, SchemaRegistryEntry> = {
     label: 'LinkMark',
     url: '/viz/plot/mark/link#irplotlinkmark--linkmarkschema',
   },
-  StrokeLinkPropertiesSchema: {
-    schema: IRPlot.StrokeLinkPropertiesSchema,
-    label: 'StrokeLinkProperties',
-    url: '/viz/plot/mark/link#strokelinkpropertiesschema',
-  },
-  RibbonLinkPropertiesSchema: {
-    schema: IRPlot.RibbonLinkPropertiesSchema,
-    label: 'RibbonLinkProperties',
-    url: '/viz/plot/mark/link#ribbonlinkpropertiesschema',
+  LinkPropertiesSchema: {
+    schema: IRPlot.LinkPropertiesSchema,
+    label: 'LinkProperties',
+    url: '/viz/plot/mark/link#linkpropertiesschema',
   },
   PlotLinkStepSchema: {
     schema: IRPlot.PlotLinkStepSchema,

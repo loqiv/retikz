@@ -478,14 +478,14 @@ describe('irToVanillaCode 回退', () => {
           type: 'packageBlock',
           id: 'pkg-ext',
           name: '@retikz/extension',
-          modules: [{ id: 'mod-ribbon', name: 'ribbon', value: '变宽流带' }],
+          modules: [{ id: 'mod-pattern', name: 'pattern', value: '填充纹理' }],
         },
         {
           namespace: 'standard',
           type: 'moduleBlock',
-          id: 'mod-ribbon-card',
-          name: 'ribbon',
-          exports: [{ name: 'Definition', value: 'ribbonPathDefinition' }],
+          id: 'mod-pattern-card',
+          name: 'pattern',
+          exports: [{ name: 'Definitions', value: 'extensionPatternDefinitions' }],
         },
       ]),
     );

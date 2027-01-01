@@ -16,7 +16,7 @@ description: 使用 @retikz/react 的 Kernel 标记组件、Draw 简写、水合
 | Node       | `<Node>`       | `NodeProps`                  | 节点图元；支持 `text` 属性或 JSX 子节点，混排 `<Text>` 与 `<NodeLabel>`                             |
 |            | `<Text>`       | `TextProps`                  | `<Node>` 内单行文本覆盖，可局部指定 `fill`、`opacity`、`font`                                       |
 |            | `<NodeLabel>`  | `NodeLabelProps`             | 附着于 `<Node>` 的声明式标签，正文通过 `children` 传入                                              |
-| Path       | `<Path>`       | `PathProps`                  | 显式步骤路径，组合 `<Step>` 与 `<PathLabel>`；自定义 `kind` 可省略步骤                              |
+| Path       | `<Path>`       | `PathProps`                  | 显式步骤路径，组合 `<Step>` 与 `<PathLabel>`，至少包含一个 `<Step>`                                 |
 |            | `<Step>`       | `StepProps`（13 种步骤联合） | 路径步骤；支持 `<StepLabel>` 子元素，省略 `kind` 时首步为 `move`、后续为 `line`                     |
 |            | `<PathLabel>`  | `PathLabelProps`             | 附着于整条 `<Path>` 或 `<Draw>` 的标签                                                              |
 |            | `<StepLabel>`  | `StepLabelProps`             | 附着于单个 `<Step>` 的路径段标签，子内容必须是 `string`                                             |
@@ -53,7 +53,7 @@ export const RichNode = () => (
 
 - **`<Step>` 默认 `kind`**：在 `<Path>` 中，第 1 个 `<Step>` 省略 `kind` 时收集为 `move`（此时只移动游标，不读取边标签），第 2 个及之后省略 `kind` 时收集为 `line`。
 - **`<StepLabel>` 优先级**：如果 `<Step>` 同时写了 `label` prop 与 `<StepLabel>` 子元素，**显式 `label` prop 优先**；同一个 `<Step>` 内放多个 `<StepLabel>` 时，仅首个生效，开发环境会打印告警。
-- **自定义路径 `kind`**：普通 `<Path>`（未传 `kind` 或 `kind="stroke"`）必须至少包含一个 `<Step>`（空 `children`、`null`、`false` 或空 Fragment 均会拒绝）；若使用已注册的自定义路径定义（`kind` 非 `'stroke'`）直接提供几何，可以只放 `<PathLabel>` 或省略 `children`，并同样支持 `arrow` 简写与 `authoring` 元数据（归一化时统一记录并剥离，不进入 Core IR）。
+- **必填步骤**：`<Path>` 必须至少包含一个 `<Step>`（空 `children`、`null`、`false` 或空 Fragment 均会拒绝），并支持字符串 `arrow` 简写与 `authoring` 元数据（归一化时统一记录并剥离，不进入 Core IR）。
 
 ## Sugar 组件与自定义函数封装
 
@@ -209,11 +209,11 @@ export const Demo = () => (
 
 `@retikz/react` 主动拦截的作者违约统一抛出 `RetikzReactError`（继承自 `@retikz/foundation` 的 `RetikzError`），通过 `error.code` 对应 `RetikzReactErrorCode` 三个稳定错误码：
 
-| 错误码常量                     | 字符串值               | 典型触发条件                                                                                                                                                                                                                       |
-| ------------------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RetikzReactErrorCode.Kernel`  | `'REACT_KERNEL_ERROR'` | `<Layout>` 内出现 React Class 组件；`<Node>` 同时指定 `text` 与 JSX 正文；普通 `<Path>` 缺少 `<Step>`（或无步骤自定义 Path 传入字符串简写 `arrow` 或 `authoring` 属性）；组件标记 `isTier2Embeddable` 却未提供 `inputEmbedAdapter` |
-| `RetikzReactErrorCode.Sugar`   | `'REACT_SUGAR_ERROR'`  | 在 `<Draw>` 内传入 `<Step>` 子元素（`<Draw>` 通过 `way` 声明步骤，子元素仅接受 `<PathLabel>`）                                                                                                                                     |
-| `RetikzReactErrorCode.Default` | `'REACT_ERROR'`        | 未归入上述两类的通用 React 包错误                                                                                                                                                                                                  |
+| 错误码常量                     | 字符串值               | 典型触发条件                                                                                                                                                |
+| ------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RetikzReactErrorCode.Kernel`  | `'REACT_KERNEL_ERROR'` | `<Layout>` 内出现 React Class 组件；`<Node>` 同时指定 `text` 与 JSX 正文；`<Path>` 缺少 `<Step>`；组件标记 `isTier2Embeddable` 却未提供 `inputEmbedAdapter` |
+| `RetikzReactErrorCode.Sugar`   | `'REACT_SUGAR_ERROR'`  | 在 `<Draw>` 内传入 `<Step>` 子元素（`<Draw>` 通过 `way` 声明步骤，子元素仅接受 `<PathLabel>`）                                                              |
+| `RetikzReactErrorCode.Default` | `'REACT_ERROR'`        | 未归入上述两类的通用 React 包错误                                                                                                                           |
 
 此外，在 `<Layout>` 子树中放入原生 HTML / SVG 标签（如 `<div>`、`<span>`）或无法识别的 React 元素时不会抛错，收集器会直接忽略它们并在开发环境输出告警。
 

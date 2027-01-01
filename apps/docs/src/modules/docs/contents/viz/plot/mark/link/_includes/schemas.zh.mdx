@@ -2,7 +2,7 @@
 
 <ZodSchema
   name="LinkMarkSchema"
-  description="逐行（1-to-1）绘制端点连线、显式步骤构造路径或中心线流带。"
+  description="逐行（1-to-1）绘制端点连线或显式步骤构造路径。"
   descriptions={{
     type: '链接图元的类型标识。',
     id: '供图层引用的图元标识。',
@@ -10,22 +10,17 @@
     zIndex: '调整整个图元图层的绘制顺序。',
     contributeToDomain: '是否用数据空间位置推断定义域，默认参与。',
     transforms: '在根级 transform 之后执行，仅影响该图元。',
-    encodings: '成对端点（from / to）或显式步骤（steps），以及可选的流带宽度与外观编码。',
-    properties:
-      '按链接形态区分的静态配置：stroke（描边连线）或 ribbon（流带），含投影模式（projection）、坐标系投影选项（projectionOptions）与标签。',
+    encodings: '成对端点（from / to）或显式步骤（steps），以及可选的路径外观编码。',
+    properties: '链接图元的静态属性与构造规则，含投影模式（projection）、坐标系投影选项（projectionOptions）与标签。',
   }}
 />
 
-## StrokeLinkPropertiesSchema
+## LinkPropertiesSchema
 
 <ZodSchema
-  name="StrokeLinkPropertiesSchema"
-  description="描边连线与构造路径的静态属性（kind 可省略或为 'stroke'）；properties.projectionOptions 由当前坐标系定义校验。"
+  name="LinkPropertiesSchema"
+  description="连线与构造路径的静态属性；properties.projectionOptions 由当前坐标系定义校验。"
 />
-
-## RibbonLinkPropertiesSchema
-
-<ZodSchema name="RibbonLinkPropertiesSchema" description="中心线流带链接的静态属性（必须设置 kind: 'ribbon'）。" />
 
 ## PlotLinkStepSchema
 

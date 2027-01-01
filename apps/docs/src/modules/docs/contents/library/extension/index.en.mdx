@@ -1,9 +1,9 @@
 ---
 title: Extension
-description: Add optional shapes, boundaries, arrows, marks, clips, ribbons, patterns, and animation to enrich existing primitives.
+description: Add optional shapes, boundaries, arrows, marks, clips, patterns, and animation to enrich existing primitives.
 ---
 
-Extension provides official, opt-in extensions for existing Retikz primitives, covering shapes, connection boundaries, path arrows, path marks, clipping regions, ribbon paths, fill patterns, and animation effect presets. Import only what each drawing needs and enable it explicitly; every drawing definition follows Core's public extension protocol and loads through the same entry point as custom definitions.
+Extension provides official, opt-in extensions for existing Retikz primitives, covering shapes, connection boundaries, path arrows, path marks, clipping regions, fill patterns, and animation effect presets. Import only what each drawing needs and enable it explicitly; every drawing definition follows Core's public extension protocol and loads through the same entry point as custom definitions.
 
 ## Responsibilities at a glance
 
@@ -14,7 +14,6 @@ Extension provides official, opt-in extensions for existing Retikz primitives, c
 | Arrows     | Add diamond, kite, square, straight-barb, bar, and crow-foot path endpoints     | When paths need additional endpoint markers                          |
 | Marks      | Add scientific symbols, centered polygons, and tick/chevron/break path marks    | When paths need mid-path congruence, parallel, or symbol markers     |
 | Clips      | Add circle, ellipse, polygon, path, and compound clipping regions for `Scope`   | When nested content should be masked to a geometric boundary         |
-| Ribbons    | Draw variable-width, capped, or precomputed-boundary bands with `Path`          | When building Sankey flows, chord bands, or tapered connectors       |
 | Patterns   | Add checkerboard, bricks, staggered dots, stars, honeycomb, waves, and more     | When fills need textures beyond built-in `lines`, `grid`, and `dots` |
 | Animation  | Provide pure-function track factories for growth, pulse, spin, flash, wiggle    | When adding common entrance or emphasis motions to elements          |
 
@@ -28,14 +27,14 @@ Import every capability by name from the `@retikz/extension` root:
 import { crossShapeDefinition, diamondArrowDefinition, pulse } from '@retikz/extension';
 ```
 
-- **Drawing definitions** (shapes, boundaries, arrows, marks, clips, ribbons, patterns): pass them to `Layout.compile` in React or the `compile` option of `compileToScene` in Vanilla so they apply only to the current drawing.
+- **Drawing definitions** (shapes, boundaries, arrows, marks, clips, patterns): pass them to `Layout.compile` in React or the `compile` option of `compileToScene` in Vanilla so they apply only to the current drawing.
 - **Animation presets**: pure factories that return JSON animation tracks for an element's `animations` prop directly, requiring no registration in `compile`.
 
 See [Quick start](/library/extension/get-start) for host installation, complete React and Vanilla code, and the expected output.
 
 ## Boundary with sibling packages
 
-Extension enriches **how existing primitives are drawn**—such as giving a `Node` a cylinder outline or drawing a `Path` as a ribbon. [Standard](/library/standard) encapsulates **reusable composite drawing objects** such as Array, Block, Surface, and Legend. Both build on the shared scene contract and compose freely in the same drawing.
+Extension enriches **how existing primitives are drawn**—such as giving a `Node` a cylinder outline or a `Path` a diamond arrowhead. [Standard](/library/standard) encapsulates **reusable composite drawing objects** such as Array, Block, Surface, and Legend. Both build on the shared scene contract and compose freely in the same drawing.
 
 ## Contents
 
@@ -80,11 +79,6 @@ Extension enriches **how existing primitives are drawn**—such as giving a `Nod
       title: 'Clips',
       description: 'Assemble circle, ellipse, polygon, path, and compound Scope clips',
       url: '/library/extension/clip',
-    },
-    {
-      title: 'Ribbon',
-      description: 'Draw centerline ribbons, custom caps, and precomputed-boundary bands',
-      url: '/library/extension/ribbon',
     },
     {
       title: 'Patterns',

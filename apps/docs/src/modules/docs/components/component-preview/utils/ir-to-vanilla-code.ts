@@ -1,5 +1,4 @@
 import type {
-  AnyPathDefinition,
   CompositeInputBinding,
   IRArcStep,
   IRBendStep,
@@ -8,14 +7,13 @@ import type {
   IRCoordinate,
   IREllipsePathStep,
   IRNode,
-  IRPathBase,
+  IRPath,
   IRScene,
   IRScope,
   IRStep,
   ShapeDefinition,
 } from '@retikz/core';
 import {
-  ribbonPathDefinition,
   contourShapeDefinition,
   crossShapeDefinition,
   cylinderShapeDefinition,
@@ -148,8 +146,6 @@ type Ctx = {
 export type IrToVanillaCodeOptions = Readonly<{
   /** 当前 ComponentPreview 选中的 Core Theme selector */
   theme?: IRScene['theme'];
-  /** 当前图显式装配的 Path Definition */
-  paths?: ReadonlyArray<AnyPathDefinition>;
   /** 当前图显式装配的形状定义 */
   shapes?: ReadonlyArray<ShapeDefinition>;
   /** 布局 guides 等非 JSON 运行时输入绑定 */
@@ -294,11 +290,7 @@ const isWayRepresentableStep = (step: IRStep): boolean => {
 const rawIrChildCode = (child: IRChild, indent: number, reason: string): string =>
   `/* ${reason}; raw IR child, switch to IR view for structure. */ ${formatObject(child, indent)}`;
 
-const pathCode = (path: IRPathBase, indent: number, ctx: Ctx): string => {
-  if (path.children === undefined) {
-    return rawIrChildCode(path, indent, 'missing path steps');
-  }
-
+const pathCode = (path: IRPath, indent: number, ctx: Ctx): string => {
   if (!path.children.every(isWayRepresentableStep)) {
     return rawIrChildCode(path, indent, 'not vanilla way sugar');
   }
@@ -863,11 +855,6 @@ const HELPER_ORDER: ReadonlyArray<string> = ['scene', 'node', 'path', 'coordinat
 
 /** 从纯 IR 生成不含运行时 authoring sidecar 的 Vanilla 示例代码 */
 export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {}): string => {
-  const unsupportedPath = options.paths?.find(definition => definition !== ribbonPathDefinition);
-  if (unsupportedPath !== undefined) {
-    throw new Error(`Cannot generate Vanilla source for Path "${unsupportedPath.name}" without its Definition source.`);
-  }
-
   const shapeImports = [
     ...new Set(
       (options.shapes ?? []).map(definition => {
@@ -880,7 +867,6 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
       }),
     ),
   ];
-  const usesRibbon = options.paths?.includes(ribbonPathDefinition) ?? false;
   const ctx: Ctx = {
     used: new Set(['scene']),
     usesDrawWay: false,
@@ -915,8 +901,7 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
   const imports = [
     `import { ${[...helpers, ...(ctx.usesDrawWay ? ['DrawWay'] : [])].join(', ')} } from '@retikz/vanilla';`,
   ];
-  const extensionImports = [...shapeImports, ...(usesRibbon ? ['ribbonPathDefinition'] : [])];
-  if (extensionImports.length > 0) imports.push(`import { ${extensionImports.join(', ')} } from '@retikz/extension';`);
+  if (shapeImports.length > 0) imports.push(`import { ${shapeImports.join(', ')} } from '@retikz/extension';`);
 
   const definitions = collectPreviewDefinitions(
     ir.children,
@@ -990,7 +975,6 @@ export const irToVanillaCode = (ir: IRScene, options: IrToVanillaCodeOptions = {
   const definitionNames = [...definitions.standard, ...definitions.layout];
   const compileEntries = [
     ...(shapeImports.length ? [`shapes: [${shapeImports.join(', ')}]`] : []),
-    ...(usesRibbon ? ['paths: [ribbonPathDefinition]'] : []),
     ...(ctx.flowCount > 0 || ctx.branchCount > 0 ? ['themeDefinitions: PreviewThemeDefinitionBundle.core'] : []),
     ...(definitionNames.length > 0 ? [`composites: [${definitionNames.join(', ')}]`] : []),
   ];

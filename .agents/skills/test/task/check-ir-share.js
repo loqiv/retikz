@@ -11,7 +11,6 @@ import {
   extensionMarkDefinitions,
   extensionPatternDefinitions,
   extensionShapeDefinitions,
-  ribbonPathDefinition,
 } from '../../../../packages/library/extension/src/index.ts';
 
 /** @param {string} file */
@@ -80,8 +79,7 @@ function providerHost(item) {
   if (item.type === 'node')
     return !item.text && only(item, ['type', 'position', 'layout', 'style', 'shape', 'boundary', 'id', 'cornerRadius']);
   if (item.type === 'scope') return !!item.clip && only(item, ['type', 'clip', 'children', 'position', 'id']);
-  if (!openRoute(item) || !only(item, ['type', 'children', 'style', 'arrow', 'marks', 'kind', 'kindOptions', 'id']))
-    return false;
+  if (!openRoute(item) || !only(item, ['type', 'children', 'style', 'arrow', 'marks', 'id'])) return false;
   if (
     isRecord(item.arrow) &&
     Object.entries(item.arrow).some(([k, v]) => fieldOwner(item, k, v, 'core') !== 'extension')
@@ -128,8 +126,6 @@ function fieldOwner(parent, key, value, owner) {
   if (props.kind === 'pattern' && named(extensionPatternDefinitions, props.shape)) return 'extension';
   if (key === 'marks' && named(extensionMarkDefinitions, props.shape)) return 'extension';
   if ((key === 'start' || key === 'end') && named(extensionArrowDefinitions, props.shape)) return 'extension';
-  if (parent.type === 'path' && parent.kind === ribbonPathDefinition.name && (key === 'kind' || key === 'kindOptions'))
-    return 'extension';
   if (typeof props.type === 'string') {
     if (typeof props.namespace === 'string') return props.namespace;
     if (primitives.has(props.type)) return 'core';

@@ -14,7 +14,7 @@ The root entry exports five primitive and container factories. Every factory rea
 | `scene(input)`             | `SceneOptions \| ReadonlyArray<InputChild>` | `InputScene`      | Accepts a child array or scene options; forbids `version` at the type level (`version?: never`) |
 | `node(options)`            | `NodeOptions`                               | `InputNode`       | Node options; omitting `position` resolves to the local origin in Core                          |
 | `coordinate(options)`      | `CoordinateOptions`                         | `InputCoordinate` | Named coordinate anchor                                                                         |
-| `path(options)`            | `PathOptions`                               | `InputPath`       | Path options; built-in strokes choose `way` or `children`, while custom `kind` may omit steps   |
+| `path(options)`            | `PathOptions`                               | `InputPath`       | Path options; must choose either `way` or `children`                                            |
 | `scope(options, children)` | `ScopeOptions` + child array                | `InputScope`      | Options and children are passed separately without copying the array                            |
 
 ```ts

@@ -93,7 +93,7 @@ The table below summarizes each reusable slice in `PreparedNodeCompilation`:
 
 ## Path Stage Reuse
 
-Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={187}>`executeWeavePath`</ApiSourceLink> and <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={70}>`preparePathCompilation`</ApiSourceLink> follow the same three-layer funnel, with evaluation deferred to the `output` phase after all named targets are ready. The flow diagram below traces Path's full reuse pipeline:
+Path executors <ApiSourceLink label="executeWeavePath" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={180}>`executeWeavePath`</ApiSourceLink> and <ApiSourceLink label="preparePathCompilation" path="packages/kernel/reconciler/src/weave/element/path/compile.ts" startLine={69}>`preparePathCompilation`</ApiSourceLink> follow the same three-layer funnel, with evaluation deferred to the `output` phase after all named targets are ready. The flow diagram below traces Path's full reuse pipeline:
 
 <ComponentPreview files="path-reuse-flow" mode="simple" type="flow" />
 
@@ -114,8 +114,6 @@ When full compile reuse misses, Weave breaks a standard stroke path into four pr
 | Curve geometry & arc metrics (`geometry`) | Target bindings hold and corner radius is unchanged                                            | Curve discretization, arc-length sampling, and path coordinate calculation    |
 | Labels & marks (`labels` / `marks`)       | Slot-by-slot check of host labels, step labels, and marks by text, opacity, and geometry       | Per-slot text measurement, label placement, and untouched label-group drawing |
 | Stroke body & arrows (`body` / `arrows`)  | Geometry & non-paint props unchanged reuses body layout; matching paints reuse stroke & arrows | Recoloring skips curve splitting; label edits skip body and arrow redraw      |
-
-Because custom path definitions may bypass standard stroke emission, Weave clears the stroke emit slices and resource restore list whenever standard stroke emission is absent, preventing unused legacy paints from entering the active workspace.
 
 ## Scope Stage Reuse
 

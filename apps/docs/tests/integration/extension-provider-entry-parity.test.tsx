@@ -3,11 +3,10 @@ import type { IRScene } from '@retikz/core';
 import { resolveCoreProviderDependencies } from '@retikz/core';
 import {
   diamondArrowDefinition,
+  diamondArrowProvider,
   circleClipDefinition,
   compoundClipDefinition,
   crossShapeDefinition,
-  createRibbonProviderContribution,
-  ribbonPathDefinition,
 } from '@retikz/extension';
 import { Layout } from '@retikz/react';
 import { renderToSvg, scene, compileToScene } from '@retikz/vanilla';
@@ -38,20 +37,6 @@ const source: IRScene = {
         { type: 'step', kind: 'line', to: [120, 0] },
       ],
     },
-    {
-      type: 'path',
-      kind: 'ribbon',
-      kindOptions: {
-        width: { kind: 'fixed', value: 12 },
-        start: { label: { text: 'Source endpoint' } },
-        end: { label: { text: 'Target endpoint', rotate: 'tangent' } },
-      },
-      children: [
-        { type: 'step', kind: 'move', to: [-60, 40] },
-        { type: 'step', kind: 'line', to: [60, 40] },
-      ],
-      style: { fill: '#60a5fa' },
-    },
   ],
 };
 
@@ -59,7 +44,6 @@ const definitions = {
   shapes: [crossShapeDefinition],
   arrows: [diamondArrowDefinition],
   clips: [compoundClipDefinition, circleClipDefinition],
-  paths: [ribbonPathDefinition],
 } as const;
 
 describe('扩展根条目集成', () => {
@@ -94,11 +78,9 @@ describe('扩展根条目集成', () => {
     expect(vanilla.scene).toEqual(direct.scene);
     expect(vanilla.artifacts).toEqual(direct.artifacts);
     expect(svg).toContain('optional shape');
-    expect(svg).toContain('Source endpoint');
-    expect(svg).toContain('Target endpoint');
     expect(svg).toContain('<clipPath');
     expect(svg).toContain('d="M 0 5 L 5 0 L 10 5 L 5 10 Z"');
-    expect(direct.scene.primitives.filter(primitive => primitive.type === 'path').length).toBeGreaterThan(1);
+    expect(direct.scene.primitives.filter(primitive => primitive.type === 'path').length).toBeGreaterThanOrEqual(1);
   });
 
   it('通过 React 挂载后呈现相同的显式组装的能力集', () => {
@@ -106,18 +88,15 @@ describe('扩展根条目集成', () => {
 
     expect(markup).toContain('<svg');
     expect(markup).toContain('optional shape');
-    expect(markup).toContain('Source endpoint');
-    expect(markup).toContain('Target endpoint');
     expect(markup).toContain('<clipPath');
     expect(markup).toContain('d="M 0 5 L 5 0 L 10 5 L 5 10 Z"');
   });
 
-  it('将 Extension Ribbon 提供者贡献解析到同一编译入口', () => {
+  it('将 Extension 提供者贡献解析到同一编译入口', () => {
     const providerDefinitions = resolveCoreProviderDependencies({
-      contributions: [createRibbonProviderContribution()],
+      contributions: [{ roots: [diamondArrowProvider.key], providers: [diamondArrowProvider] }],
       definitions: {
         shapes: definitions.shapes,
-        arrows: definitions.arrows,
         clips: definitions.clips,
       },
     });

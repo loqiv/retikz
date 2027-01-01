@@ -10,7 +10,7 @@ import { pathCompileI18n } from './path-compile.i18n';
 /** Path 编译与宿主协议 Block 流程图的语言 */
 export type PathCompileProps = { lang?: Lang };
 
-/** 用 TypeBlock 与 FunctionBlock 展示 compilePath 的输入、bindPathTargets / emitDefinedPath 子块与输出 */
+/** 用 TypeBlock 与 FunctionBlock 展示 compilePath 的输入、layoutPath / emitPath 子块与输出 */
 const PathCompile: FC<PathCompileProps> = props => {
   const { lang = 'zh' } = props;
   const t = pathCompileI18n[lang];
@@ -28,8 +28,8 @@ const PathCompile: FC<PathCompileProps> = props => {
                 description={t.resDesc}
                 hiddenSectionTitles
                 attributes={[
-                  { name: 'canon', type: 'CanonicalPath' },
-                  { name: 'definition', type: 'AnyPathDefinition' },
+                  { name: 'canonicalPath', type: 'CanonicalPath' },
+                  { name: 'arrowMap / markMap', type: 'ReadonlyMap<...>' },
                 ]}
               />
             </FlexLayoutItem>
@@ -56,9 +56,8 @@ const PathCompile: FC<PathCompileProps> = props => {
                 hiddenSectionTitles
                 attributes={[
                   { name: 'targetMap?', type: 'ReadonlyMap<string, TargetResolution>' },
-                  { name: 'layout?', type: 'PreparedPathLayout | null' },
-                  { name: 'emit?', type: 'PathEmitOutput | null' },
-                  { name: 'stroke?', type: 'PreparedStrokeCompilation' },
+                  { name: 'layout?', type: 'PreparedPathLayout' },
+                  { name: 'emit?', type: 'PreparedPathEmit' },
                 ]}
               />
             </FlexLayoutItem>
@@ -92,9 +91,8 @@ const PathCompile: FC<PathCompileProps> = props => {
                 hiddenSectionTitles
                 attributes={[
                   { name: 'targetMap', type: 'ReadonlyMap<string, TargetResolution>' },
-                  { name: 'layout', type: 'PreparedPathLayout | null' },
-                  { name: 'emit', type: 'PathEmitOutput | null' },
-                  { name: 'stroke?', type: 'PreparedStrokeCompilation' },
+                  { name: 'layout', type: 'PreparedPathLayout & { overall }' },
+                  { name: 'emit', type: 'PreparedPathEmit & { overall }' },
                   { name: 'style', type: '{ shadow?: DropShadow }' },
                 ]}
               />
@@ -120,11 +118,11 @@ const PathCompile: FC<PathCompileProps> = props => {
               <FunctionBlock
                 id="fn-host"
                 size={{ x: { kind: 'fixed', value: 280 } }}
-                name="emitDefinedPath"
+                name="emitPath"
                 description={t.hostDesc}
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ body: 'column' }}
-                params={[{ name: 'input', type: 'bound / ctx / selection / stroke?' }]}
+                params={[{ name: 'input', type: 'resolution / layout / ctx / prepared?' }]}
                 body={[...t.hostBody]}
               />
             </FlexLayoutItem>

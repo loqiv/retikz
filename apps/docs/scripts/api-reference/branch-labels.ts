@@ -985,19 +985,9 @@ export const apiReferenceBranchLabels: Readonly<
     { value: 'children', field: 'children', required: true, label: { zh: 'JSX 子元素', en: 'JSX children' } },
   ],
   '@retikz/react#NodeProps': nodeContentBranches,
-  '@retikz/react#PathProps': [
-    {
-      value: 'definition-geometry',
-      field: 'kind',
-      required: true,
-      label: { zh: '定义提供几何', en: 'Definition geometry' },
-    },
-    { value: 'children', field: 'children', required: true, label: { zh: 'JSX 子步骤', en: 'JSX steps' } },
-  ],
   '@retikz/vanilla#InputPath': [
     { value: 'children', field: 'children', required: true, label: { zh: '显式步骤', en: 'Explicit steps' } },
     { value: 'way', field: 'way', required: true, label: { zh: '路径简写', en: 'Way shorthand' } },
-    { value: 'kind', field: 'kind', required: true, label: { zh: '自定义路径类型', en: 'Custom path kind' } },
   ],
   '@retikz/vanilla#InputScene': [
     { value: 'children', field: 'layers', type: 'never', label: { zh: '子节点', en: 'Children' } },
