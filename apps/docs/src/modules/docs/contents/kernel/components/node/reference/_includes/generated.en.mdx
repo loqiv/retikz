@@ -725,7 +725,7 @@ export type IRNode = ZodInput<typeof NodeSchema>;
 
 </DocTabs>
 
-#### <ApiSourceLink label={"IRNodeLabel"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={84}>IRNodeLabel</ApiSourceLink> / <ApiSourceLink label={"NodeLabelSchema"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={77}>NodeLabelSchema</ApiSourceLink>
+#### <ApiSourceLink label={"IRNodeLabel"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={82}>IRNodeLabel</ApiSourceLink> / <ApiSourceLink label={"NodeLabelSchema"} path={"packages/kernel/core/src/schemas/node/label.ts"} startLine={75}>NodeLabelSchema</ApiSourceLink>
 
 <DocTabs defaultValue="members">
 
@@ -743,7 +743,7 @@ export type IRNode = ZodInput<typeof NodeSchema>;
 | `maxTextWidth?` | `number`                                                                                                                                                                                                                                                                                                                            | —       | Maximum line width in user units for automatic wrapping and inline overflow handling.                                           |
 | `opacity?`      | `number`                                                                                                                                                                                                                                                                                                                            | —       | Overrides the node opacity; omitted values inherit it.                                                                          |
 | `pin?`          | `ZodInfer<typeof NodeLabelSchema.shape["pin"]>`                                                                                                                                                                                                                                                                                     | —       | Draws a leader line with true or a style object. Only takes effect when placement is outside; ignored when placement is inside. |
-| `placement?`    | `"inside" \| "outside"`                                                                                                                                                                                                                                                                                                             | —       | Defaults to outside.                                                                                                            |
+| `placement?`    | `"inside" \| "outside"`                                                                                                                                                                                                                                                                                                             | —       | Side of the node border: outside or inside. Defaults to outside.                                                                |
 | `position?`     | `number \| "bottom" \| "bottom-left" \| "bottom-right" \| "center" \| "left" \| "right" \| "top" \| "top-left" \| "top-right" \| { side: "bottom" \| "left" \| "right" \| "top"; fraction?: number \| undefined; }`                                                                                                                 | —       | Defaults to top. At center, placement, distance, and align have no effect on label placement.                                   |
 | `rotate?`       | `number \| "none" \| "radial" \| "tangent"`                                                                                                                                                                                                                                                                                         | —       | Rotates the label about its center. Radial follows the outward direction; tangent adds 90°.                                     |
 | `text`          | `ZodInfer<typeof NodeLabelSchema.shape["text"]>`                                                                                                                                                                                                                                                                                    | —       | —                                                                                                                               |
@@ -870,9 +870,3 @@ export type IRNodeStyle = ZodInfer<typeof NodeStyleSchema>;
 #### <ApiSourceLink label={"BoundarySchema"} path={"packages/kernel/core/src/schemas/node/boundary.ts"} startLine={77}>BoundarySchema</ApiSourceLink>
 
 <ZodSchema name="BoundarySchema" />
-
-#### <ApiSourceLink label={"BoundaryLabelSchema"} path={"packages/kernel/core/src/schemas/text/label.ts"} startLine={28}>BoundaryLabelSchema</ApiSourceLink>
-
-The shared Kernel boundary-label contract. Node reuses its rotation, placement, and alignment fields while retaining its own position, leader, text blocks, and defaults. Ribbon endpoints use this schema directly.
-
-<ZodSchema shallow name="BoundaryLabelSchema" />

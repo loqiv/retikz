@@ -182,7 +182,7 @@ export type MarkLowerContext<TMarkType extends PlotMark = PlotMark, TParams = Ra
   mergeGraphicStyle: (base: IRGraphicStyle | undefined, patch: IRGraphicStyle) => IRGraphicStyle;
 }>;
 
-/** 已发射附属标签及其原始声明索引（兼容节点、路径与 Ribbon `kindOptions.label`） */
+/** 已发射的节点或路径标签及其原始声明索引 */
 export type MarkLowerEmittedLabel = Readonly<{
   /** 对应 `properties.label` / `encodings.label` 的原始 0-based 声明索引 */
   index: number;

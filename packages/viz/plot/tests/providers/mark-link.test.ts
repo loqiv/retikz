@@ -1,5 +1,4 @@
 import type { IRChild, IRPath, IRScope } from '@retikz/core';
-import { ribbonPathDefinition } from '@retikz/extension';
 import { describe, expect, it } from 'vitest';
 
 import { lowerPlotCandidate } from '../../src/pipeline/lower';
@@ -9,161 +8,6 @@ import { measureLabel } from '../helpers/text-measurement';
 
 const paths = (child: IRChild): Array<IRPath> =>
   child.type === 'path' ? [child as IRPath] : child.type === 'scope' ? (child as IRScope).children.flatMap(paths) : [];
-
-describe('LinkMark 色带', () => {
-  const source = (properties: object, ribbon?: object) => ({
-    namespace: 'plot',
-    type: 'plot',
-    data: { reference: 'rows' },
-    coordinate: { type: 'cartesian2D', x: 'x', y: 'y' },
-    scales: ['x', 'y'].map(name => ({ name, type: 'linear', domain: [0, 10] })),
-    marks: [
-      {
-        type: 'link',
-        properties,
-        encodings: {
-          steps: [
-            { kind: 'move', to: [0, 0] },
-            { kind: 'cubic', control1: [40, 0], control2: [60, 80], to: [100, 80] },
-          ],
-          ...(ribbon === undefined ? {} : { ribbon }),
-        },
-      },
-    ],
-  });
-
-  const lower = (properties: object, ribbon?: object, width = 12) =>
-    paths(
-      lowerPlotCandidate(
-        PlotSchema.parse(source(properties, ribbon)),
-        {
-          rows: [
-            { width, end: 4 },
-            { width: width * 2, end: 8 },
-          ],
-        },
-        { textMeasurer: measureLabel },
-      ).child,
-    );
-
-  it('将下沉的曲线编译为与直接编写的色带相同的 Scene', () => {
-    const [actual] = lower({
-      kind: 'ribbon',
-      stroke: 'none',
-      fill: '#336699',
-      ribbon: { width: { kind: 'fixed', value: 12 } },
-    });
-    const direct: IRPath = {
-      type: 'path',
-      kind: 'ribbon',
-      style: actual.style,
-      kindOptions: { width: { kind: 'fixed', value: 12 } },
-      children: actual.children,
-    };
-    const compile = (path: IRPath) =>
-      compileTestResult({ type: 'scene', version: 1, children: [path] }, { paths: [ribbonPathDefinition] }).scene;
-    expect(compile(actual)).toEqual(compile(direct));
-    expect(compile(actual).primitives.length).toBeGreaterThan(0);
-  });
-
-  it('通过显式比例映射宽度，同时保持绘图位置不变', () => {
-    const spec = source({ kind: 'ribbon' }, { width: { field: 'width', scale: 'width' } });
-    const parsed = PlotSchema.parse({
-      ...spec,
-      scales: [...spec.scales, { name: 'width', type: 'linear', domain: [0, 20], range: [0, 10] }],
-    });
-    const [path] = paths(lowerPlotCandidate(parsed, { rows: [{ width: 12 }] }, { textMeasurer: measureLabel }).child);
-    expect(path.kindOptions?.width).toEqual({ kind: 'fixed', value: 6 });
-    expect(path.children[0]).toMatchObject({ to: [0, 0] });
-  });
-
-  it('向每行色带实例提供字段填充', () => {
-    const spec = source({ kind: 'ribbon' }, { width: 'width' });
-    const parsed = PlotSchema.parse({
-      ...spec,
-      marks: [{ ...spec.marks[0], encodings: { ...spec.marks[0].encodings, fill: 'paint' } }],
-    });
-    const result = paths(
-      lowerPlotCandidate(
-        parsed,
-        {
-          rows: [
-            { width: 8, paint: 'a' },
-            { width: 9, paint: 'b' },
-          ],
-        },
-        { textMeasurer: measureLabel },
-      ).child,
-    );
-    expect(result[0].style?.fill).toBeDefined();
-    expect(result[0].style?.fill).not.toEqual(result[1].style?.fill);
-  });
-
-  it('支持端点 LinkMark 的逐行色带宽度', () => {
-    const spec = source({ kind: 'ribbon' });
-    const parsed = PlotSchema.parse({
-      ...spec,
-      marks: [
-        {
-          type: 'link',
-          properties: { kind: 'ribbon', fill: '#336699' },
-          encodings: {
-            from: { x: { field: 'x1' }, y: { field: 'y1' } },
-            to: { x: { field: 'x2' }, y: { field: 'y2' } },
-            ribbon: { width: 'width' },
-          },
-        },
-      ],
-    });
-    const result = paths(
-      lowerPlotCandidate(
-        parsed,
-        {
-          rows: [
-            { x1: 1, y1: 2, x2: 4, y2: 6, width: 8 },
-            { x1: 2, y1: 3, x2: 8, y2: 7, width: 20 },
-          ],
-        },
-        { textMeasurer: measureLabel },
-      ).child,
-    );
-    expect(result).toHaveLength(2);
-    expect(result.map(item => item.kindOptions?.width)).toEqual([
-      { kind: 'fixed', value: 8 },
-      { kind: 'fixed', value: 20 },
-    ]);
-  });
-
-  it('绑定每行宽度并保留中心线，支持 profile 常量实例、taper 零宽度与负宽度跳过', () => {
-    const perRow = lower({ kind: 'ribbon' }, { width: 'width' });
-    expect(perRow).toHaveLength(2);
-    expect(perRow.map(path => path.kindOptions?.width)).toEqual([
-      { kind: 'fixed', value: 12 },
-      { kind: 'fixed', value: 24 },
-    ]);
-    expect(perRow[0].kind).toBe('ribbon');
-    expect(perRow[0].children[1]).toMatchObject({ kind: 'cubic', control1: [40, 0] });
-
-    const profile = lower({
-      kind: 'ribbon',
-      ribbon: { width: { kind: 'profile', name: 'custom', params: { height: 8 } } },
-      label: { text: 'flow', placement: 'inside' },
-    });
-    expect(profile).toHaveLength(1);
-    expect(profile[0].kindOptions).toMatchObject({
-      width: { kind: 'profile', name: 'custom', params: { height: 8 } },
-      label: { text: 'flow', placement: 'inside' },
-    });
-    expect(profile[0].label).toBeUndefined();
-
-    expect(lower({ kind: 'ribbon' }, { width: 'width', endWidth: 'end' }, 0)[0].kindOptions?.width).toEqual({
-      kind: 'taper',
-      start: 0,
-      end: 4,
-    });
-    expect(lower({ kind: 'ribbon' }, { width: 'width' }, -1)).toEqual([]);
-  });
-});
 
 describe('LinkMark 投影路径步骤构建', () => {
   const lower = (
@@ -217,6 +61,43 @@ describe('LinkMark 投影路径步骤构建', () => {
     expect(path.arrow).toEqual({ end: { length: 7 } });
     const scene = compileTestResult({ type: 'scene', version: 1, children: [path] }).scene;
     expect(scene.primitives[0]).toMatchObject({ type: 'path', arrowEnd: { markerWidth: 7 } });
+  });
+
+  it('固定步骤按视觉字段逐行实例化，保留曲线并以命名比例尺映射描边宽度', () => {
+    const spec = PlotSchema.parse({
+      namespace: 'plot',
+      type: 'plot',
+      data: { reference: 'data' },
+      coordinate: { type: 'cartesian2D' },
+      scales: [{ type: 'linear', name: 'width', domain: [0, 20], range: [0, 10] }],
+      marks: [
+        {
+          type: 'link',
+          encodings: {
+            steps: [
+              { kind: 'move', to: [0, 0] },
+              { kind: 'cubic', control1: [40, 0], control2: [60, 80], to: [100, 80] },
+            ],
+            fill: 'paint',
+            strokeWidth: { field: 'amount', scale: 'width' },
+          },
+          properties: { strokeWidth: 99 },
+        },
+      ],
+    });
+    const data = [
+      { amount: 12, paint: 'a' },
+      { amount: 8, paint: 'b' },
+    ];
+    const result = paths(lowerPlotCandidate(spec, { data }, { textMeasurer: measureLabel }).child);
+    expect(result.map(path => path.style?.strokeWidth)).toEqual([6, 4]);
+    expect(result[0].style?.fill).toBeDefined();
+    expect(result[0].style?.fill).not.toEqual(result[1].style?.fill);
+    expect(result[0].children).toMatchObject([
+      { kind: 'move', to: [0, 0] },
+      { kind: 'cubic', control1: [40, 0], control2: [60, 80], to: [100, 80] },
+    ]);
+    expect(result[1].children).toEqual(result[0].children);
   });
 
   it('包括推断域中的数据控制点，同时绘图坐标保持固定', () => {

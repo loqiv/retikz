@@ -77,38 +77,6 @@ export const librarySection: Array<Section> = [
         sidebarGroup: 'library.extensionBasicGroup',
       },
       {
-        id: 'ribbon',
-        label: 'library.extensionRibbon',
-        sidebarGroup: 'library.extensionPathGroup',
-        meta: {
-          pageType: 'group',
-          audience: 'user',
-          capability: 'extension.ribbon',
-          sourceOfTruth: 'docs',
-        },
-        children: [
-          { id: 'usage', label: 'common.basicUsage', difficulty: 'beginner' },
-          { id: 'extended', label: 'common.extendedUsage', difficulty: 'beginner' },
-          {
-            id: 'custom',
-            label: 'common.customUsage',
-            difficulty: 'advanced',
-            meta: {
-              pageType: 'extension',
-              audience: 'extension-author',
-              capability: 'extension.ribbon',
-              sourceOfTruth: 'runtime',
-            },
-          },
-          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
-          {
-            id: 'reference',
-            label: 'common.apiReference',
-            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
-          },
-        ],
-      },
-      {
         id: 'pattern',
         label: 'library.extensionPattern',
         difficulty: 'beginner',
@@ -357,6 +325,21 @@ export const librarySection: Array<Section> = [
             id: 'legend',
             label: 'library.standardLegend',
             difficulty: 'beginner',
+          },
+        ],
+      },
+      {
+        id: 'ribbon',
+        label: 'library.standardRibbon',
+        sidebarGroup: 'library.standardGeneralGroup',
+        meta: { pageType: 'group', audience: 'user', sourceOfTruth: 'docs' },
+        children: [
+          { id: 'usage', label: 'common.usage', difficulty: 'beginner' },
+          { id: 'mechanism', label: 'common.implementation', difficulty: 'internals' },
+          {
+            id: 'reference',
+            label: 'common.apiReference',
+            meta: { pageType: 'reference', audience: 'user', sourceOfTruth: 'runtime' },
           },
         ],
       },

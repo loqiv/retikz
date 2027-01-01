@@ -25,7 +25,7 @@ import type {
   CompiledCoordinate,
   IRCoordinate,
   IRNode,
-  IRPathBase,
+  IRPath,
   ScopePlacementPreparation,
   CanonicalScopeInheritance,
 } from '@retikz/core';
@@ -106,8 +106,8 @@ export type WeavePathCompilation = {
   output: ElementTestOutput;
 };
 
-/** 在引用就绪点组合路径准备与 kind 宿主计算 */
-export const compileWeavePath = (input: IRPathBase, runtime: WeaveElementRuntime): WeavePathCompilation => {
+/** 在引用就绪点组合路径准备、布局与绘制 */
+export const compileWeavePath = (input: IRPath, runtime: WeaveElementRuntime): WeavePathCompilation => {
   const { options, workspace, positionContext } = runtime;
   const { shared, style, irPath, transforms } = options;
   const path = resolvePathAnimations(input, irPath, workspace.diagnosticCollector.collect);
@@ -120,17 +120,12 @@ export const compileWeavePath = (input: IRPathBase, runtime: WeaveElementRuntime
     irPath,
   });
   const compiled = compilePath(canon, {
-    irPath,
     scopeChain: transforms ?? [],
-    scopeDefaults: style.defaults,
-    theme: style.theme,
     targetResolver: createPathTargetResolver(() => positionContext),
-    registries: shared.registries,
     ...shared.layout,
     ...shared.host,
     boundaryStore: workspace.boundaryStore,
     registerPaint: workspace.paintRegistry.register,
-    resources: () => ({ paints: workspace.paintRegistry.getResources(), clips: workspace.clipRegistry.getResources() }),
     onWarn: workspace.diagnosticCollector.collect,
     resolveTransform: composeScopeTransform,
   });
@@ -138,10 +133,12 @@ export const compileWeavePath = (input: IRPathBase, runtime: WeaveElementRuntime
     compiled,
     output: Object.freeze({
       zIndex: input.zIndex,
-      primitives: compiled.emit?.primitives ?? [],
+      primitives: compiled.emit.overall?.primitives ?? [],
       resources: { paints: workspace.paintRegistry.getResources(), clips: [] },
       bounds:
-        compiled.emit === null ? [] : [{ boundsPoints: compiled.emit.boundsPoints, shadow: compiled.style.shadow }],
+        compiled.emit.overall === null
+          ? []
+          : [{ boundsPoints: compiled.emit.overall.boundsPoints, shadow: compiled.style.shadow }],
     }),
   });
 };

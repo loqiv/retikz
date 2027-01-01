@@ -1,11 +1,12 @@
 import type { Position } from '@retikz/math';
-import { DEG_TO_RAD } from '@retikz/math';
+import { DEG_TO_RAD, RAD_TO_DEG, normalizeDegrees } from '@retikz/math';
 
 import type { CanonicalNodeLabel, CanonicalNodeLabelSidePosition } from '../../../resolve';
+import type { IRNodeLabel } from '../../../schemas';
 import { anchorUnitVectorByAnchor } from '../../../shared';
 import { evaluateAnchorReference, evaluateNamedBoundaryAnchor, evaluateAngleBoundaryPoint } from '../../boundary';
 import type { BoundaryState, CompiledBoundaryGeometry } from '../../boundary';
-import { placeLabelBox, calculateLabelRotation, layoutTextBlock } from '../../text';
+import { layoutTextBlock } from '../../text';
 import type {
   CompiledNodeLayout,
   MeasuredNodeLabel,
@@ -13,6 +14,24 @@ import type {
   CompiledNodeLabelPlacement,
   NodeCompileContext,
 } from '../types';
+
+/** 节点标签布局输入，向量均为节点局部单位轴 */
+type InputLabelBox = {
+  /** 决定内外放置、对齐及旋转的边界标签配置 */
+  label: Pick<IRNodeLabel, 'rotate' | 'keepUpright' | 'placement' | 'align'>;
+  /** 节点局部坐标中的边界采样点 */
+  point: Position;
+  /** 采样点处朝外的单位法向量 */
+  outward: Position;
+  /** 采样点处沿边界的单位切向量 */
+  tangent: Position;
+  /** 已测量的标签文字框宽度 */
+  width: number;
+  /** 已测量的标签文字框高度 */
+  height: number;
+  /** 标签文字框与节点边界之间的净距离 */
+  distance: number;
+};
 
 /** 节点标签边附着方向对应的单位法向量 */
 const LABEL_BOUNDARY_DIRECTION = {
@@ -50,6 +69,67 @@ const calculateLabelTangentVector = (position: CanonicalNodeLabel['position']): 
   const radial = calculateLabelPlacementVector(position);
 
   return [-radial[1], radial[0]];
+};
+
+/** 根据节点外向轴和正向阅读设置计算标签旋转角 */
+const calculateLabelRotation = (
+  rotate: IRNodeLabel['rotate'],
+  keepUpright: boolean | undefined,
+  outward: Position,
+): number => {
+  if (rotate === undefined || rotate === 'none') return 0;
+
+  let degrees =
+    typeof rotate === 'number'
+      ? rotate
+      : Math.atan2(outward[1], outward[0]) * RAD_TO_DEG + (rotate === 'tangent' ? 90 : 0);
+  const normalized = normalizeDegrees(degrees);
+  if (keepUpright && normalized > 90 && normalized < 270) degrees += 180;
+
+  return degrees;
+};
+
+/** 旋转文字布局框沿单位向量的半投影长度 */
+const calculateLabelProjectedHalfExtent = (
+  vector: Position,
+  width: number,
+  height: number,
+  degrees: number,
+): number => {
+  const angle = degrees * DEG_TO_RAD;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+
+  return (
+    (Math.abs(vector[0] * cos + vector[1] * sin) * width) / 2 +
+    (Math.abs(-vector[0] * sin + vector[1] * cos) * height) / 2
+  );
+};
+
+/** 将已测量文字框放在边界内外，位置和旋转独立计算 */
+const placeLabelBox = ({
+  label,
+  point,
+  outward,
+  tangent,
+  width,
+  height,
+  distance,
+}: InputLabelBox): { center: Position; rotateDeg: number } => {
+  const rotateDeg = calculateLabelRotation(label.rotate, label.keepUpright, outward);
+  const extent = calculateLabelProjectedHalfExtent(outward, width, height, rotateDeg);
+  const offset = (label.placement === 'inside' ? -1 : 1) * (distance + extent);
+  const alignment =
+    (label.align === 'start' ? 1 : label.align === 'end' ? -1 : 0) *
+    calculateLabelProjectedHalfExtent(tangent, width, height, rotateDeg);
+
+  return {
+    center: [
+      point[0] + outward[0] * offset + tangent[0] * alignment,
+      point[1] + outward[1] * offset + tangent[1] * alignment,
+    ],
+    rotateDeg,
+  };
 };
 
 /** label 在 node 边界上的附着点 */
@@ -100,12 +180,7 @@ export const placeNodeLabel = (
   }
 
   const placed = placeLabelBox({
-    label: {
-      rotate: canon.rotate,
-      keepUpright: canon.keepUpright,
-      placement: canon.placement,
-      align: canon.align,
-    },
+    label: canon,
     point: calculateNodeLabelBorderPoint(layout, canon.position, boundaryState),
     outward: calculateLabelPlacementVector(canon.position),
     tangent: calculateLabelTangentVector(canon.position),

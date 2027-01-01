@@ -1,5 +1,4 @@
 import type {
-  AnyPathDefinition,
   ArrowDefinition,
   BoundaryDefinition,
   CanonicalTheme,
@@ -23,7 +22,6 @@ import {
   resolveClipRegistry,
   resolveCompositeRegistry,
   resolveMarkRegistry,
-  resolvePathRegistry,
   resolvePatternRegistry,
   resolveShapeRegistry,
   resolveThemeRegistry,
@@ -49,8 +47,6 @@ export type CompileEnvRegistries = Readonly<{
   markRegistry: ReadonlyMap<string, MarkDefinition>;
   /** 图案定义索引 */
   patternRegistry: ReadonlyMap<string, PatternDefinition>;
-  /** 路径定义索引 */
-  pathRegistry: ReadonlyMap<string, AnyPathDefinition>;
   /** 按命名空间与类型索引的复合定义 */
   compositeRegistry: CompositeRegistry;
   /** 主题定义索引 */
@@ -142,7 +138,6 @@ export const buildSharedCompileEnv = (options: SharedCompileEnvOptions = {}): Sh
       arrowRegistry: arrows,
       markRegistry: resolveMarkRegistry(options.marks, arrows),
       patternRegistry: resolvePatternRegistry(options.patterns),
-      pathRegistry: resolvePathRegistry(options.paths),
       compositeRegistry: resolveCompositeRegistry(options.composites),
       themeRegistry: resolveThemeRegistry(options.themeDefinitions),
     },

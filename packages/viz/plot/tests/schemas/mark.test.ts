@@ -182,7 +182,11 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
     encodings: { steps: [{ kind: 'move', to: [0, 0] }, step] },
   });
 
-  it('接受 stroke/ribbon 联合并校验 from/to、steps 与投影属性互斥', () => {
+  it('接受描边连线并校验 from/to、steps 与投影属性互斥', () => {
+    const steps = [
+      { kind: 'move', to: [0, 0] },
+      { kind: 'line', to: [1, 1] },
+    ];
     const strokeLink = {
       type: 'link',
       encodings: { from: endpointA, to: endpointB, strokeWidth: 'w' },
@@ -194,57 +198,20 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
     };
     expect(MarkSchema.parse(strokeLink)).toEqual({ ...strokeLink, contributeToDomain: true });
 
-    const ribbonLink = {
-      type: 'link',
-      encodings: { from: endpointA, to: endpointB, ribbon: { width: 'w', endWidth: 'w2' } },
-      properties: { kind: 'ribbon', ribbon: { width: { kind: 'taper', start: 10, end: 6 } } },
-    };
-    expect(MarkSchema.parse(ribbonLink)).toMatchObject({ ...ribbonLink, contributeToDomain: true });
-
     for (const invalid of [
       { type: 'link', encodings: { from: endpointA } },
       { type: 'link', encodings: { position: endpointA, from: endpointA, to: endpointB } },
       { type: 'path', encodings: { position: endpointA, from: endpointA, to: endpointB } },
-      { type: 'link', encodings: { from: endpointA, to: endpointB, steps: [{ kind: 'move', to: [0, 0] }] } },
+      { type: 'link', encodings: { from: endpointA, to: endpointB, steps } },
       {
         type: 'link',
-        encodings: { from: endpointA, to: endpointB },
-        properties: { kind: 'ribbon', arrow: { end: { length: 7 } } },
-      },
-      {
-        type: 'link',
-        encodings: { from: endpointA, to: endpointB },
-        properties: { kind: 'stroke', ribbon: { width: { kind: 'fixed', value: 8 } } },
-      },
-      {
-        type: 'link',
-        encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
+        encodings: { steps },
         properties: { projection: 'screen' },
       },
       {
         type: 'link',
-        encodings: { steps: [{ kind: 'move', to: [0, 0] }] },
+        encodings: { steps },
         properties: { projectionOptions: { interpolation: 'chord' } },
-      },
-      {
-        type: 'link',
-        encodings: { from: endpointA, to: endpointB },
-        properties: { kind: 'ribbon' },
-      },
-      {
-        type: 'link',
-        encodings: { from: endpointA, to: endpointB },
-        properties: { kind: 'ribbon', cornerRadius: 3, ribbon: { width: { kind: 'fixed', value: 2 } } },
-      },
-      {
-        type: 'link',
-        encodings: { from: endpointA, to: endpointB, ribbon: { width: 'w' } },
-        properties: { kind: 'ribbon', ribbon: { width: { kind: 'profile', name: 'bulge' } } },
-      },
-      {
-        type: 'link',
-        encodings: { from: endpointA, to: endpointB, ribbon: {} },
-        properties: { kind: 'ribbon', ribbon: { width: { kind: 'fixed', value: 4 } } },
       },
       {
         type: 'link',
@@ -266,13 +233,6 @@ describe('LinkMarkSchema 与显式步骤契约', () => {
     }
 
     expect(PathMarkSchema.safeParse({ type: 'path', encodings: { from: endpointA } }).success).toBe(false);
-    expect(
-      PathMarkSchema.safeParse({
-        type: 'path',
-        properties: { kind: 'ribbon', fill: '#336699' },
-        encodings: { position: endpointA, ribbon: { width: 'w' } },
-      }).success,
-    ).toBe(false);
   });
 
   it('LinkEndpointSchema 区分坐标与图元引用且 properties 省略与空对象均不物化 projection', () => {

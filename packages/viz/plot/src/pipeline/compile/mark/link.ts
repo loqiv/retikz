@@ -4,12 +4,12 @@ import type { DataRecord } from '@retikz/data';
 import type { CoordinateFrame } from '../../../contract';
 import { coordinateRoleNames, PlotWarningCode } from '../../../contract';
 import { RetikzPlotError } from '../../../error';
-import { assertRibbonCommandsCompatible, canProjectSegment, projectCoordinateSegment } from '../../../geometry';
+import { canProjectSegment, projectCoordinateSegment } from '../../../geometry';
 import type { InputMarkInstance } from '../../../providers';
 import { expandMarkInstances, mapPositionInput } from '../../../providers';
 import { parseCoordinateProjection } from '../../../resolve';
 import type { IRPlotLinkEndpoint, IRPlotLinkMark, IRPlotPositionBinding } from '../../../schemas';
-import { LinkMarkKind, ProjectionMode } from '../../../schemas';
+import { ProjectionMode } from '../../../schemas';
 import type {
   CompiledLinkCommandsItem,
   CompiledLinkEndpoint,
@@ -45,7 +45,7 @@ export const assertLinkMarkDeclaration = (mark: IRPlotLinkMark, markIndex?: numb
   }
 };
 
-/** 编译链接图元：执行静态投影模式/选项校验、坐标段投影及丝带拓扑检查，保留混合符号端点至下沉阶段解析 */
+/** 编译链接图元：执行静态投影模式与选项校验、坐标段投影，保留混合符号端点至下沉阶段解析 */
 export const compileLinkMark = (
   mark: IRPlotLinkMark,
   input: InputMarkInstance,
@@ -65,7 +65,6 @@ export const compileLinkMark = (
   );
   const segmentOptions = projectionOptions === undefined ? undefined : { params: projectionOptions };
   const projectionMode = mark.properties?.projection;
-  const isRibbon = mark.properties?.kind === LinkMarkKind.Ribbon;
 
   if (!hasSteps && !hasMarkTargets && projectionMode !== ProjectionMode.Screen && !canProjectSegment(frame)) {
     throw new RetikzPlotError(
@@ -192,7 +191,6 @@ export const compileLinkMark = (
       if (projected === null) {
         throw new RetikzPlotError('Link endpoints require valid mapped-role projection');
       }
-      if (isRibbon) assertRibbonCommandsCompatible(projected);
       commands = projected;
     }
 

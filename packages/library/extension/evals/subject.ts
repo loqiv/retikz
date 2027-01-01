@@ -3,14 +3,13 @@ import { toJSONSchema } from 'zod';
 import type { ZodType } from 'zod';
 
 import { buildSchemaEvalPrompt, gradeSchemaAnswer } from '../../../../scripts/evals';
-import type { SchemaEvalCase, SchemaEvalContract } from '../../../../scripts/evals';
+import type { SchemaEvalCase } from '../../../../scripts/evals';
 
 export type Task = SchemaEvalCase<JsonValue>;
 export function subject<T>(
   schema: ZodType<T>,
   cases: Array<Task>,
   options: {
-    project?: SchemaEvalContract['project'];
     validateBindings?: (input: T) => void;
   } = {},
 ) {
@@ -37,7 +36,7 @@ export function subject<T>(
             return [String(error)];
           }
         },
-        project: options.project ?? (input => input),
+        project: input => input,
         isDiscriminator: path => /\.(type|kind|name|mode)$/.test(path),
       }),
   };

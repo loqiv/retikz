@@ -3,7 +3,6 @@
   resolveBoundaryRegistry,
   resolveClipRegistry,
   resolveCompositeRegistry,
-  resolvePathRegistry,
   resolvePatternRegistry,
   resolveShapeRegistry,
   resolveThemeRegistry,
@@ -17,7 +16,6 @@ import { BUILTIN_ARROWS } from '../../src/providers/arrow';
 import { BUILTIN_BOUNDARIES } from '../../src/providers/boundary';
 import { BUILTIN_CLIPS } from '../../src/providers/clip';
 import { resolveMarkRegistry } from '../../src/providers/mark';
-import { BUILTIN_PATHS } from '../../src/providers/path';
 import { BUILTIN_PATTERNS } from '../../src/providers/pattern';
 import { buildProviderRegistry, requireProviderDefinition } from '../../src/providers/registry';
 import { BUILTIN_SHAPES } from '../../src/providers/shape/shape';
@@ -74,13 +72,6 @@ registerRegistry(
   resolveClipRegistry,
   index => ({ ...BUILTIN_CLIPS.get('rect')!, kind: `custom-${index}` }),
   definition => definition.kind,
-);
-registerRegistry(
-  'path',
-  BUILTIN_PATHS,
-  resolvePathRegistry,
-  index => ({ ...BUILTIN_PATHS.values().next().value!, name: `custom-${index}` }),
-  definition => definition.name,
 );
 registerRegistry(
   'pattern',

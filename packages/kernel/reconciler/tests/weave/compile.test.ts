@@ -1,12 +1,12 @@
-import type { IRPathBase, IRScene, IRScope, ScenePrimitive } from '@retikz/core';
-import { definePath, PathBaseSchema } from '@retikz/core';
+import type { IRPath, IRScene, IRScope, ScenePrimitive } from '@retikz/core';
 import { encodePropertyPath } from '@retikz/foundation';
 import type { CompileProvenanceSnapshot } from '@retikz/reconciler';
 import { describe, expect, it } from 'vitest';
-import { literal } from 'zod';
 
+import { BUILTIN_SHAPES } from '../../../core/src/providers/shape/shape';
 import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult, compileTestSnapshot } from '../helpers/compilation';
+import { flattenPrims } from '../helpers/flatten';
 
 const readEmissions = (provenance: CompileProvenanceSnapshot) =>
   [...provenance.ownerMap.values()]
@@ -33,7 +33,7 @@ const scene: IRScene = {
 
 describe('Weave 编译构建', () => {
   it('绘制路径的作者 id 可寻址但不遮蔽外层坐标', () => {
-    const path: IRPathBase = {
+    const path: IRPath = {
       type: 'path',
       id: 'A',
       children: [
@@ -41,14 +41,14 @@ describe('Weave 编译构建', () => {
         { type: 'step', kind: 'line', to: [5, 0] },
       ],
     };
-    const edge: IRPathBase = {
+    const edge: IRPath = {
       type: 'path',
       children: [
         { type: 'step', kind: 'move', to: { id: 'A' } },
         { type: 'step', kind: 'line', to: [100, 20] },
       ],
     };
-    const source = (drawing: IRPathBase): IRScene => ({
+    const source = (drawing: IRPath): IRScene => ({
       type: 'scene',
       version: 1,
       children: [
@@ -386,46 +386,52 @@ it('祖先 Scope 几何引用失败，未来声明不会提前对 Node 可见', 
   expect(() => new WeaveManager(input).mount()).toThrow(/Cannot resolve position/);
 });
 
-it('自定义 Path 重用相同图元对象时保留各自的发射来源', () => {
-  const primitive: ScenePrimitive = { type: 'rect', x: 0, y: 0, width: 10, height: 10 };
-  const kind = definePath({
-    name: 'shared-output',
-    schema: PathBaseSchema.extend({ kind: literal('shared-output') }),
-    layout: () => ({
-      boundsPoints: [
-        [0, 0],
-        [10, 10],
-      ],
-      outputInput: undefined,
-    }),
-    emit: () => [primitive],
-  });
+it('回填路径时保留标签、空路径、普通路径和嵌套作用域的绘制顺序', () => {
+  const line: IRPath = {
+    type: 'path',
+    children: [
+      { type: 'step', kind: 'move', to: [0, 0] },
+      { type: 'step', kind: 'line', to: [100, 0] },
+    ],
+  };
+  const labeled = (id: string): IRPath => ({ ...line, id, label: { text: id, interrupt: false } });
   const input: IRScene = {
     type: 'scene',
     version: 1,
     children: [
-      {
-        type: 'path',
-        kind: 'shared-output',
-        id: 'a',
-        children: [
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [10, 10] },
-        ],
-      },
-      {
-        type: 'path',
-        kind: 'shared-output',
-        id: 'b',
-        children: [
-          { type: 'step', kind: 'move', to: [0, 0] },
-          { type: 'step', kind: 'line', to: [10, 10] },
-        ],
-      },
+      labeled('a'),
+      { ...line, id: 'ordinary' },
+      { type: 'path', id: 'empty', children: [] },
+      { type: 'scope', children: [labeled('inner')] },
+      labeled('b'),
+      { ...labeled('front'), zIndex: -1 },
     ],
   };
-  const prepared = new WeaveManager(input, { paths: [kind] }, { shouldCaptureProvenance: true }).mount();
-  expect(prepared.compilation.result).toEqual(compileTestResult(input, { paths: [kind] }));
+  const full = compileTestSnapshot(input);
+  expect(new WeaveManager(input).mount().compilation).toEqual(full);
+  const order = flattenPrims(full.result.scene.primitives)
+    .filter(p => p.type === 'path' || p.type === 'text')
+    .map(p => (p.type === 'text' ? 'label' : p.id));
+  expect(order).toEqual(['front', 'label', 'a', 'label', 'ordinary', 'inner', 'label', 'b', 'label']);
+});
+
+it('自定义 Shape 重用相同图元对象时保留各自的发射来源', () => {
+  const primitive: ScenePrimitive = { type: 'rect', x: 0, y: 0, width: 10, height: 10 };
+  const shape = {
+    ...BUILTIN_SHAPES.get('rectangle')!,
+    name: 'shared-output',
+    emit: () => [primitive],
+  };
+  const input: IRScene = {
+    type: 'scene',
+    version: 1,
+    children: [
+      { type: 'node', shape: 'shared-output', id: 'a', position: [0, 0] },
+      { type: 'node', shape: 'shared-output', id: 'b', position: [10, 10] },
+    ],
+  };
+  const prepared = new WeaveManager(input, { shapes: [shape] }, { shouldCaptureProvenance: true }).mount();
+  expect(prepared.compilation.result).toEqual(compileTestResult(input, { shapes: [shape] }));
   const owners = [...prepared.compilation.provenance!.ownerMap.values()].filter(owner => owner.emissions.length > 0);
   expect(owners).toHaveLength(2);
 });
@@ -437,29 +443,20 @@ it.each(['empty', 'null-path', 'retained'] as const)('Scope 裁空与动画诊�
     animations: [
       { property: 'viewBox', duration: 100, keyframes: [{ at: 0, value: [0, 0, 10, 10] }] },
     ] as unknown as IRScope['animations'],
-    children: variant === 'null-path' ? [{ type: 'path', kind: 'empty-output' }] : [],
+    children: variant === 'null-path' ? [{ type: 'path', children: [] }] : [],
   };
   const input: IRScene = { type: 'scene', version: 1, children: [scope] };
-  const options = {
-    paths: [
-      definePath({
-        name: 'empty-output',
-        schema: PathBaseSchema.extend({ kind: literal('empty-output') }),
-        layout: () => null,
-        emit: () => [],
-      }),
-    ],
-  };
-  const full = compileTestSnapshot(input, options);
-  const weave = new WeaveManager(input, options).mount().compilation;
+  const full = compileTestSnapshot(input);
+  const weave = new WeaveManager(input).mount().compilation;
   expect(weave.result).toEqual(full.result);
   expect(weave.diagnostics).toEqual(full.diagnostics);
-  expect(weave.diagnostics).toHaveLength(variant === 'retained' ? 1 : 0);
+  expect(weave.diagnostics).toHaveLength(variant === 'empty' ? 0 : 1);
+  if (variant === 'null-path') expect(weave.diagnostics[0].code).toBe('PATH_TOO_SHORT');
   expect(weave.result.scene.primitives).toHaveLength(variant === 'retained' ? 1 : 0);
 });
 
 it.each(['opacity', 'viewBox'] as const)('Path 可见性变化更新 Scope 动画与诊断：%s', property => {
-  const empty: IRPathBase = { type: 'path', kind: 'empty-output' };
+  const empty: IRPath = { type: 'path', children: [] };
   const scope: IRScope = {
     type: 'scope',
     animations: (property === 'opacity'
@@ -470,19 +467,9 @@ it.each(['opacity', 'viewBox'] as const)('Path 可见性变化更新 Scope 动�
     children: [empty],
   };
   const source: IRScene = { type: 'scene', version: 1, children: [scope] };
-  const options = {
-    paths: [
-      definePath({
-        name: 'empty-output',
-        schema: PathBaseSchema.extend({ kind: literal('empty-output') }),
-        layout: () => null,
-        emit: () => [],
-      }),
-    ],
-  };
-  const session = new WeaveManager(source, options);
+  const session = new WeaveManager(source);
   session.mount();
-  const visible: IRPathBase = {
+  const visible: IRPath = {
     type: 'path',
     children: [
       { type: 'step', kind: 'move', to: [0, 0] },
@@ -494,7 +481,7 @@ it.each(['opacity', 'viewBox'] as const)('Path 可见性变化更新 Scope 动�
     const candidate = session.prepareUpdate({
       patched: [{ kind: 'update', target: { kind: 'child', scopeId: session.getScopeId([0]), index: 0 }, input: path }],
     });
-    const full = compileTestSnapshot({ ...source, children: [{ ...scope, children: [path] }] }, options);
+    const full = compileTestSnapshot({ ...source, children: [{ ...scope, children: [path] }] });
     expect(candidate.compilation).toEqual(full);
     expect(candidate.compilation.result.scene.primitives).toHaveLength(expectedPrimitiveCounts[stepIndex]);
     candidate.commit();

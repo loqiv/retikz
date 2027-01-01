@@ -10,6 +10,7 @@ import {
   GuideSchema,
   LinkMarkEncodingSchema,
   LinkMarkSchema,
+  LinkPropertiesSchema,
   MarkSchema,
   PathPropertiesSchema,
   PlotCellProjectionOptionsSchema,
@@ -21,9 +22,7 @@ import {
   PlotThemeResolutionSchema,
   Polar2DCellProjectionOptionsSchema,
   Polar2DSegmentProjectionOptionsSchema,
-  RibbonLinkPropertiesSchema,
   ScaleSchema,
-  StrokeLinkPropertiesSchema,
   VisualEncodingSchema,
 } from '@retikz/plot';
 import { BlockSchema, BlockHeaderSchema, BlockSectionSchema } from '@retikz/standard/block';
@@ -60,8 +59,7 @@ describe('SCHEMA_REGISTRY', () => {
       GuideSchema: { schema: GuideSchema },
       PathPropertiesSchema: { schema: PathPropertiesSchema },
       LinkMarkSchema: { schema: LinkMarkSchema },
-      StrokeLinkPropertiesSchema: { schema: StrokeLinkPropertiesSchema },
-      RibbonLinkPropertiesSchema: { schema: RibbonLinkPropertiesSchema },
+      LinkPropertiesSchema: { schema: LinkPropertiesSchema },
       PlotLinkStepSchema: { schema: PlotLinkStepSchema },
       LinkMarkEncodingSchema: { schema: LinkMarkEncodingSchema },
       CustomChannelBindingsSchema: { schema: CustomChannelBindingsSchema },

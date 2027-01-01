@@ -21,5 +21,4 @@ export type {
   IRTextSegment,
 } from './text';
 export * from './tex';
-export { BoundaryLabelSchema, LabelVisualStyleSchema } from './label';
-export type { IRBoundaryLabel } from './label';
+export { LabelVisualStyleSchema } from './label';

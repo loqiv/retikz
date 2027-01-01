@@ -6,7 +6,7 @@ import { expect, it } from 'vitest';
 
 import { writeNodeSchemaReferenceMdx } from '../../scripts/schema-reference/node';
 
-it('节点 Schema 生成保留完整家族和共享边界标签契约的双语说明', () => {
+it('节点 Schema 生成保留完整家族的双语说明', () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'retikz-node-schemas-'));
   try {
     writeNodeSchemaReferenceMdx(directory);
@@ -22,12 +22,9 @@ it('节点 Schema 生成保留完整家族和共享边界标签契约的双语�
           'NodeLabelPinSchema',
           'CoordinateSchema',
           'BoundarySchema',
-          'BoundaryLabelSchema',
         ].toSorted(),
       );
-      expect(source).toContain(
-        language === 'zh' ? 'Ribbon 端点直接使用此 Schema' : 'Ribbon endpoints use this schema directly',
-      );
+      expect(source).not.toContain('BoundaryLabelSchema');
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });

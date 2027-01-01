@@ -23,7 +23,6 @@ import {
   NODE_STATIC_LAYOUT_KEYS,
   NODE_STATIC_STYLE_KEYS,
   PATH_HOST_PROPERTY_KEYS,
-  PATH_RIBBON_HOST_PROPERTY_KEYS,
   PATH_STATIC_STYLE_KEYS,
   PATH_STYLE_KEYS,
 } from '../../../schemas';
@@ -349,14 +348,8 @@ export const buildGeometryMarkLabels = (
   );
 
 /** 按 Core 路径宿主属性键集合提取变换、实例参与与可选圆角属性 */
-export const pickPathHostProperties = (
-  properties: Record<string, unknown> | undefined,
-  includeCornerRadius = true,
-): Partial<IRPath> =>
-  pickDefinedProperties<Partial<IRPath>>(
-    properties,
-    includeCornerRadius ? PATH_HOST_PROPERTY_KEYS : PATH_RIBBON_HOST_PROPERTY_KEYS,
-  ) ?? {};
+export const pickPathHostProperties = (properties: Record<string, unknown> | undefined): Partial<IRPath> =>
+  pickDefinedProperties<Partial<IRPath>>(properties, PATH_HOST_PROPERTY_KEYS) ?? {};
 
 /** 按 Core `PathStyleSchema` 键集合从图元属性中提取路径样式，避免 Plot 专属字段泄漏至 `IRPath.style` */
 export const pickPathStyleProperties = (

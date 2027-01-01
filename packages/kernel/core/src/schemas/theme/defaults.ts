@@ -8,7 +8,7 @@ import { NodeSchema } from '../node/node';
 import { ArrowDetailSchema } from '../path/arrow';
 import { PathLabelSchema } from '../path/label';
 import { PathMarkPlacementSchema } from '../path/mark';
-import { PathBaseSchema, PathGeometrySchema, PathTransformSchema } from '../path/path';
+import { PathGeometrySchema, PathSchema, PathTransformSchema } from '../path/path';
 import { CascadingGraphicStyleSchema } from '../style/graphic';
 import { CssColorSchema, PositionDistanceSchema } from '../style/primitives';
 import { COMPOSITE_DEFAULT_KEY_PATTERN, isValidCompositeDefaultKey, rejectPrototypeKey } from './class';
@@ -82,7 +82,7 @@ export const NodeDefaultSchema = strictObject(NodeSchema.shape)
 
 /** 路径默认配置 */
 export const PathDefaultSchema = strictObject({
-  style: PathBaseSchema.shape.style,
+  style: PathSchema.shape.style,
   cornerRadius: PathGeometrySchema.shape.cornerRadius,
   ...PathTransformSchema.shape,
   label: PathLabelDefaultSchema.optional().describe('Defaults for existing path and step labels.'),
@@ -102,7 +102,7 @@ export const styleDefaultsBaseShape = {
     'Default configuration applied to nodes. Independent from the path channel.',
   ),
   path: PathDefaultSchema.optional().describe(
-    'Default configuration applied to path-like drawables. Includes label, arrow, and mark defaults.',
+    'Default configuration applied to paths. Includes label, arrow, and mark defaults.',
   ),
 };
 

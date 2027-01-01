@@ -3,8 +3,8 @@ import type { CircleOptions } from '@retikz/standard-vanilla/shape';
 import { circleInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { stripHydrationEventProps } from '../_shared';
 import { StandardDisplayName } from '../display-name';
-import { shapeEmbedProps } from './shared';
 
 /**
  * 圆形组件 `Circle` 的属性配置
@@ -26,4 +26,4 @@ export const Circle = CircleComponent as ReactEmbeddableComponent<CircleProps>;
 Circle.displayName = StandardDisplayName.Circle;
 Circle.isTier2Embeddable = true;
 Circle.inputEmbedAdapter = circleInputEmbedAdapter;
-Circle.createInputEmbedProps = shapeEmbedProps;
+Circle.createInputEmbedProps = stripHydrationEventProps;

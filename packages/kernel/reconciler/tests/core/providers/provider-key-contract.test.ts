@@ -3,7 +3,6 @@ import { literal, number, object, string, union } from 'zod';
 
 import type { IRScene } from '../../../../core/src';
 import { CompositeBaseSchema, defineComposite, defineShape, resolveCompositeRegistry } from '../../../../core/src';
-import { BUILTIN_PATHS } from '../../../../core/src/providers/path';
 import { BUILTIN_SHAPES } from '../../../../core/src/providers/shape/shape';
 import { compileTestResult } from '../../helpers/compilation';
 import { emptyFixtureLayout } from '../../helpers/layout-fixture';
@@ -100,12 +99,6 @@ describe('提供者键契约', () => {
     expect(() => compileTestResult(ir, { shapes: [rectangle] }).scene).toThrow(
       /duplicate shape registration: "rectangle"/,
     );
-  });
-
-  it('路径类型定义由定义名称作为键控', () => {
-    const pathNames = [...BUILTIN_PATHS.values()].map(def => def.name).sort();
-
-    expect(pathNames).toEqual(['stroke']);
   });
 
   it('复合定义将命名空间和类型声明为提供者键', () => {

@@ -1,0 +1,26 @@
+export const ribbonAnatomyI18n = {
+  zh: {
+    startCut: '起点截口 startAxis',
+    spine: '中心骨架 Spine（弧长 s）',
+    width: '弧长带宽 w(s)',
+    leftAttach: 'leftAttachment',
+    rightAttach: 'rightAttachment',
+    pullback: 'pullback（内缩箭底）',
+    endCap: '末端断面 arrow(align)',
+    support: 'supportPoint',
+    legendEndpoint: '蓝色：端点与端面',
+    legendSpine: '橙色：路径与宽度',
+  },
+  en: {
+    startCut: 'Start cut (startAxis)',
+    spine: 'Centerline spine (arc length s)',
+    width: 'Arc-length width w(s)',
+    leftAttach: 'leftAttachment',
+    rightAttach: 'rightAttachment',
+    pullback: 'pullback (retracted base)',
+    endCap: 'End cap: arrow(align)',
+    support: 'supportPoint',
+    legendEndpoint: 'Blue: endpoints & caps',
+    legendSpine: 'Orange: spine & width',
+  },
+} as const;

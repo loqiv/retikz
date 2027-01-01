@@ -92,23 +92,19 @@ describe('Plot Vanilla Tier2 适配器', () => {
     );
 
     expect(result.node).toEqual({ ...spec, width: 360, height: 200 });
-    expect(result.providerDependencies.roots).toEqual([
-      { capability: 'composite', namespace: 'plot', type: 'plot' },
-      { capability: 'path', name: 'ribbon' },
-    ]);
+    expect(result.providerDependencies.roots).toEqual([{ capability: 'composite', namespace: 'plot', type: 'plot' }]);
     expect(result.providerDependencies.providers.map(item => item.key)).toEqual([
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
       { capability: 'composite', namespace: 'standard', type: 'legend' },
       { capability: 'composite', namespace: 'layout', type: 'track' },
-      { capability: 'path', name: 'ribbon' },
       { capability: 'composite', namespace: 'plot', type: 'plot' },
     ]);
-    expect(result.providerDependencies.providers).toHaveLength(6);
+    expect(result.providerDependencies.providers).toHaveLength(5);
     expect(result.providerDependencies.providers[2]?.dependencies).toEqual([
       { capability: 'composite', namespace: 'layout', type: 'track' },
     ]);
-    expect(result.providerDependencies.providers[5]).toMatchObject({
+    expect(result.providerDependencies.providers[4]).toMatchObject({
       key: { capability: 'composite', namespace: 'plot', type: 'plot' },
       dependencies: [
         { capability: 'shape', name: 'sector' },
@@ -183,31 +179,27 @@ describe('Plot Vanilla Tier2 适配器', () => {
 
     expect(first).not.toHaveProperty('datasets');
     expect(first).not.toHaveProperty('makeComposites');
-    expect(first.providerDependencies.roots).toEqual([
-      { capability: 'composite', namespace: 'plot', type: 'plot' },
-      { capability: 'path', name: 'ribbon' },
-    ]);
+    expect(first.providerDependencies.roots).toEqual([{ capability: 'composite', namespace: 'plot', type: 'plot' }]);
     expect(first.providerDependencies.providers.map(provider => provider.key)).toEqual([
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
       { capability: 'composite', namespace: 'standard', type: 'legend' },
       { capability: 'composite', namespace: 'layout', type: 'track' },
-      { capability: 'path', name: 'ribbon' },
       { capability: 'composite', namespace: 'plot', type: 'plot' },
     ]);
-    expect(first.providerDependencies.providers).toHaveLength(6);
-    expect(first.providerDependencies.providers[5]?.key).toEqual({
+    expect(first.providerDependencies.providers).toHaveLength(5);
+    expect(first.providerDependencies.providers[4]?.key).toEqual({
       capability: 'composite',
       namespace: 'plot',
       type: 'plot',
     });
-    expect(first.providerDependencies.providers[5]?.dependencies).toEqual([
+    expect(first.providerDependencies.providers[4]?.dependencies).toEqual([
       { capability: 'shape', name: 'sector' },
       { capability: 'shape', name: 'contour' },
       { capability: 'composite', namespace: 'standard', type: 'legend' },
     ]);
-    expect(first.providerDependencies.providers[5]?.makeDefinition).toBe(
-      second.providerDependencies.providers[5]?.makeDefinition,
+    expect(first.providerDependencies.providers[4]?.makeDefinition).toBe(
+      second.providerDependencies.providers[4]?.makeDefinition,
     );
   });
 

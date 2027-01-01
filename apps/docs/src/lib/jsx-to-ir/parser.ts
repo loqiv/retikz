@@ -107,7 +107,7 @@ const walkJsxElement = (node: AstNode, key?: number): ReactElement => {
   if (Component === Path) {
     const hasSteps = hasContentOtherThan(content, PathLabel);
     if ('way' in props) throw new Error('Path 不支持 way，请使用 Draw');
-    if (!hasSteps && (props.kind === undefined || props.kind === 'stroke')) throw new Error('普通 Path 必须指定 Step');
+    if (!hasSteps) throw new Error('Path 必须指定 Step');
   }
   if (Component === Draw) {
     if (!Array.isArray(props.way)) throw new Error('Draw 必须指定 way');

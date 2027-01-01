@@ -1,5 +1,3 @@
-import type { Position } from '@retikz/math';
-
 import type { TextContentLine } from '../../contract';
 import { resolveTextMetrics } from '../../resolve';
 import { ASCENT_FACTOR, getOrCreateGraphemeSegmenter, getOrCreateWordSegmenter } from './metrics';
@@ -11,11 +9,10 @@ import type {
   CompiledTextLineLayout,
   InlinePiece,
   InputInlineSegmentLayout,
-  InputLabelBox,
   TextLayoutContext,
   TextBlockLayoutOptions,
 } from './types';
-import { calculateLabelProjectedHalfExtent, calculateLabelRotation, visitTextTokens } from './utils';
+import { visitTextTokens } from './utils';
 
 /** 度量一行 inline segment，并返回可 emit 的行布局 */
 const layoutTextLine = (
@@ -251,30 +248,4 @@ export const measureMaxTextTokenWidth = (
     if (unit !== ' ') width = Math.max(width, resolveTextMetrics(measureText(unit, font)).width);
   });
   return width;
-};
-
-/** 将已测量文字框放在边界内外，位置和旋转独立计算 */
-export const placeLabelBox = ({
-  label,
-  point,
-  outward,
-  tangent,
-  width,
-  height,
-  distance,
-}: InputLabelBox): { center: Position; rotateDeg: number } => {
-  const rotateDeg = calculateLabelRotation(label.rotate, label.keepUpright, outward);
-  const extent = calculateLabelProjectedHalfExtent(outward, width, height, rotateDeg);
-  const offset = (label.placement === 'inside' ? -1 : 1) * (distance + extent);
-  const alignment =
-    (label.align === 'start' ? 1 : label.align === 'end' ? -1 : 0) *
-    calculateLabelProjectedHalfExtent(tangent, width, height, rotateDeg);
-
-  return {
-    center: [
-      point[0] + outward[0] * offset + tangent[0] * alignment,
-      point[1] + outward[1] * offset + tangent[1] * alignment,
-    ],
-    rotateDeg,
-  };
 };

@@ -1,58 +1,30 @@
-import type { PropertyPath } from '@retikz/foundation';
 import { formatPropertyPath } from '@retikz/foundation';
 
-import type { AnyPathDefinition, CanonicalTheme } from '../../contract';
+import type { CanonicalTheme } from '../../contract';
 import { RetikzCoreError, RetikzCoreErrorCode } from '../../error';
-import type { ProviderRegistry } from '../../providers';
 import { requireProviderDefinition } from '../../providers';
-import type { IRPathBase } from '../../schemas';
-import { DEFAULT_ARROW_SHAPE, StrokePathSchema } from '../../schemas';
-import { extractProviderElementPayload, parseProviderPayload } from '../provider';
+import { DEFAULT_ARROW_SHAPE } from '../../schemas';
 import { resolveMarkStyle } from './mark';
 import type {
+  CanonicalPath,
   CanonicalPathArrowGeometry,
   CanonicalPathArrow,
   MarkColorSource,
   CanonicalPathMark,
   PathColorSource,
-  PathDefinitionResolution,
   PathResolution,
   PathResolveContext,
-  StrokePathResolution,
 } from './types';
 
 /** 路径描边与箭头接触处的重叠量，以宿主线宽为单位 */
 const ARROW_PATH_CONTACT_OVERLAP = 0.5;
 
-/** 查找路径定义，并用其完整 schema 解析路径输入 */
-export const resolvePathDefinition = (
-  path: PathColorSource,
-  pathRegistry: ProviderRegistry<AnyPathDefinition>,
-  irPath: PropertyPath,
-): PathDefinitionResolution => {
-  const kind = path.kind ?? 'stroke';
-  const definition = requireProviderDefinition(pathRegistry, kind);
-  if (definition.schema === StrokePathSchema && path.children !== undefined && path.kindOptions === undefined) {
-    return { kind, definition, path: path as unknown as IRPathBase };
-  }
-  const parsed = parseProviderPayload({
-    capability: 'path',
-    providerName: kind,
-    irPath,
-    payloadName: 'path',
-    schema: definition.schema,
-    value: extractProviderElementPayload(path),
-  });
-
-  return { kind, definition, path: parsed as IRPathBase };
-};
-
-type NormalizedStrokeResolveContext = PathResolveContext & Readonly<{ theme: CanonicalTheme }>;
+type NormalizedPathResolveContext = PathResolveContext & Readonly<{ theme: CanonicalTheme }>;
 
 /** 绑定箭头定义，确定外观、有效尺寸及端点接触与收缩参数 */
 const resolveArrowMark = (
   mark: MarkColorSource,
-  context: NormalizedStrokeResolveContext,
+  context: NormalizedPathResolveContext,
   side: 'start' | 'end',
 ): CanonicalPathArrow => {
   const shape = mark.shape ?? DEFAULT_ARROW_SHAPE;
@@ -108,7 +80,7 @@ const resolveArrowMark = (
 /** 解析已声明的起点、终点箭头，并以声明对象为键保存结果 */
 const resolveEndpointArrowProviders = (
   arrow: PathColorSource['arrow'],
-  context: NormalizedStrokeResolveContext,
+  context: NormalizedPathResolveContext,
 ): ReadonlyMap<NonNullable<NonNullable<PathColorSource['arrow']>['start']>, CanonicalPathArrow> => {
   // 按端点声明对象索引的箭头解析结果
   const resolutionMap = new Map<NonNullable<NonNullable<PathColorSource['arrow']>['start']>, CanonicalPathArrow>();
@@ -121,21 +93,13 @@ const resolveEndpointArrowProviders = (
   return resolutionMap;
 };
 
-/** 为 Stroke 路径补齐缺省填充和描边并绑定箭头与沿线标记定义；不足以绘制的步骤序列（单个矩形步骤除外）返回空绑定表 */
-export const resolveStrokePathProviders = <TResolution extends PathResolution>(
-  resolution: TResolution,
-  context: NormalizedStrokeResolveContext,
-): TResolution & StrokePathResolution => {
-  const path = {
-    ...resolution.canonicalPath,
-    fill: resolution.canonicalPath.fill ?? 'none',
-    stroke: resolution.canonicalPath.stroke ?? 'currentColor',
-  };
-  const children = path.children;
-  const strokeTooShort = children === undefined || (children.length < 2 && children[0]?.kind !== 'rectangle');
-  if (strokeTooShort) {
-    return { ...resolution, canonicalPath: path, stroke: { arrowMap: new Map(), markMap: new Map() } };
-  }
+/** 绑定端点箭头与沿线标记，过短的路径没有装饰。 */
+export const resolvePathDecorations = (
+  path: CanonicalPath,
+  context: NormalizedPathResolveContext,
+): Pick<PathResolution, 'arrowMap' | 'markMap'> => {
+  const { children } = path;
+  if (children.length < 2 && children[0]?.kind !== 'rectangle') return { arrowMap: new Map(), markMap: new Map() };
 
   // 按标记声明对象索引的解析结果
   const markMap = new Map<NonNullable<typeof path.marks>[number], CanonicalPathMark>();
@@ -155,9 +119,5 @@ export const resolveStrokePathProviders = <TResolution extends PathResolution>(
       }),
     );
   }
-  return {
-    ...resolution,
-    canonicalPath: path,
-    stroke: { arrowMap: resolveEndpointArrowProviders(path.arrow, context), markMap },
-  };
+  return { arrowMap: resolveEndpointArrowProviders(path.arrow, context), markMap };
 };

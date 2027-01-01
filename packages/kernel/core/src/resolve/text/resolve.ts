@@ -1,5 +1,4 @@
 import type { TextInlineSegment, TextFont, TextContentLineStyle } from '../../contract';
-import { BoundaryLabelSchema } from '../../schemas';
 import { combineOpacity } from '../style';
 import { DEFAULT_CANONICAL_THEME } from '../theme';
 import { resolveFontFamilyToken } from '../theme-tokens';
@@ -17,9 +16,6 @@ import type {
 } from './types';
 
 const TEXT_TEX_PARSE_ERROR = 'TEXT_TEX_PARSE_ERROR';
-
-/** 边界标签的静态默认值，模块初始化时从权威 Schema 读取一次 */
-export const DEFAULT_BOUNDARY_LABEL = BoundaryLabelSchema.parse({ text: '' });
 
 /** 提取行级显式字体字段并换算字号，不写入值为 `undefined` 的属性以免覆盖块字体 */
 const resolveExplicitFont = (

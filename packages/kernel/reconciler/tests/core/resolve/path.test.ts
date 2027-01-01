@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import type { IRPathBase, IRScene, IRStep } from '../../../../core/src/schemas';
-import {
-  resolvePathWithBuiltinProviders,
-  resolveStrokePathWithBuiltinProviders,
-} from '../../../../core/tests/resolve/path-helper';
+import type { IRPath, IRScene, IRStep } from '../../../../core/src/schemas';
+import { resolvePathWithBuiltinProviders } from '../../../../core/tests/resolve/path-helper';
 import { compileTestResult } from '../../helpers/compilation';
 
-const path = (overrides: Partial<IRPathBase> = {}): IRPathBase => ({
+const path = (overrides: Partial<IRPath> = {}): IRPath => ({
   type: 'path',
   children: [
     { type: 'step', kind: 'move', to: [0, 0] },
@@ -16,24 +13,32 @@ const path = (overrides: Partial<IRPathBase> = {}): IRPathBase => ({
   ...overrides,
 });
 
-const sceneWith = (pathValue: IRPathBase): IRScene => ({
+const sceneWith = (pathValue: IRPath): IRScene => ({
   version: 1,
   type: 'scene',
   children: [pathValue],
 });
 
 describe('resolvePath', () => {
+  it.each([{ stroke: 'crimson' as const }, { color: 'crimson' as const }])(
+    '路径主色或描边传到最终图元，缺省不填充 %j',
+    style => {
+      const { scene } = compileTestResult(sceneWith(path({ style })));
+      expect(scene.primitives.find(item => item.type === 'path')).toMatchObject({ stroke: 'crimson', fill: 'none' });
+    },
+  );
+
   it('解决有效宽度和描边绘制默认值，而不更改显式值', () => {
     const resolved = resolvePathWithBuiltinProviders(path(), { irPath: ['children', 2] });
     expect(resolved.irPath).toEqual(['children', 2]);
     expect(resolved.canonicalPath.strokeWidth).toBe(1);
-    expect(resolveStrokePathWithBuiltinProviders(path()).canonicalPath).toMatchObject({
+    expect(resolvePathWithBuiltinProviders(path()).canonicalPath).toMatchObject({
       strokeWidth: 1,
       fill: 'none',
       stroke: '#09090b',
     });
     expect(
-      resolveStrokePathWithBuiltinProviders(
+      resolvePathWithBuiltinProviders(
         path({
           style: { strokeWidth: 2, fill: 'gold', stroke: 'none' },
         }),
@@ -54,14 +59,14 @@ describe('resolvePath', () => {
       }),
     );
 
-    expect(canonical.canonicalPath.children![1]).toMatchObject({ kind: 'bend', bendDirection: 'left', bendAngle: 30 });
-    expect(canonical.canonicalPath.children![2]).toMatchObject({
+    expect(canonical.canonicalPath.children[1]).toMatchObject({ kind: 'bend', bendDirection: 'left', bendAngle: 30 });
+    expect(canonical.canonicalPath.children[2]).toMatchObject({
       kind: 'bend',
       bendDirection: 'right',
       bendAngle: -15,
     });
-    expect(canonical.canonicalPath.children![3]).toMatchObject({ kind: 'circlePath', closed: 'chord' });
-    expect(canonical.canonicalPath.children![4]).toMatchObject({ kind: 'ellipsePath', closed: 'open' });
+    expect(canonical.canonicalPath.children[3]).toMatchObject({ kind: 'circlePath', closed: 'chord' });
+    expect(canonical.canonicalPath.children[4]).toMatchObject({ kind: 'ellipsePath', closed: 'open' });
   });
 
   it('在不更改几何输入的情况下扩展折叠和平滑静态默认值', () => {
@@ -75,9 +80,9 @@ describe('resolvePath', () => {
       }),
     );
 
-    expect(canonical.canonicalPath.children![1]).toMatchObject({ kind: 'fold', fraction: 0.5 });
-    expect(canonical.canonicalPath.children![2]).toMatchObject({ kind: 'smooth', tension: 1 });
-    expect(canonical.canonicalPath.children![0]).toMatchObject({ to: [0, 0] });
+    expect(canonical.canonicalPath.children[1]).toMatchObject({ kind: 'fold', fraction: 0.5 });
+    expect(canonical.canonicalPath.children[2]).toMatchObject({ kind: 'smooth', tension: 1 });
+    expect(canonical.canonicalPath.children[0]).toMatchObject({ to: [0, 0] });
   });
 
   it('规范化每个几何标签位置、边和距离', () => {
@@ -101,7 +106,7 @@ describe('resolvePath', () => {
       path({ children: [{ type: 'step', kind: 'move', to: [0, 0] }, ...children] }),
     );
 
-    for (const [index, step] of canonical.canonicalPath.children!.slice(1).entries()) {
+    for (const [index, step] of canonical.canonicalPath.children.slice(1).entries()) {
       expect(step).toMatchObject({ label: { position: expected[index], side: 'top', distance: 4 } });
     }
 
@@ -118,7 +123,7 @@ describe('resolvePath', () => {
             },
           ],
         }),
-      ).canonicalPath.children![1],
+      ).canonicalPath.children[1],
     ).toMatchObject({ label: { position: 0.5, side: 'center', distance: 4 } });
   });
 

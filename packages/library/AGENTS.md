@@ -14,7 +14,7 @@
 
 | 包                         | 解决的问题                      | 拥有                                                                | 不拥有                                                |
 | -------------------------- | ------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
-| `@retikz/extension`        | 提供可选官方绘图定义            | Core provider 实现、参数 schema、动画效果工厂与 Ribbon profile 契约 | Tier 2 composite、Layout、adapter、Core registry 机制 |
+| `@retikz/extension`        | 提供可选官方绘图定义            | Core provider 实现、参数 schema 与动画效果工厂                       | Tier 2 composite、Layout、adapter、Core registry 机制 |
 | `@retikz/standard`         | 提供宿主无关的通用绘图组合      | Tier 2 composite、任意 child Surface、lowering                      | Core provider 扩展、排版 solver、领域解析             |
 | `@retikz/standard-react`   | 用 React 使用 Standard 能力     | JSX sugar、props → Standard 输入、React runtime 接线                | Standard schema、lowering、registry 与 Core 语义      |
 | `@retikz/standard-vanilla` | 用无框架 API 使用 Standard 能力 | builder、SSR / mount 编排、Vanilla runtime 接线                     | Standard schema、lowering、registry 与 Core 语义      |

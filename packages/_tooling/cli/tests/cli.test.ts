@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 
-import { createLayoutProbeRecoverableError, RetikzCoreError, RetikzCoreErrorCode } from '@retikz/core';
+import { createLayoutProbeRecoverableError, defineComposite, RetikzCoreError, RetikzCoreErrorCode } from '@retikz/core';
 import { SceneReconciler } from '@retikz/reconciler';
 import { StandardBlockType } from '@retikz/standard/block';
 import { StandardCollectionType } from '@retikz/standard/collection';
 import { StandardPresentationType } from '@retikz/standard/presentation';
+import { StandardRibbonType } from '@retikz/standard/ribbon';
 import { StandardShapeType } from '@retikz/standard/shape';
 import { assert, expect, onTestFinished, test, vi } from 'vitest';
 
@@ -115,20 +116,16 @@ test('extension catalog resolves public parameter schemas and renders the packag
   const catalog = (await cli(['schema', 'extension'])).data;
   expect(catalog.version).toBe((await cli(['doctor'])).data.versions['@retikz/extension']);
   const names = catalog.schemas.map(({ name }: { name: string }) => name);
-  expect(names).toEqual(
-    expect.arrayContaining(['star-shape', 'sidePorts-boundary', 'ticks-mark', 'compound-clip', 'ribbon']),
-  );
+  expect(names).toEqual(expect.arrayContaining(['star-shape', 'sidePorts-boundary', 'ticks-mark', 'compound-clip']));
   const batch = await describeSchema('extension', names);
   expect(batch.schemas).toHaveLength(names.length);
   expect((await cli(['schema', 'extension', 'star-shape', '--path', 'points'])).data.schema.minimum).toBe(3);
-  expect((await cli(['schema', 'extension', 'ribbon-bulge'])).data.schema.required).toEqual(['base', 'peak']);
 
   const examples = new URL('../../../library/extension/skills/retikz-extension/examples/', import.meta.url);
   const directory = await mkdtemp(join(tmpdir(), 'retikz-extension-'));
   onTestFinished(() => rm(directory, { recursive: true, force: true }));
   for (const [name, markers] of [
     ['connections', ['Store', 'Queue']],
-    ['ribbons', ['Flow', '<path']],
     ['windows', ['<pattern', '<clipPath', '@keyframes']],
   ] as const) {
     const source = fileURLToPath(new URL(name + '.json', examples));
@@ -140,39 +137,42 @@ test('extension catalog resolves public parameter schemas and renders the packag
   }
 });
 
-test('extension provider schema, authoring, resolution and geometry errors are invalid input', async () => {
+test('extension provider schema and geometry errors are invalid input', async () => {
   const children = [
     { type: 'step', kind: 'move', to: [0, 0] },
     { type: 'step', kind: 'line', to: [80, 0] },
   ];
   const path = { type: 'path', children };
-  const ribbon = { ...path, kind: 'ribbon' };
-  const width = { kind: 'fixed', value: 10 };
   for (const [child, code] of [
     [{ type: 'node', shape: 'star' }, 'IR_TYPE'],
     [{ type: 'node', boundary: { type: 'sidePorts', params: { count: 17 } } }, 'IR_SCHEMA'],
     [{ type: 'scope', clip: { kind: 'circle', params: {} }, children: [] }, 'IR_TYPE'],
-    [{ ...ribbon, kindOptions: { width: { ...width, value: -1 } } }, 'IR_SCHEMA'],
     [{ ...path, marks: [{ shape: 'ticks', position: 0.5, params: { count: 4 } }] }, 'IR_SCHEMA'],
     [
-      { ...ribbon, kindOptions: { width, end: { cap: { name: 'arc', params: { center: [0, 0], radius: -1 } } } } },
-      'EXTENSION_AUTHORING_INVALID',
+      {
+        type: 'node',
+        shape: { type: 'trapezoid', params: { shortSideRatio: Number.MIN_VALUE } },
+        layout: { padding: 10 },
+      },
+      'EXTENSION_GEOMETRY_INVALID',
     ],
-    [{ ...ribbon, kindOptions: { width: { kind: 'profile', name: 'unknown' } } }, 'EXTENSION_RESOLVE_INVALID'],
-    [{ ...ribbon, kindOptions: { width, start: { direction: 0 } } }, 'EXTENSION_GEOMETRY_INVALID'],
   ] as const) {
     const receipt = await cli(['validate', '-'], 3, JSON.stringify({ type: 'scene', version: 1, children: [child] }));
     expect(receipt.errors[0].code).toBe(code);
   }
 });
 
-test('standard catalog resolves all four subpaths and its examples compile with shared dependencies', async () => {
+test('standard catalog resolves all five subpaths and its examples compile with shared dependencies', async () => {
   const catalog = (await cli(['schema', 'standard'])).data;
   expect(catalog.version).toBe((await cli(['doctor'])).data.versions['@retikz/standard']);
   const names = catalog.schemas.map(({ name }: { name: string }) => name);
-  const expected = [StandardShapeType, StandardPresentationType, StandardCollectionType, StandardBlockType].flatMap(
-    types => Object.values(types),
-  );
+  const expected = [
+    StandardShapeType,
+    StandardRibbonType,
+    StandardPresentationType,
+    StandardCollectionType,
+    StandardBlockType,
+  ].flatMap(types => Object.values(types));
   expect([...names].sort()).toEqual(expected.sort());
   const batch = await describeSchema('standard', names);
   expect(batch.schemas.map(item => item.name)).toEqual(names);
@@ -193,6 +193,137 @@ test('standard catalog resolves all four subpaths and its examples compile with 
     const content = await readFile(target, 'utf8');
     for (const marker of markers) expect(content).toContain(marker);
   }
+});
+
+test('standard ribbon validates and renders with the built-in definitions', async () => {
+  const scene = {
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        namespace: 'standard',
+        type: 'ribbon',
+        start: [0, 0],
+        end: [120, 0],
+        label: { text: 'Flow' },
+      },
+    ],
+  };
+  expect((await cli(['validate', '-'], 0, JSON.stringify(scene))).warnings).toEqual([]);
+  const svg = renderSvg(scene);
+  expect(svg).toContain('<path');
+  expect(svg).toContain('Flow');
+});
+
+test('ribbon geometry errors identify the authored field and scene occurrence', async () => {
+  const ribbon = {
+    namespace: 'standard',
+    type: 'ribbon',
+    start: [0, 0],
+    end: [100, 0],
+  };
+  const invalidRibbon = { ...ribbon, end: [0, 0] };
+  for (const [fields, path] of [
+    [{ end: [0, 0] }, '/children/0/end'],
+    [{ width: 20, label: { text: 'Flow', position: { segment: 1 } } }, '/children/0/label/position/segment'],
+    [
+      {
+        width: 20,
+        via: [
+          [50, 0],
+          [50, 0],
+        ],
+      },
+      '/children/0/via/1',
+    ],
+    [{ width: 200, end: { position: [100, 0], cap: 'arrow' } }, '/children/0/end/cap'],
+    [{ end: { position: [100, 0], curve: 'arc', tangent: 0 } }, '/children/0/end/curve'],
+    [
+      {
+        curve: 'chord',
+        focus: [50, 50],
+        end: { position: [100, 0], tension: 2.5 },
+      },
+      '/children/0/end/tension',
+    ],
+  ] as const) {
+    const scene = JSON.stringify({ type: 'scene', version: 1, children: [{ ...ribbon, ...fields }] });
+    expect((await cli(['validate', '-'], 3, scene)).errors[0]).toMatchObject({
+      code: 'STANDARD_GEOMETRY_INVALID',
+      path,
+    });
+  }
+  const scene = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [
+      { ...ribbon, width: 12 },
+      { type: 'scope', children: [invalidRibbon] },
+    ],
+  });
+  expect((await cli(['validate', '-'], 3, scene)).errors[0].path).toBe('/children/1/children/0/end');
+  const nested = JSON.stringify({
+    type: 'scene',
+    version: 1,
+    children: [
+      {
+        namespace: 'layout',
+        type: 'flex',
+        children: [{ kind: 'flex', child: { namespace: 'standard', type: 'surface', child: invalidRibbon } }],
+      },
+    ],
+  });
+  expect((await cli(['validate', '-'], 3, nested)).errors[0].path).toBe('/children/0/children/0/child/child/end');
+
+  const invalidLabel = { ...ribbon, width: 20, label: { text: 'Flow', position: { segment: 1 } } };
+  for (const [container, path] of [
+    [{ type: 'array', items: [{ content: invalidLabel }] }, '/children/0/items/0/content/label/position/segment'],
+    [
+      { type: 'legend', content: { kind: 'items', items: [{ key: 'flow', sample: invalidRibbon, label: 'Flow' }] } },
+      '/children/0/content/items/0/sample/end',
+    ],
+    [{ type: 'blockHeader', prefix: invalidRibbon }, '/children/0/prefix/end'],
+    [{ type: 'blockSection', summary: invalidRibbon }, '/children/0/summary/end'],
+  ] as const) {
+    const input = JSON.stringify({ type: 'scene', version: 1, children: [{ namespace: 'standard', ...container }] });
+    expect((await cli(['validate', '-'], 3, input)).errors[0]).toMatchObject({
+      code: 'STANDARD_GEOMETRY_INVALID',
+      path,
+    });
+  }
+
+  // CLI 路径绑定仅作用于内置 Ribbon，不得向调用方自定义复合组件注入 runtimeInput
+  let seenRuntimeInput: unknown = 'uncalled';
+  const customDefinition = defineComposite({
+    namespace: 'custom',
+    type: 'probe',
+    schema: { parse: (value: unknown) => value as { namespace: 'custom'; type: 'probe' } } as never,
+    prepare: (_source, context) => {
+      seenRuntimeInput = context.runtimeInput;
+      return undefined;
+    },
+    layout: (_, request) =>
+      request.kind === 'contribution'
+        ? {
+            kind: 'contribution',
+            contribution:
+              request.axis === 'x'
+                ? { axis: 'x', width: 10 }
+                : request.axis === 'y'
+                  ? { axis: 'y', height: 10 }
+                  : { axis: 'both', width: 10, height: 10 },
+          }
+        : {
+            kind: 'layout',
+            layout: { allocationBounds: { x: 0, y: 0, width: 10, height: 10 }, outputInput: undefined },
+          },
+    compose: () => ({ children: [] }),
+  });
+  prepareDiagram(
+    { type: 'scene', version: 1, children: [{ namespace: 'custom', type: 'probe' }] },
+    { definitions: { composites: [customDefinition] } },
+  );
+  expect(seenRuntimeInput).toBeUndefined();
 });
 
 test('standard rejects invalid composite inputs before rendering', async () => {
@@ -697,6 +828,25 @@ test('leading --json works, option values do not enable JSON mode, and --theme k
   const overridden = await cli(['render', '-', '-o', join(directory, 'light.svg'), '--theme', 'light'], 0, darkIr);
   expect(overridden.data.theme).toBe('light');
   await cli(['render', '-', '-o', join(directory, 'auto.svg'), '--theme', 'auto'], 2, darkIr);
+});
+
+test('nested probe paths prefix relative fields once and preserve absolute paths', () => {
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
+  const mount = vi.spyOn(SceneReconciler.prototype, 'mount');
+  for (const details of [{ path: ['fill'] }, { fieldPath: ['children', 2, 'fill'] }]) {
+    const cause = new RetikzCoreError(RetikzCoreErrorCode.Color, 'invalid fill', { details });
+    const inner = createLayoutProbeRecoverableError('inner', { irPath: ['children', 2], cause });
+    mount.mockImplementationOnce(() => {
+      throw createLayoutProbeRecoverableError('outer', { irPath: ['children', 1], cause: inner });
+    });
+    expect(() => prepareDiagram(ir)).toThrow(
+      expect.objectContaining({
+        details: expect.objectContaining({ diagnostics: [expect.objectContaining({ path: '/children/2/fill' })] }),
+      }),
+    );
+  }
 });
 
 test('only registered layout probe failures unwrap to input diagnostics', () => {

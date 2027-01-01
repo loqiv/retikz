@@ -5,8 +5,9 @@ keywords: Ribbon、端面方向、端帽、CatmullRom、采样、判别联合、
 
 # ADR-001：Ribbon 端面约束与采样曲线轮廓
 
-- 状态：Accepted
+- 状态：Superseded
 - 决策日期：2026-09-29
+- 后继决策：随着 Kernel v0.6 移除自定义 Path 扩展机制及 `@retikz/extension` 移除旧 Ribbon 实现，本文已被 [Standard ADR-048](../../standard/v0.1/048-ribbon-composite.md) 全面替代
 - 关联：[Extension 包边界](../../standard/v0.1/032-extension-package-boundary.md) · [Ribbon Path Kind](../../standard/v0.1/024-ribbon-as-standard-path-kind.md) · [Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
 
 ## 背景与目标

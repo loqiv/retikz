@@ -2093,7 +2093,7 @@ export type CurveLengthModel = Readonly<{
 
 </DocTabs>
 
-#### <ApiSourceLink label={"curveMetrics"} path={"packages/kernel/math/src/algorithms/curve-metrics.ts"} startLine={221}>curveMetrics</ApiSourceLink>
+#### <ApiSourceLink label={"curveMetrics"} path={"packages/kernel/math/src/algorithms/curve-metrics.ts"} startLine={291}>curveMetrics</ApiSourceLink>
 
 Unlike the one-shot polyline estimate of `curve.approximateLength`, these utilities build an adaptive cumulative table for O(log n) high-precision distance and parameter lookups. Keep the input segment immutable during the model lifetime; `prepare` returns `null` on non-finite results or exhausted subdivision budgets, while `distanceAt` and `parameterAt` clamp out-of-range inputs and return `0` on zero-length curves.
 

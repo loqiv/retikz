@@ -3,21 +3,12 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { BuiltinPath } from '../../../../packages/kernel/core/src/index.ts';
 import {
-  BuiltinRibbonWidthProfile,
-  RibbonAlignment,
-  RibbonLabelPlacement,
-  RibbonMode,
-  RibbonPathOptionsSchema,
-  RibbonWidthInterpolation,
-  RibbonWidthSchema,
   extensionArrowDefinitions,
   extensionBoundaryDefinitions,
   extensionClipDefinitions,
   extensionMarkDefinitions,
   extensionPatternDefinitions,
-  extensionRibbonCapDefinitions,
   extensionShapeDefinitions,
 } from '../../../../packages/library/extension/src/index.ts';
 import { LayoutType } from '../../../../packages/library/layout/src/index.ts';
@@ -42,11 +33,6 @@ const catalog = {
     ...names('shape', extensionShapeDefinitions),
     ...names('pattern', extensionPatternDefinitions),
     ...extensionClipDefinitions.map(d => 'clip.' + d.kind),
-    ...names('ribbon', extensionRibbonCapDefinitions),
-    ...[RibbonMode, RibbonAlignment, RibbonLabelPlacement, RibbonWidthInterpolation, BuiltinRibbonWidthProfile]
-      .flatMap(group => Object.values(group))
-      .map(name => 'ribbon.' + name),
-    ...RibbonWidthSchema.options.map(option => 'ribbon.' + option.shape.kind.value),
   ],
 };
 
@@ -72,19 +58,7 @@ function adopted(scene, owner) {
           else if (value && typeof value === 'object' && 'type' in value) used.add(key + '.' + value.type);
         }
       }
-      if (node.type === 'path' && node.kind === 'ribbon') {
-        const opts = RibbonPathOptionsSchema.parse(node.kindOptions);
-        used.add('ribbon.' + opts.mode);
-        if (opts.mode === 'centerline') {
-          const { width, start, end, align, label } = opts;
-          const parts = [width.kind, align, start.cap.name, end.cap.name];
-          for (const key of parts) used.add('ribbon.' + key);
-          if ('name' in width) used.add('ribbon.' + width.name);
-          if ('interpolation' in width) used.add('ribbon.' + width.interpolation);
-          for (const l of [label].flat()) if (l) used.add('ribbon.' + l.placement);
-        }
-      }
-      if (node.type === 'path' && (node.kind ?? BuiltinPath.Stroke) === BuiltinPath.Stroke) {
+      if (node.type === 'path') {
         if (node.arrow && typeof node.arrow === 'object')
           for (const tip of Object.values(node.arrow)) if (tip?.shape) used.add('arrow.' + tip.shape);
         if (Array.isArray(node.marks)) for (const mark of node.marks) used.add('mark.' + mark.shape);

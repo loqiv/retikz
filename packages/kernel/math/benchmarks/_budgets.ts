@@ -25,12 +25,12 @@ policies['curveMetrics.parameterAt'] = {
 policies['curve.catmullRomToCubic'] = {
   limits: count => (count <= 1_000 ? [4, 16.6] : count <= 10_000 ? [16.6, 50] : [50, 200]),
   rationale:
-    'Core compile/path/stroke/shapes.ts 过点路径；本次用户指定 Plot 约10万点业务需求。1千点交互、1万点更新、10万点大图重建，整次黄/红为 4/16.6、16.6/50、50/200ms；10万点必须满足预算，不能因插值计算重而降为参考档；百万仅观察',
+    'Core compile/path/geometry/shapes.ts 过点路径；本次用户指定 Plot 约10万点业务需求。1千点交互、1万点更新、10万点大图重建，整次黄/红为 4/16.6、16.6/50、50/200ms；10万点必须满足预算，不能因插值计算重而降为参考档；百万仅观察',
 };
 policies['curve.approximateLength'] = {
   limits: () => [0.05, 0.2],
   rationale:
-    'Core stroke interruption、Ribbon centerline 和 Diagram bezier 逐段求弧长；规划一次更新约100段，弧长阶段约5ms预警、20ms不可接受，据此单段黄/红为0.05/0.2ms。采样精度提高不能放宽交互预算；100段是规划假设而非代码硬上限',
+    'Core path interruption 与 Diagram bezier 逐段求弧长；规划一次更新约100段，弧长阶段约5ms预警、20ms不可接受，据此单段黄/红为0.05/0.2ms。采样精度提高不能放宽交互预算；100段是规划假设而非代码硬上限',
 };
 policies.boundsOf = {
   limits: count => (count <= 1_000 ? [1, 4] : count <= 10_000 ? [2, 8] : [4, 16.6]),

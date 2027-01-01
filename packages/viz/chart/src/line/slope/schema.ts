@@ -1,5 +1,5 @@
 import { NonBlankStringSchema } from '@retikz/foundation';
-import { MarkNodeLabelSchema, PointPropertiesSchema, StrokeLinkPropertiesSchema } from '@retikz/plot';
+import { LinkPropertiesSchema, MarkNodeLabelSchema, PointPropertiesSchema } from '@retikz/plot';
 import { array, boolean, literal, strictObject, tuple, union } from 'zod';
 import type { infer as ZodInfer } from 'zod';
 
@@ -19,7 +19,7 @@ export const SlopePointPropertiesSchema = PointPropertiesSchema.pick({
 });
 
 /** 坡度图连线视觉属性 */
-export const SlopePathPropertiesSchema = StrokeLinkPropertiesSchema.pick({
+export const SlopePathPropertiesSchema = LinkPropertiesSchema.pick({
   stroke: true,
   opacity: true,
   lineCap: true,
@@ -28,7 +28,7 @@ export const SlopePathPropertiesSchema = StrokeLinkPropertiesSchema.pick({
   dashOffset: true,
   shadow: true,
   blendMode: true,
-}).extend({ strokeWidth: StrokeLinkPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional() });
+}).extend({ strokeWidth: LinkPropertiesSchema.shape.strokeWidth.unwrap().default(2).optional() });
 
 /** 坡度图实体标签样式属性 */
 export const SlopeLabelPropertiesSchema = strictObject(MarkNodeLabelSchema.shape).omit({ text: true });

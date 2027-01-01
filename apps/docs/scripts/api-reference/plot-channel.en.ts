@@ -727,8 +727,8 @@ const translations: Partial<Record<string, string>> = {
   分组子作用域的默认样式与属性: 'Default styles and properties on the grouped sub-scope',
   分组内包含的已发射条目: 'Emitted entries belonging to this group',
   '分组对应的系列标识（如有）': 'Series identifier for this group, if any',
-  '已发射附属标签及其原始声明索引（兼容节点、路径与 Ribbon `kindOptions.label`）':
-    'Emitted attached label paired with its original declaration index (supports node, path, and Ribbon `kindOptions.label`)',
+  '已发射附属标签及其原始声明索引（兼容节点与路径标签）':
+    'Emitted attached label paired with its original declaration index (supports node and path labels)',
   '对应 `properties.label` / `encodings.label` 的原始 0-based 声明索引':
     'Original 0-based declaration index in `properties.label` / `encodings.label`',
   '已写入 Core IR 中的目标标签对象引用': 'Reference to the emitted Core IR label object',
@@ -792,6 +792,7 @@ const translations: Partial<Record<string, string>> = {
   '路径图元编译并转为 Core `IRStep[]` 后的分段列表': 'Compiled path segments already converted to Core `IRStep[]`',
   连线图元完成符号目标解析与缺测端点过滤后的项列表:
     'Compiled link items after symbolic target resolution and missing-endpoint filtering',
+  已发射的节点或路径标签及其原始声明索引: 'Emitted node or path labels with their original declaration indices',
 };
 
 const missing = new Set<string>();

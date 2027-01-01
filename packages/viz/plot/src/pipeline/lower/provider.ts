@@ -1,7 +1,7 @@
 import type { CompositeCoreProviderKey, CoreDependencyProvider, CoreProviderContribution } from '@retikz/core';
 import type { Datasets } from '@retikz/data';
 import { mergeDatasets } from '@retikz/data';
-import { contourShapeProvider, sectorShapeProvider, createRibbonProviderContribution } from '@retikz/extension';
+import { contourShapeProvider, sectorShapeProvider } from '@retikz/extension';
 import { trackLayoutProvider } from '@retikz/layout';
 import { legendProvider } from '@retikz/standard/presentation';
 
@@ -164,7 +164,7 @@ export const createPlotProvider = (
   });
 
 /**
- * 创建 Plot 及其静态依赖形状、图例、轨道布局与丝带路径的完整 Core provider contribution
+ * 创建 Plot 及其静态依赖形状、图例与轨道布局的完整 Core provider contribution
  * @param datasets 按引用名索引的外部行数据集
  * @param lowerOptions Plot 编译选项
  * @returns 可直接注入 Core 编译流程的 `CoreProviderContribution`
@@ -174,16 +174,14 @@ export const createPlotProviderContribution = (
   lowerOptions: PlotLowerOptions = {},
 ): CoreProviderContribution => {
   const plotProvider = createPlotProvider(datasets, lowerOptions);
-  const ribbonContribution = createRibbonProviderContribution();
 
   return Object.freeze({
-    roots: Object.freeze([plotProviderKey, ...ribbonContribution.roots]),
+    roots: Object.freeze([plotProviderKey]),
     providers: Object.freeze([
       sectorShapeProvider,
       contourShapeProvider,
       legendProvider,
       trackLayoutProvider,
-      ...ribbonContribution.providers,
       plotProvider,
     ]),
   });

@@ -36,16 +36,11 @@ export const NODE_STATIC_STYLE_KEYS: ReadonlyArray<string> = Object.freeze(
 /** Core Node 静态布局属性键集合（9 项：完整 `NodeLayoutSchema`） */
 export const NODE_STATIC_LAYOUT_KEYS: ReadonlyArray<string> = Object.freeze(Object.keys(NodeLayoutSchema.shape));
 
-/** Core Ribbon 路径宿主属性键集合（6 项：`PathTransformSchema` + Drawable，不含顶层 `cornerRadius`） */
-export const PATH_RIBBON_HOST_PROPERTY_KEYS: ReadonlyArray<string> = Object.freeze([
-  ...Object.keys(PathTransformSchema.shape),
-  ...DRAWABLE_HOST_PROPERTY_KEYS,
-]);
-
-/** Core Path 顶层宿主属性键集合（7 项：`cornerRadius` + Ribbon 宿主键） */
+/** Core Path 顶层宿主属性键集合（7 项：圆角、变换与可绘制实例属性） */
 export const PATH_HOST_PROPERTY_KEYS: ReadonlyArray<string> = Object.freeze([
   'cornerRadius',
-  ...PATH_RIBBON_HOST_PROPERTY_KEYS,
+  ...Object.keys(PathTransformSchema.shape),
+  ...DRAWABLE_HOST_PROPERTY_KEYS,
 ]);
 
 /** Core Path 完整样式属性键集合（12 项：含 paint 键） */

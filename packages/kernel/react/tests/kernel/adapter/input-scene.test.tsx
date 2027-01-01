@@ -92,7 +92,9 @@ describe('React JSX Input 场景', () => {
               <StepLabel>C</StepLabel>
             </Step>
           </Path>
-          <Path kind="custom">
+          <Path>
+            <Step to="a" />
+            <Step to="b" />
             <PathLabel>L</PathLabel>
           </Path>
         </>,
@@ -106,7 +108,11 @@ describe('React JSX Input 场景', () => {
       label: [{ text: 'A' }, { text: 'B' }],
       children: [{ kind: 'move' }, { kind: 'line', label: { text: 'C' } }],
     });
-    expect(ir.children[2]).toEqual({ type: 'path', kind: 'custom', label: { text: 'L' } });
+    expect(ir.children[2]).toMatchObject({
+      type: 'path',
+      children: [{ kind: 'move' }, { kind: 'line' }],
+      label: { text: 'L' },
+    });
     expect(() =>
       convertReactToInputScene(
         <Draw

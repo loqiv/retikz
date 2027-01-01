@@ -3,29 +3,29 @@ title: Extension / Capability Dependencies
 description: Walk step-by-step through CoreDependencyProvider dependency closures, topological materialization, parameter aggregation, transitive Composite assembly, and official provider export conventions
 ---
 
-**Building on the horizontal extensibility of [Capability Registration](/kernel/packages/core/definitions), Core resolves dependency graphs to support arbitrarily complex Composite encapsulation.** In real scenes, higher-level domain components compose lower-level Composites and base drawing capabilities—for example, `example/linkPair` expands into `example/badge` child Composites plus a custom `arrow:diamond` endpoint—and even without Composites, multiple `Ribbon` paths in one scene may contribute distinct width profiles that aggregate into a single `path:ribbon` definition. Hand-assembling every `shapes`, `arrows`, `clips`, `paths`, and `composites` array quickly becomes brittle.
+**Building on the horizontal extensibility of [Capability Registration](/kernel/packages/core/definitions), Core resolves dependency graphs to support arbitrarily complex Composite encapsulation.** In real scenes, higher-level domain components compose lower-level Composites and base drawing capabilities—for example, `example/linkPair` expands into `example/badge` child Composites plus a custom `arrow:diamond` endpoint—and multiple `composite:example/plot` instances in one scene may contribute distinct runtime parameters that aggregate into one definition. Hand-assembling every `shapes`, `arrows`, `clips`, `patterns`, and `composites` array quickly becomes brittle.
 
-Core separates capability assembly into three distinct concepts: a **Definition** is the executable implementation; a <ApiSourceLink label="CoreDependencyProvider" path="packages/kernel/core/src/contract/provider/types.ts" startLine={80}>`CoreDependencyProvider`</ApiSourceLink> declares dependencies and a factory; and a **Registry** is the runtime lookup map.
+Core separates capability assembly into three distinct concepts: a **Definition** is the executable implementation; a <ApiSourceLink label="CoreDependencyProvider" path="packages/kernel/core/src/contract/provider/types.ts" startLine={76}>`CoreDependencyProvider`</ApiSourceLink> declares dependencies and a factory; and a **Registry** is the runtime lookup map.
 
 ## Five-step pipeline: from contributions to frozen definitions
 
-Each <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={105}>`CoreProviderContribution`</ApiSourceLink> declares two things: the required entry keys (`roots`) for this scene and the lookup catalog (`providers`). Calling <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={317}>`resolveCoreProviderDependencies`</ApiSourceLink> turns them into frozen compile definitions in five steps:
+Each <ApiSourceLink label="CoreProviderContribution" path="packages/kernel/core/src/contract/provider/types.ts" startLine={101}>`CoreProviderContribution`</ApiSourceLink> declares two things: the required entry keys (`roots`) for this scene and the lookup catalog (`providers`). Calling <ApiSourceLink label="resolveCoreProviderDependencies" path="packages/kernel/core/src/contract/provider/resolve.ts" startLine={325}>`resolveCoreProviderDependencies`</ApiSourceLink> turns them into frozen compile definitions in five steps:
 
 <ComponentPreview files="provider-overview" mode="simple" type="flow" />
 
-Trace all five steps on a concrete scene that mixes three inputs—**`example/linkPair`** (depending on a child Composite and a custom arrow), **two `path:ribbon` instances** carrying params `p1` and `p2`, and an **unused catalog entry `clip:unused`** not referenced by `roots`:
+Trace all five steps on a concrete scene that mixes three inputs—**`example/linkPair`** (depending on a child Composite and a custom arrow), **two `composite:example/plot` instances** carrying params `p1` and `p2`, and an **unused catalog entry `clip:unused`** not referenced by `roots`:
 
 <DocSteps>
 <DocStep title="Index every catalog entry and check consistency">
 
-Collects the union of `roots` (`[example/linkPair, path:ribbon]`) and indexes all `providers` by <ApiSourceLink label="CoreProviderKey" path="packages/kernel/core/src/contract/provider/types.ts" startLine={43}>`CoreProviderKey`</ApiSourceLink>:
+Collects the union of `roots` (`[example/linkPair, example/plot]`) and indexes all `providers` by <ApiSourceLink label="CoreProviderKey" path="packages/kernel/core/src/contract/provider/types.ts" startLine={42}>`CoreProviderKey`</ApiSourceLink>:
 
 ```text
 # Indexed view (same-key entries merge params in contribution order)
 composite:example/linkPair -> { deps: [badge, arrow:diamond], params: [] }
 composite:example/badge    -> { deps: [], params: [] }
 arrow:diamond              -> { deps: [], params: [] }
-path:ribbon                -> { deps: [], params: [p1, p2] }  # aggregated across 2 contributions
+composite:example/plot     -> { deps: [], params: [p1, p2] }  # aggregated across 2 contributions
 clip:unused                -> { deps: [], params: [] }        # unused catalog entry
 ```
 
@@ -39,7 +39,7 @@ Walks ordered `dependencies` depth-first starting from every key in `roots`:
 ```text
 # Reachable expansion
 example/linkPair -> [example/badge, arrow:diamond]
-path:ribbon      -> []
+example/plot     -> []
 # clip:unused is never reached from roots → skipped, factory never executes
 ```
 
@@ -48,23 +48,22 @@ Missing keys or dependency cycles fail immediately before any factory runs.
 </DocStep>
 <DocStep title="Materialize in topological order with aggregated params">
 
-Invokes `makeDefinition(frozenParams)` in post-order so **dependencies materialize before consumers**: `example/badge` and `arrow:diamond` run first, then `example/linkPair`, and `path:ribbon` executes once with the frozen params array `[p1, p2]`:
+Invokes `makeDefinition(frozenParams)` in post-order so **dependencies materialize before consumers**: `example/badge` and `arrow:diamond` run first, then `example/linkPair`, and `example/plot` executes once with the frozen params array `[p1, p2]`:
 
 ```ts
 // Each factory receives only the frozen params array collected for its own key
-makeRibbonDefinition(Object.freeze([p1, p2])); // runs once, returning one Ribbon PathDefinition
+makePlotDefinition(Object.freeze([p1, p2])); // runs once, returning one CompositeDefinition
 ```
 
 </DocStep>
 <DocStep title="Verify returned identity and bucket by capability">
 
-Confirms each factory's returned Definition identity (`name` / `kind` / `{ namespace, type }`) matches its declared key, then buckets definitions by <ApiSourceLink label="ProviderCapability" path="packages/kernel/core/src/contract/provider/types.ts" startLine={10}>`ProviderCapability`</ApiSourceLink>:
+Confirms each factory's returned Definition identity (`name` / `{ namespace, type }`) matches its declared key, then buckets definitions by <ApiSourceLink label="ProviderCapability" path="packages/kernel/core/src/contract/provider/types.ts" startLine={10}>`ProviderCapability`</ApiSourceLink>:
 
 ```ts
 const bucketed = {
   arrows: [diamondArrow],
-  paths: [ribbonPath],
-  composites: [badge, linkPair],
+  composites: [badge, linkPair, plot],
 };
 ```
 
@@ -259,17 +258,16 @@ When compiling raw `IRScene` directly, combine official exports straight into on
 
 ```ts
 import { resolveCoreProviderDependencies } from '@retikz/core';
-import { createRibbonProviderContribution, pathClipProvider } from '@retikz/extension';
+import { diamondArrowProvider, pathClipProvider } from '@retikz/extension';
 import { surfaceProvider } from '@retikz/standard/presentation';
 import { compileToScene } from '@retikz/vanilla';
 
-// 1. Reuse official singleton providers and parameterized contribution factories directly
+// 1. Reuse official singleton providers directly
 const definitions = resolveCoreProviderDependencies({
   contributions: [
     // surfaceProvider already declares dependencies: [pathClipProvider.key]
     { roots: [surfaceProvider.key], providers: [surfaceProvider, pathClipProvider] },
-    // createRibbonProviderContribution shares a module-level makeDefinition reference across calls
-    createRibbonProviderContribution(),
+    { roots: [diamondArrowProvider.key], providers: [diamondArrowProvider] },
   ],
 });
 

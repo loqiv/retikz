@@ -320,8 +320,11 @@ export const RectangleStepSchema = strictObject({
   ),
 }).describe('Draw an axis-aligned rectangle between from and to, independent of the cursor.');
 
+/** 平滑曲线默认张力倍率 */
+export const DEFAULT_SMOOTH_TENSION = 1;
+
 /** 平滑曲线张力倍率 */
-export const SmoothTensionSchema = PositiveNumberSchema.default(1).describe(
+export const SmoothTensionSchema = PositiveNumberSchema.default(DEFAULT_SMOOTH_TENSION).describe(
   'Tangent-length multiplier controlling curve slackness; defaults to 1.',
 );
 

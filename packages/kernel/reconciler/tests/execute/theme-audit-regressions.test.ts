@@ -61,7 +61,6 @@ describe('Kernel 主题审计回归（@retikz/reconciler）', () => {
   it('Path 仅变更语义 classes 时在 includePaint: false 下不使几何布局比较失效', () => {
     const base = {
       type: 'path',
-      kind: 'stroke',
       children: [
         { type: 'step', kind: 'move', to: { x: 0, y: 0 } },
         { type: 'step', kind: 'line', to: { x: 10, y: 0 } },

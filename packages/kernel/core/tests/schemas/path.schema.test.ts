@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toJSONSchema } from 'zod';
 
-import {
-  BendStepSchema,
-  ClipSchema,
-  CustomPathSchema,
-  PathLabelSchema,
-  PathSchema,
-  SceneSchema,
-  StrokePathSchema,
-} from '../../src';
+import { BendStepSchema, ClipSchema, PathLabelSchema, PathSchema, SceneSchema } from '../../src';
 import {
   CustomBoundaryRefSchema,
   CustomPatternPaintSchema,
@@ -19,12 +11,8 @@ import {
 import { PathGeometrySchema } from '../../src/schemas/path/path';
 
 describe('路径能力输入边界', () => {
-  it('PathSchema 采用双轨联合：内置描边要求步骤且拒绝 kindOptions，自定义分支要求非 stroke kind', () => {
-    const custom = { type: 'path', kind: 'custom', kindOptions: { width: 12 } };
-    expect(PathSchema.parse(custom)).toEqual(custom);
+  it('PathSchema 要求有效步骤且拒绝未知路径字段', () => {
     expect(PathSchema.safeParse({ type: 'path' }).success).toBe(false);
-    expect(PathSchema.safeParse({ type: 'path', kind: 'stroke' }).success).toBe(false);
-    expect(PathSchema.safeParse({ type: 'path', kind: 'stroke', kindOptions: {} }).success).toBe(false);
 
     const stroke = {
       type: 'path',
@@ -34,16 +22,14 @@ describe('路径能力输入边界', () => {
       ],
     };
     expect(PathSchema.parse(stroke)).toEqual(stroke);
-    expect(StrokePathSchema.parse(stroke)).toEqual(stroke);
-    expect(StrokePathSchema.safeParse({ type: 'path' }).success).toBe(false);
-    expect(
-      StrokePathSchema.safeParse({ type: 'path', children: [{ type: 'step', kind: 'move', to: [0, 0] }] }).success,
-    ).toBe(false);
-    expect(StrokePathSchema.safeParse({ ...stroke, kindOptions: {} }).success).toBe(false);
+    expect(PathSchema.safeParse({ ...stroke, kind: 'custom' }).success).toBe(false);
+    expect(PathSchema.safeParse({ type: 'path', children: [{ type: 'step', kind: 'move', to: [0, 0] }] }).success).toBe(
+      false,
+    );
   });
 
-  it('StrokePathSchema 原生可导出 JSON Schema 且 5 处自定义分支导出 not.enum 内置名排除', () => {
-    const strokeJson = toJSONSchema(StrokePathSchema, { io: 'input' });
+  it('PathSchema 原生可导出 JSON Schema 且 4 处自定义分支导出 not.enum 内置名排除', () => {
+    const strokeJson = toJSONSchema(PathSchema, { io: 'input' });
     expect(strokeJson).toMatchObject({
       type: 'object',
       required: expect.arrayContaining(['type', 'children']),
@@ -75,13 +61,6 @@ describe('路径能力输入边界', () => {
     };
     expect(customPatternJson.properties.shape).toMatchObject({
       not: { enum: ['lines', 'dots', 'grid'] },
-    });
-
-    const customPathJson = toJSONSchema(CustomPathSchema, { io: 'input' }) as {
-      properties: Record<string, unknown>;
-    };
-    expect(customPathJson.properties.kind).toMatchObject({
-      not: { enum: ['stroke'] },
     });
   });
 

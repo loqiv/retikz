@@ -54,8 +54,8 @@ If you prefer authoring shorthands (`scene`, `node`, `path`, `compileToScene`), 
 - Input IR zod schemas (`SceneSchema`, `NodeSchema`, `PathSchema`, `ScopeSchema`, …) + inferred IR types; renderer-agnostic output `Scene` / `ScenePrimitive` contracts
 - Authoring parsers `parseWay` / `parseTargetSugar` are provided by `@retikz/vanilla`; Core consumes their structured IR output
 - `rect` / `polar` — Core geometry helpers; general geometry calculations are provided by `@retikz/math`
-- Provider registries and definition helpers for `shapes`, `boundaries`, `clips`, `arrows`, `marks`, `patterns`, `paths`, and `composites`
-- `resolveShapeRegistry`, `resolveBoundaryRegistry`, `resolveClipRegistry`, `resolveArrowRegistry`, `resolveMarkRegistry`, `resolvePatternRegistry`, and `resolvePathRegistry` combine built-in and custom definitions; optional kinds such as Ribbon come from `@retikz/extension` and are injected through `paths` or a provider contribution
+- Provider registries and definition helpers for `shapes`, `boundaries`, `clips`, `arrows`, `marks`, `patterns`, and `composites`
+- `resolveShapeRegistry`, `resolveBoundaryRegistry`, `resolveClipRegistry`, `resolveArrowRegistry`, `resolveMarkRegistry`, and `resolvePatternRegistry` combine built-in and custom definitions
 
 ## Docs
 

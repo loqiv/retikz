@@ -14,7 +14,6 @@ import {
   NODE_STATIC_LAYOUT_KEYS,
   NODE_STATIC_STYLE_KEYS,
   PATH_HOST_PROPERTY_KEYS,
-  PATH_RIBBON_HOST_PROPERTY_KEYS,
   PATH_STATIC_STYLE_KEYS,
   PATH_STYLE_KEYS,
 } from '../../src/schemas';
@@ -22,7 +21,7 @@ import {
 const PAINT_KEYS = new Set(['color', 'fill', 'stroke']);
 
 describe('Mark 宿主键集合同源派生契约', () => {
-  it('全部 8 组宿主键集合与 Core Schema 键集精确一致且不可变', () => {
+  it('全部 7 组宿主键集合与 Core Schema 键集精确一致且不可变', () => {
     const expectedDrawableKeys = Object.keys(
       DrawableInstanceSchema.pick({
         animations: true,
@@ -34,8 +33,7 @@ describe('Mark 宿主键集合同源派生契约', () => {
     const expectedNodeHostKeys = ['scale', 'boundary', 'rotate', ...expectedDrawableKeys];
     const expectedNodeStaticStyleKeys = Object.keys(NodeStyleSchema.shape).filter(key => !PAINT_KEYS.has(key));
     const expectedNodeStaticLayoutKeys = Object.keys(NodeLayoutSchema.shape);
-    const expectedPathRibbonHostKeys = [...Object.keys(PathTransformSchema.shape), ...expectedDrawableKeys];
-    const expectedPathHostKeys = ['cornerRadius', ...expectedPathRibbonHostKeys];
+    const expectedPathHostKeys = ['cornerRadius', ...Object.keys(PathTransformSchema.shape), ...expectedDrawableKeys];
     const expectedPathStyleKeys = Object.keys(PathStyleSchema.shape);
     const expectedPathStaticStyleKeys = expectedPathStyleKeys.filter(key => !PAINT_KEYS.has(key));
 
@@ -47,8 +45,6 @@ describe('Mark 宿主键集合同源派生契约', () => {
     expect(NODE_STATIC_STYLE_KEYS).toHaveLength(13);
     expect(NODE_STATIC_LAYOUT_KEYS).toEqual(expectedNodeStaticLayoutKeys);
     expect(NODE_STATIC_LAYOUT_KEYS).toHaveLength(9);
-    expect(PATH_RIBBON_HOST_PROPERTY_KEYS).toEqual(expectedPathRibbonHostKeys);
-    expect(PATH_RIBBON_HOST_PROPERTY_KEYS).toHaveLength(6);
     expect(PATH_HOST_PROPERTY_KEYS).toEqual(expectedPathHostKeys);
     expect(PATH_HOST_PROPERTY_KEYS).toHaveLength(7);
     expect(PATH_STYLE_KEYS).toEqual(expectedPathStyleKeys);
@@ -61,7 +57,6 @@ describe('Mark 宿主键集合同源派生契约', () => {
       NODE_HOST_PROPERTY_KEYS,
       NODE_STATIC_STYLE_KEYS,
       NODE_STATIC_LAYOUT_KEYS,
-      PATH_RIBBON_HOST_PROPERTY_KEYS,
       PATH_HOST_PROPERTY_KEYS,
       PATH_STYLE_KEYS,
       PATH_STATIC_STYLE_KEYS,
@@ -76,7 +71,6 @@ describe('Mark 宿主键集合同源派生契约', () => {
       'NODE_HOST_PROPERTY_KEYS',
       'NODE_STATIC_STYLE_KEYS',
       'NODE_STATIC_LAYOUT_KEYS',
-      'PATH_RIBBON_HOST_PROPERTY_KEYS',
       'PATH_HOST_PROPERTY_KEYS',
       'PATH_STYLE_KEYS',
       'PATH_STATIC_STYLE_KEYS',

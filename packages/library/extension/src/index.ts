@@ -6,4 +6,3 @@ export * from './errors';
 export * from './mark';
 export * from './node-shape';
 export * from './pattern';
-export * from './ribbon';

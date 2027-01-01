@@ -17,7 +17,6 @@ import coreSkill from '../../../../../../../../packages/kernel/core/skills/retik
 import texShowcase from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/examples/showcase.json?raw';
 import texSkill from '../../../../../../../../packages/kernel/tex/skills/retikz-tex/SKILL.md?raw';
 import extensionConnectionsExample from '../../../../../../../../packages/library/extension/skills/retikz-extension/examples/connections.json?raw';
-import extensionRibbonsExample from '../../../../../../../../packages/library/extension/skills/retikz-extension/examples/ribbons.json?raw';
 import extensionWindowsExample from '../../../../../../../../packages/library/extension/skills/retikz-extension/examples/windows.json?raw';
 import extensionManifest from '../../../../../../../../packages/library/extension/skills/retikz-extension/manifest.json?raw';
 import extensionAnimationRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/animation.md?raw';
@@ -26,7 +25,6 @@ import extensionBoundariesRef from '../../../../../../../../packages/library/ext
 import extensionClipsRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/clips.md?raw';
 import extensionHostRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/host.md?raw';
 import extensionPatternsRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/patterns.md?raw';
-import extensionRibbonsRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/ribbons.md?raw';
 import extensionShapesRef from '../../../../../../../../packages/library/extension/skills/retikz-extension/references/shapes.md?raw';
 import extensionSkill from '../../../../../../../../packages/library/extension/skills/retikz-extension/SKILL.md?raw';
 import layoutShowcase from '../../../../../../../../packages/library/layout/skills/retikz-layout/examples/showcase.json?raw';
@@ -43,6 +41,7 @@ import standardCollections from '../../../../../../../../packages/library/standa
 import standardEntities from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/entities.md?raw';
 import standardHost from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/host.md?raw';
 import standardPresentation from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/presentation.md?raw';
+import standardRibbon from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/ribbon.md?raw';
 import standardShapes from '../../../../../../../../packages/library/standard/skills/retikz-standard/references/shapes.md?raw';
 import standardSkill from '../../../../../../../../packages/library/standard/skills/retikz-standard/SKILL.md?raw';
 import type { SkillEntry, SkillLocalizedText, SkillTreeNode } from './types';
@@ -217,8 +216,8 @@ export const PACKAGE_SKILLS = {
       '@retikz/extension/skills/retikz-extension/SKILL.md',
       extensionSkill,
       'retikz-extension',
-      '选择形状、连接面、路径装饰、裁剪、图案、流带和动画。',
-      'Choose shapes, ports, path decorations, clips, patterns, ribbons and animation tracks.',
+      '选择形状、连接面、路径装饰、裁剪、图案和动画。',
+      'Choose shapes, ports, path decorations, clips, patterns and animation tracks.',
     ),
     {
       id: 'manifest.json',
@@ -226,7 +225,7 @@ export const PACKAGE_SKILLS = {
       format: 'json',
       title: 'manifest.json',
       packagePath: '@retikz/extension/skills/retikz-extension/manifest.json',
-      description: { zh: '查找可查询的参数和流带分支。', en: 'Look up parameter schemas and ribbon branches.' },
+      description: { zh: '查找可查询的扩展参数 Schema。', en: 'Look up queryable extension parameter schemas.' },
       content: extensionManifest,
     },
     referenceEntry('extension', 'shapes.md', extensionShapesRef, {
@@ -249,17 +248,13 @@ export const PACKAGE_SKILLS = {
       zh: '选择重复图案，设置颜色、间距和尺寸。',
       en: 'Choose repeating motifs, colors, spacing and size.',
     }),
-    referenceEntry('extension', 'ribbons.md', extensionRibbonsRef, {
-      zh: '控制流带的宽度、端帽、采样和标签。',
-      en: 'Control ribbon width, caps, sampling and labels.',
-    }),
     referenceEntry('extension', 'animation.md', extensionAnimationRef, {
       zh: '将动画预设写成 JSON 轨道。',
       en: 'Translate animation presets into JSON tracks.',
     }),
     referenceEntry('extension', 'host.md', extensionHostRef, {
-      zh: '在应用中注册扩展定义，自定义流带轮廓与端帽。',
-      en: 'Register extension definitions and customize ribbon profiles and caps in a host.',
+      zh: '在应用中注册扩展定义。',
+      en: 'Register extension definitions in a host.',
     }),
     {
       id: 'examples/connections.json',
@@ -281,15 +276,6 @@ export const PACKAGE_SKILLS = {
         en: 'Frame a rotating star with a clipped pattern.',
       },
       content: extensionWindowsExample,
-    },
-    {
-      id: 'examples/ribbons.json',
-      kind: 'example',
-      format: 'json',
-      title: 'ribbons.json',
-      packagePath: '@retikz/extension/skills/retikz-extension/examples/ribbons.json',
-      description: { zh: '对照中心线和双边界流带。', en: 'Compare centerline and two-edge ribbons.' },
-      content: extensionRibbonsExample,
     },
   ],
   'retikz-standard': [
@@ -327,6 +313,18 @@ export const PACKAGE_SKILLS = {
       packagePath: '@retikz/standard/skills/retikz-standard/references/presentation.md',
       description: { zh: '对齐网格、刻度、图例与外框。', en: 'Align grids, ticks, legends and frames.' },
       content: standardPresentation,
+    },
+    {
+      id: 'references/ribbon.md',
+      kind: 'reference',
+      format: 'markdown',
+      title: 'ribbon.md',
+      packagePath: '@retikz/standard/skills/retikz-standard/references/ribbon.md',
+      description: {
+        zh: '按分段骨架、端面断面与弧长宽度绘制桑基、和弦与流程流带。',
+        en: 'Draw Sankey, chord and flow ribbons from segmented spines, end caps and arc-length widths.',
+      },
+      content: standardRibbon,
     },
     {
       id: 'references/collections.md',

@@ -63,8 +63,6 @@ const BUILTIN_PATH_MARK_CHANNELS: ReadonlySet<string> = new Set([
   'strokeWidth',
   'zIndex',
   'dashPattern',
-  'ribbon.width',
-  'ribbon.endWidth',
 ]);
 
 /** 节点标签宿主（nodeLabel）允许的内置标签通道集合 */

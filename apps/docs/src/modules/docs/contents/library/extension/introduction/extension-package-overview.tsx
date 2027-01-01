@@ -28,7 +28,7 @@ const ExtensionPackageOverview: FC<ExtensionPackageOverviewProps> = props => {
               { id: 'core-shape', name: 'Shape', value: t.coreShape },
               { id: 'core-arrow', name: 'Arrow', value: t.coreArrow },
               { id: 'core-clip', name: 'Clip', value: t.coreClip },
-              { id: 'core-path', name: 'Path', value: t.corePath },
+              { id: 'core-pattern', name: 'Pattern', value: t.corePattern },
               { id: 'core-anim', name: 'Animation', value: t.coreAnim },
             ]}
           />
@@ -51,14 +51,14 @@ const ExtensionPackageOverview: FC<ExtensionPackageOverviewProps> = props => {
               { id: 'ext-shape', name: 'shape', value: t.modShape },
               { id: 'ext-arrow', name: 'arrow', value: t.modArrow },
               { id: 'ext-clip', name: 'clip', value: t.modClip },
-              { id: 'ext-ribbon', name: 'ribbon', value: t.modRibbon },
+              { id: 'ext-pattern', name: 'pattern', value: t.modPattern },
               { id: 'ext-anim', name: 'animation', value: t.modAnim },
             ]}
             exports={[
               {
                 id: 'ext-defs',
                 name: 'Definitions',
-                value: 'extension*Definitions, ribbonPathDefinition',
+                value: 'extension*Definitions, *Definition',
                 direction: 'column',
               },
               {
@@ -76,16 +76,16 @@ const ExtensionPackageOverview: FC<ExtensionPackageOverviewProps> = props => {
           <FlexLayout direction="column" gap={12}>
             <FlexLayoutItem>
               <ModuleBlock
-                id="mod-ribbon"
+                id="mod-pattern"
                 size={{ x: { kind: 'fixed', value: 260 } }}
-                name="ribbon"
-                description={t.ribbonDesc}
+                name="pattern"
+                description={t.patternDesc}
                 hiddenSectionTitles={true}
                 sectionFieldDirections={{ exports: 'column' }}
                 exports={[
-                  { name: 'Definition', value: 'ribbonPathDefinition' },
-                  { name: 'Registry', value: 'defineRibbonWidthProfile, defineRibbonCap' },
-                  { name: 'Schema', value: 'RibbonPathOptionsSchema' },
+                  { name: 'Definitions', value: 'extensionPatternDefinitions' },
+                  { name: 'Items', value: 'checkerboard, honeycomb, waves, ...' },
+                  { name: 'Providers', value: 'extensionPatternProviders' },
                 ]}
               />
             </FlexLayoutItem>
@@ -133,8 +133,8 @@ const ExtensionPackageOverview: FC<ExtensionPackageOverviewProps> = props => {
       />
       <Draw
         way={[
-          { id: 'core-path', anchor: 'out' },
-          { id: 'ext-ribbon', anchor: 'in' },
+          { id: 'core-pattern', anchor: 'out' },
+          { id: 'ext-pattern', anchor: 'in' },
         ]}
         arrow="->"
         style={{ stroke: 'gray' }}
@@ -148,7 +148,7 @@ const ExtensionPackageOverview: FC<ExtensionPackageOverviewProps> = props => {
         style={{ stroke: 'gray' }}
       />
       <Draw
-        way={[{ id: 'ext-ribbon', anchor: 'out' }, '-|-', { id: 'mod-ribbon', anchor: 'left' }]}
+        way={[{ id: 'ext-pattern', anchor: 'out' }, '-|-', { id: 'mod-pattern', anchor: 'left' }]}
         arrow="->"
         style={{ stroke: 'gray', dashPattern: [4, 3] }}
       />

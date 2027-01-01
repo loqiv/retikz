@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { literal, strictObject } from 'zod';
+import { strictObject } from 'zod';
 
 import {
   defineMark,
-  definePath,
   definePattern,
-  PathBaseSchema,
   PatternLineStyleCycleSchema,
   PatternLineStyleSchema,
   visitSceneContent,
@@ -301,14 +299,14 @@ describe('Scene 资源依赖关闭', () => {
     ).toThrow(/not supplied/);
   });
 
-  it('Path 可透传 Core 描边服务生成的资源，但不能输出资源声明', () => {
+  it('Path 登记并引用描边图案资源', () => {
     const input: IRScene = {
       type: 'scene',
       version: 1,
       children: [
         {
           type: 'path',
-          kind: 'custom',
+          style: { stroke: { kind: 'pattern', shape: 'first' } },
           children: [
             { type: 'step', kind: 'move', to: [0, 0] },
             { type: 'step', kind: 'line', to: [100, 0] },
@@ -317,47 +315,9 @@ describe('Scene 资源依赖关闭', () => {
       ],
     };
     const patterns = [definePattern({ name: 'first', emit: () => [rectangle] })];
-    const path = definePath({
-      name: 'custom',
-      schema: PathBaseSchema.extend({ kind: literal('custom') }),
-      layout: context => {
-        const part = context.layoutStroke({
-          type: 'path',
-          children: [
-            { type: 'step', kind: 'move', to: [0, 0] },
-            { type: 'step', kind: 'line', to: [100, 0] },
-          ],
-          style: { stroke: { kind: 'pattern', shape: 'first' } },
-        });
-        return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
-      },
-      emit: (context, part) => context.emitPart(part),
-    });
-    const result = compileTestResult(input, { patterns, paths: [path] }).scene;
+    const result = compileTestResult(input, { patterns }).scene;
     expect([...result.resources.paints, ...result.resources.clips]).toHaveLength(1);
     expect(() => visitSceneContent(result)).not.toThrow();
-    expect(() =>
-      compileTestResult(input, {
-        paths: [
-          {
-            ...path,
-            layout: () => ({ boundsPoints: [], outputInput: undefined }),
-            emit: () => Object.assign([rectangle], { resources: { paints: [], clips: [] } }),
-          },
-        ],
-      }),
-    ).toThrow(/cannot declare resources/);
-    expect(() =>
-      compileTestResult(input, {
-        paths: [
-          {
-            ...path,
-            layout: () => ({ boundsPoints: [], outputInput: undefined }),
-            emit: () => [{ ...rectangle, fill: { kind: 'resourceRef', id: 'foreign' } }],
-          },
-        ],
-      }),
-    ).toThrow(/not supplied/);
   });
 
   it('在 Pattern 输出时拒绝手写引用，不等待后续资源注册', () => {

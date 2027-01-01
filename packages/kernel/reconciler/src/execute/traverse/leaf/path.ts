@@ -4,7 +4,7 @@ import type {
   PathCompileContext,
   PathResolution,
   PathResolveContext,
-  IRPathBase,
+  IRPath,
   IRTarget,
   InputPathCompilation,
   LayoutBoundsContribution,
@@ -63,7 +63,7 @@ export type PendingPathEmission = InputPathCompilation & {
 /** 合并 path 样式并加入延迟 emit 队列，保留顶层绘制顺序占位 */
 export const queuePathChild = (
   { runtime, output }: TreeExecutionHost,
-  ir: IRPathBase,
+  ir: IRPath,
   frame: SubtreeCompileFrame,
   site: ChildCompileContext,
 ): void => {
@@ -110,11 +110,10 @@ export const canDrawLiteralPath = (canon: PathResolution, chain: ReadonlyArray<T
     !Object.is(point[1], -0);
   return (
     chain.length === 0 &&
-    canon.stroke !== undefined &&
     !canon.canonicalPath.arrow &&
     !canon.canonicalPath.marks?.length &&
     !canon.canonicalPath.label?.length &&
-    !!canon.canonicalPath.children?.every(step =>
+    canon.canonicalPath.children.every(step =>
       step.kind === 'line' || step.kind === 'move'
         ? (!('label' in step) || step.label === undefined) && literal(step.to)
         : step.kind === 'smooth' && step.label === undefined && step.points.every(literal),
@@ -127,9 +126,8 @@ export const createPathResolveContext = (
   runtime: CompileRuntime,
   pending: Pick<InputPathCompilation, 'irPath' | 'scopeDefaults' | 'theme'>,
 ): PathResolveContext => {
-  const { pathRegistry, arrowRegistry, markRegistry, patternRegistry } = runtime.env.registries;
+  const { arrowRegistry, markRegistry, patternRegistry } = runtime.env.registries;
   return {
-    pathRegistry,
     arrowRegistry,
     markRegistry,
     patternRegistry,
@@ -148,24 +146,16 @@ export const createPathCompileContext = (
   runtime: CompileRuntime,
   pending: InputPathCompilation,
 ): PathCompileContext => {
-  const { irPath, scopeChain, scopeDefaults, theme } = pending;
+  const { scopeChain } = pending;
   return {
-    irPath,
     scopeChain,
-    scopeDefaults,
-    theme,
     targetResolver: createPathTargetResolver(chain => createTreePositionContext(runtime, chain)),
-    registries: runtime.env.registries,
     round: runtime.env.layout.round,
     measureText: runtime.env.host.measureText,
     lowerTex: runtime.env.host.lowerTex,
     boundaryStore: runtime.state.workspace.boundaryStore,
     registerClipPath: runtime.state.workspace.clipRegistry.registerPath,
     registerPaint: runtime.state.workspace.paintRegistry.register,
-    resources: () => ({
-      paints: runtime.state.workspace.paintRegistry.getResources(),
-      clips: runtime.state.workspace.clipRegistry.getResources(),
-    }),
     onWarn: runtime.state.workspace.diagnosticCollector.collect,
     resolveTransform: chain => runtime.state.execution.scopeTransformComposer.compose(chain),
   };
@@ -215,7 +205,8 @@ const measurePendingPath = (runtime: CompileRuntime, pending: PendingPathEmissio
       });
     }
   }
-  if (prepared.layout) pending.allocations.push({ boundsPoints: prepared.layout.boundsPoints });
+  if (prepared.layout.overall !== null)
+    pending.allocations.push({ boundsPoints: prepared.layout.overall.boundsPoints });
 };
 
 /** 完整计算延迟 Path，不读取跨批结果 */
@@ -244,7 +235,7 @@ export const assemblePaths = (
   >();
   for (const [index, pendingPath] of pendingPaths.entries()) {
     const compiled = results[index];
-    const result = compiled.emit;
+    const result = compiled.emit.overall;
     const rawPrimitives = applyPrimitiveParticipation(
       result?.primitives ?? [],
       pendingPath.paintOnly === true ? true : undefined,
@@ -268,17 +259,17 @@ export const assemblePaths = (
     if (zIndex !== undefined) {
       for (const primitive of primitives) recordPrimitiveZIndex(output, primitive, zIndex);
     }
-    if (compiled.layout !== null && !pendingPath.paintOnly) {
+    if (compiled.layout.overall !== null && !pendingPath.paintOnly) {
       // ⚡两种内部边界汇总只读同一份已物化点集，并在关闭收集时直接跳过
       if (pendingPath.skipBounds !== true) {
         pendingPath.bounds.push({
-          boundsPoints: compiled.layout.boundsPoints,
+          boundsPoints: compiled.layout.overall.boundsPoints,
           shadow: compiled.style.shadow,
         });
       }
       if (pendingPath.shouldSkipAllocation !== true) {
         pendingPath.allocations.push({
-          boundsPoints: compiled.layout.boundsPoints,
+          boundsPoints: compiled.layout.overall.boundsPoints,
           shouldSkipAllocation: pendingPath.shouldSkipAllocation,
         });
       }

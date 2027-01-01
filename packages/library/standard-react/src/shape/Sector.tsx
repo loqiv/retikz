@@ -3,8 +3,8 @@ import type { SectorOptions } from '@retikz/standard-vanilla/shape';
 import { sectorInputEmbedAdapter } from '@retikz/standard-vanilla/shape';
 import type { FC } from 'react';
 
+import { stripHydrationEventProps } from '../_shared';
 import { StandardDisplayName } from '../display-name';
-import { shapeEmbedProps } from './shared';
 
 /**
  * 扇形与环形扇区组件 `Sector` 的属性配置
@@ -26,4 +26,4 @@ export const Sector = SectorComponent as ReactEmbeddableComponent<SectorProps>;
 Sector.displayName = StandardDisplayName.Sector;
 Sector.isTier2Embeddable = true;
 Sector.inputEmbedAdapter = sectorInputEmbedAdapter;
-Sector.createInputEmbedProps = shapeEmbedProps;
+Sector.createInputEmbedProps = stripHydrationEventProps;

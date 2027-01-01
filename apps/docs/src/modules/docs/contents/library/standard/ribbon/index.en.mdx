@@ -1,0 +1,62 @@
+---
+title: Ribbon
+description: Draw variable-width Sankey, chord, and flow ribbons from segmented Cartesian spines, shaped end caps, and arc-length widths
+---
+
+`Ribbon` is a standalone variable-width flow band composite for Sankey flows, chord diagrams, alluvial bands, and process ribbons. You declare local Cartesian keypoints, end-section cuts, curve connections, and width profiles; compilation deterministically solves the closed contour and attached labels, lowering them to Core `Scope`, `Path`, and text-only `Node` primitives.
+
+A ribbon owns only the band itself and its labels. External Sankey bars, chord outer ring sectors, and axes remain independent sibling primitives (`Rectangle`, `Sector`, etc.) composed alongside `Ribbon`.
+
+## Responsibilities at a glance
+
+A `Ribbon` declaration separates four orthogonal layers of facts:
+
+| Layer             | Core fields                                                                  | Responsibility                                                    |
+| ----------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Endpoints & caps  | `start`, `end` (`position`, `width`, `tangent`, `direction`, `cap`, `curve`) | Start/end coordinates, widths, cut axes, 6 cap kinds, final curve |
+| Spine & curves    | `via`, `curve`, `tension`, `focus`                                           | Optional intermediate waypoints, centerline curves, chord focus   |
+| Width & expansion | `width` (`stops`, `interpolation`), `align`, `crossSection`                  | Arc-length width profile, left/right offset, expansion mode       |
+| Style & labels    | `style`, `strokeSides`, `label`, `rotate`, `scale`                           | Fill/stroke, open-edge splitting, label placement, transform      |
+
+React authors `<Ribbon />`, Vanilla authors `ribbon()`, and serialized or programmatic scenes use `createRibbon()` / IR—all expressing the same `standard:ribbon` contract. See [Usage](/library/standard/ribbon/usage) for entrypoints and everyday patterns.
+
+## Minimal ribbon example
+
+This ribbon declares only `start` and `end` coordinates and widths; default `s-curve` infers horizontal departure/arrival along the dominant axis automatically (omitting `width` defaults to `24`):
+
+<ComponentPreview files="entry" mode="simple" />
+
+Declaring only endpoint coordinates, widths, and cut directions is enough to align cleanly with sibling bars or rings—no manual cubic offset control points required.
+
+## Choosing the right primitive
+
+| Drawing goal                                          | Choice                                             | Why                                                           |
+| ----------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------- |
+| Variable-width Sankey, chord, alluvial, or flow bands | `Ribbon`                                           | Built-in spine curves, end caps, width profiles, and labels   |
+| Constant-width strokes or explicit path commands      | Core `Path`                                        | Direct command-level geometry without band contour solving    |
+| Sankey node bars or framing boxes                     | [Rectangle](/library/standard/shape/rectangle)     | Standalone rectangular primitive composed next to `Ribbon`    |
+| Chord outer ring sectors or angular bands             | [Arc / Sector](/library/standard/shape/arc-sector) | Standalone sector primitive sharing a circle center with caps |
+
+Start with [Usage](/library/standard/ribbon/usage) for common properties and interactive demos, consult the [API reference](/library/standard/ribbon/reference) for exact exports and Zod schemas, and read [Implementation](/library/standard/ribbon/mechanism) when you want the geometry behind end caps, `normal` vs `section` expansion, and contour fitting.
+
+## Contents
+
+<LinkedSections
+  items={[
+    {
+      title: 'Usage',
+      description: 'Entrypoints, spine curves, end caps, variable widths, labels, and interactive controls',
+      url: '/library/standard/ribbon/usage',
+    },
+    {
+      title: 'Implementation',
+      description: 'Decompose endpoints and spines, compare crossSection modes, and trace the lowering pipeline',
+      url: '/library/standard/ribbon/mechanism',
+    },
+    {
+      title: 'API reference',
+      description: 'React, Vanilla, and Standard public exports plus all Zod schemas',
+      url: '/library/standard/ribbon/reference',
+    },
+  ]}
+/>

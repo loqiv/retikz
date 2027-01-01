@@ -17,7 +17,7 @@ import type {
   IRComposite,
   IRCoordinate,
   IRNode,
-  IRPathBase,
+  IRPath,
   IRScope,
   ScenePrimitive,
   SceneResources,
@@ -164,10 +164,10 @@ export type WeaveCoordinateState = WeaveElementStateBase & {
 /** 路径状态 */
 export type WeavePathState = WeaveElementStateBase & {
   /** 当前作者声明与有效继承上下文 */
-  origin: Readonly<InputWeave<IRPathBase>>;
+  origin: Readonly<InputWeave<IRPath>>;
   /** 最近一次确定化记录 */
   resolve?: WeaveResolve<
-    IRPathBase,
+    IRPath,
     {
       /** 确定化时实际继承的 Path 默认值 */
       pathDefaults: MergedStyleDefaults['path'];
@@ -357,13 +357,13 @@ export type WeaveRoot = WeaveEntrySlots<'root', WeaveRootState> & {
 };
 
 /** 基础元素的完整自身输入，Scope 不包含声明子树 */
-export type InputWeaveOwn = IRNode | IRCoordinate | IRPathBase | Omit<IRScope, 'children'>;
+export type InputWeaveOwn = IRNode | IRCoordinate | IRPath | Omit<IRScope, 'children'>;
 
 /** 可插入的基础元素声明，递归子树不包含 Composite */
 export type InputWeaveElement =
   | IRNode
   | IRCoordinate
-  | IRPathBase
+  | IRPath
   | (Omit<IRScope, 'children'> & {
       /** 按声明顺序排列的基础元素 */
       children: Array<InputWeaveElement>;

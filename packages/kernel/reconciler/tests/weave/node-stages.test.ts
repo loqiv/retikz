@@ -1,7 +1,5 @@
 import type { IRCoordinate, IRNode, IRScene, IRScope, TextMeasurer } from '@retikz/core';
-import { definePath, PathBaseSchema } from '@retikz/core';
 import { describe, expect, it } from 'vitest';
-import { literal } from 'zod';
 
 import { readWeaveCurrent, WeaveManager } from '../../src/weave';
 import { compileTestResult } from '../helpers/compilation';
@@ -158,19 +156,6 @@ describe('Node 阶段复用', () => {
   });
 
   it('尺寸变化只重算边界消费者，中心锚点结果不变则复用路径', () => {
-    const calls = { center: 0, boundary: 0 };
-    const paths = (['center', 'boundary'] as const).map(name =>
-      definePath({
-        name,
-        schema: PathBaseSchema.extend({ kind: literal(name) }),
-        layout: context => {
-          calls[name]++;
-          const part = context.layoutStroke();
-          return part ? { boundsPoints: part.boundsPoints, outputInput: part } : null;
-        },
-        emit: (context, part) => context.emitPart(part),
-      }),
-    );
     const node: IRNode = { type: 'node', id: 'a', layout: { minimumSize: 40 } };
     const source: IRScene = {
       type: 'scene',
@@ -179,7 +164,6 @@ describe('Node 阶段复用', () => {
         node,
         {
           type: 'path',
-          kind: 'center',
           children: [
             { type: 'step', kind: 'move', to: { id: 'a', anchor: 'center' } },
             { type: 'step', kind: 'line', to: [100, 0] },
@@ -187,7 +171,6 @@ describe('Node 阶段复用', () => {
         },
         {
           type: 'path',
-          kind: 'boundary',
           children: [
             { type: 'step', kind: 'move', to: { id: 'a' } },
             { type: 'step', kind: 'line', to: [100, 0] },
@@ -195,19 +178,23 @@ describe('Node 阶段复用', () => {
         },
       ],
     };
-    const session = new WeaveManager(source, { paths });
+    const session = new WeaveManager(source);
     session.mount();
-    const before = { ...calls };
+    const [, center, boundary] = readWeaveCurrent(session.root).children;
+    if (center.type !== 'path' || boundary.type !== 'path') throw new Error('Expected two paths');
+    const centerBefore = readWeaveCurrent(center).compile!.value;
+    const boundaryBefore = readWeaveCurrent(boundary).compile!.value;
     const resized: IRNode = { ...node, layout: { minimumSize: 80 } };
     const update = session.prepareUpdate({
       patched: [{ kind: 'update', target: { kind: 'id', scopeId: session.root.scopeId, id: 'a' }, input: resized }],
     });
-    expect(calls.center).toBe(before.center);
-    expect(calls.boundary).toBe(before.boundary + 1);
     expect(update.compilation.result).toEqual(
-      compileTestResult({ ...source, children: [resized, ...source.children.slice(1)] }, { paths }),
+      compileTestResult({ ...source, children: [resized, ...source.children.slice(1)] }),
     );
-    update.rollback();
+    update.commit();
+    update.finish();
+    expect(readWeaveCurrent(center).compile!.value).toBe(centerBefore);
+    expect(readWeaveCurrent(boundary).compile!.value.layout).not.toBe(boundaryBefore.layout);
   });
   it('改色不重复测量正文，并保留后续位置依赖与全量结果一致', () => {
     let measurements = 0;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { IRAnchorPosition, IRBetweenPosition } from '../../src/schemas';
-import { AnchorPositionSchema, NodeSchema, BetweenPositionSchema } from '../../src/schemas';
+import { AnchorPositionSchema, BetweenPositionSchema, NodeSchema, NonZeroVector2Schema } from '../../src/schemas';
 
 describe('Node 锚点到锚点位置方案', () => {
   it('接受仅含 target.id 的最小形式', () => {
@@ -66,5 +66,27 @@ describe('端点排除 path-relative 形态', () => {
         fraction: 0.5,
       }),
     ).toThrow();
+  });
+});
+
+describe('非零二维方向向量契约', () => {
+  it.each<[number, number]>([
+    [1, 0],
+    [-2.5, 0],
+    [0, 3],
+    [0, -0.5],
+    [-1, 2],
+  ])('接受含非零分量的向量 [%s, %s]', (dx, dy) => {
+    const vector: [number, number] = [dx, dy];
+    expect(NonZeroVector2Schema.parse(vector)).toEqual(vector);
+  });
+
+  it.each<[number, number]>([
+    [0, 0],
+    [-0, 0],
+    [Number.NaN, 1],
+    [Number.POSITIVE_INFINITY, 0],
+  ])('拒绝零向量或非有限向量 [%s, %s]', (dx, dy) => {
+    expect(NonZeroVector2Schema.safeParse([dx, dy]).success).toBe(false);
   });
 });

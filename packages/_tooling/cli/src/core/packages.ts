@@ -30,12 +30,6 @@ const coreInputErrorCodes = new Set<RetikzCoreErrorCode>([
   RetikzCoreErrorCode.Schema,
 ]);
 
-const extensionInputErrorCodes = new Set<RetikzExtensionErrorCode>([
-  RetikzExtensionErrorCode.AuthoringInvalid,
-  RetikzExtensionErrorCode.GeometryInvalid,
-  RetikzExtensionErrorCode.ResolveInvalid,
-]);
-
 const layoutInputErrorCodes = new Set<RetikzLayoutErrorCode>([
   RetikzLayoutErrorCode.AuthoringInvalid,
   RetikzLayoutErrorCode.PlacementInvalid,
@@ -63,10 +57,10 @@ export const CLI_PACKAGES: ReadonlyArray<CliPackageDefinition> = [
   {
     name: 'extension',
     packageName: '@retikz/extension',
-    description: 'Shape, boundary, mark and clip parameters and ribbon paths. See Core for shared fields.',
+    description: 'Shape, boundary, mark and clip parameters. See Core for shared fields.',
     loadSchemaModule: async () => import('@retikz/extension'),
     isInputError: (error): error is RetikzExtensionError =>
-      error instanceof RetikzExtensionError && extensionInputErrorCodes.has(error.code),
+      error instanceof RetikzExtensionError && error.code === RetikzExtensionErrorCode.GeometryInvalid,
   },
   {
     name: 'layout',
@@ -80,16 +74,17 @@ export const CLI_PACKAGES: ReadonlyArray<CliPackageDefinition> = [
   {
     name: 'standard',
     packageName: '@retikz/standard',
-    description: 'Measured shapes, grids, axes, legends, surfaces, collections and structured cards.',
+    description: 'Measured shapes, ribbons, grids, axes, legends, surfaces, collections and structured cards.',
     compositeNamespace: 'standard',
     loadSchemaModule: async () => {
-      const [shape, presentation, collection, block] = await Promise.all([
+      const [shape, ribbon, presentation, collection, block] = await Promise.all([
         import('@retikz/standard/shape'),
+        import('@retikz/standard/ribbon'),
         import('@retikz/standard/presentation'),
         import('@retikz/standard/collection'),
         import('@retikz/standard/block'),
       ]);
-      return { ...shape, ...presentation, ...collection, ...block };
+      return { ...shape, ...ribbon, ...presentation, ...collection, ...block };
     },
     isInputError: (error): error is RetikzStandardError =>
       error instanceof RetikzStandardError && standardInputErrorCodes.has(error.code),
