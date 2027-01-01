@@ -25,7 +25,6 @@ export const linkLayoutHostPropKeys = [
   'clips',
   'arrows',
   'patterns',
-  'paths',
   'composites',
   'themeDefinitions',
   'lowerTex',
