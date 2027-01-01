@@ -5,8 +5,9 @@ keywords: Ribbon、端点标签、端帽、和弦图、label、rotate、Extensio
 
 # ADR-002：Ribbon 端点标签
 
-- 状态：Accepted
+- 状态：Superseded
 - 决策日期：2026-09-29
+- 后继决策：随着 Kernel v0.6 移除自定义 Path 扩展机制及 `@retikz/extension` 移除旧 Ribbon 实现，本文已被 [Standard ADR-048](../../standard/v0.1/048-ribbon-composite.md) 全面替代
 - 关联：[001](./001-ribbon-endpoint-outline.md) · [Drawing Complete](../../../../../kernel/_notes/architecture/core-drawing-complete.md)
 
 ## 背景与目标
